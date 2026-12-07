@@ -1,0 +1,11 @@
+accessWidener	v2	named
+accessible	method	net/minecraft/client/renderer/item/ItemProperties	register	(Lnet/minecraft/world/item/Item;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;)V
+accessible	method	net/minecraft/world/entity/Display	setTransformation	(Lcom/mojang/math/Transformation;)V
+accessible	method	net/minecraft/world/entity/Display$BlockDisplay	setBlockState	(Lnet/minecraft/world/level/block/state/BlockState;)V
+accessible	method	net/minecraft/world/entity/Interaction	setWidth	(F)V
+accessible	method	net/minecraft/world/entity/Interaction	setHeight	(F)V
+accessible	method	net/minecraft/world/entity/Interaction	setResponse	(Z)V
+accessible	class	net/minecraft/world/item/ItemCooldowns$CooldownInstance
+accessible	field	net/minecraft/world/item/ItemCooldowns$CooldownInstance	endTime	I
+accessible	field	net/minecraft/world/item/ItemCooldowns	tickCount	I
+accessible	field	net/minecraft/world/item/ItemCooldowns	cooldowns	Ljava/util/Map;

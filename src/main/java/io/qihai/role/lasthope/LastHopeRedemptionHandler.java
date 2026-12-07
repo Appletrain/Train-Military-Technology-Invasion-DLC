@@ -1,0 +1,260 @@
+package io.qihai.role.lasthope;
+
+import io.qihai.QihaiMod;
+import io.qihai.network.LastHopeRedemptionS2CPayload;
+import io.wifi.starrailexpress.api.data.RoleData;
+import io.wifi.starrailexpress.cca.SREGameTimeComponent;
+import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnPlayerDeath;
+import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.network.PacketTracker;
+import io.wifi.starrailexpress.network.RemoveStatusBarPayload;
+import io.wifi.starrailexpress.network.TriggerStatusBarPayload;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import org.agmas.noellesroles.init.ModEffects;
+
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 「最后的希望」复活后的救赎时刻：150 秒条状计时（亡命徒时刻同款）。
+ * 期间沉默除「最后的希望」外全体玩家技能（{@link ModEffects#SKILL_BANED}）。
+ * 到期或中途死亡：全体回溯至复活前检查点（「最后的希望」本人不回溯）；
+ * 回溯时全体玩家黑屏 3 秒。
+ */
+public final class LastHopeRedemptionHandler {
+
+    public static final String STATUS_BAR_ID = "redemption_moment";
+    public static final int DURATION_TICKS = 150 * 20;
+    /** 回溯时全体黑屏时长（tick）。 */
+    public static final int REWIND_BLACKOUT_TICKS = 3 * 20;
+    /** 技能沉默效果刷新时长：持续施加，时刻结束后自然耗尽或主动清除。 */
+    private static final int SKILL_BAN_REFRESH_TICKS = 40;
+
+    private static final Map<UUID, Long> PENDING_END = new ConcurrentHashMap<>();
+
+    private LastHopeRedemptionHandler() {
+    }
+
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(LastHopeRedemptionHandler::tick);
+        OnPlayerDeath.EVENT.register((player, deathReason) -> {
+            if (player instanceof ServerPlayer sp) {
+                cancel(sp.getUUID(), sp.getServer());
+            }
+        });
+        OnGameEnd.EVENT.register((level, game) -> clearAll(level.getServer()));
+    }
+
+    /** 当前是否有进行中的救赎时刻。 */
+    public static boolean isActive() {
+        return !PENDING_END.isEmpty();
+    }
+
+    /** 指定玩家是否正处于救赎时刻（其为「最后的希望」）。 */
+    public static boolean isActive(UUID uuid) {
+        return uuid != null && PENDING_END.containsKey(uuid);
+    }
+
+    /** 以「最后的希望」身份复活后启动救赎时刻。 */
+    public static void start(ServerPlayer player) {
+        if (player == null || player.getServer() == null) {
+            return;
+        }
+        long end = player.level().getGameTime() + DURATION_TICKS;
+        PENDING_END.put(player.getUUID(), end);
+        syncAndTrigger(player.getServer(), end);
+        silenceOtherSkills(player.getServer());
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (PENDING_END.isEmpty()) {
+            return;
+        }
+        // 希望时刻持续沉默他人技能（含中途进服玩家）
+        silenceOtherSkills(server);
+
+        // 希望时刻内杀光所有其他玩家 → 独立胜利（不依赖阵营胜负检测）
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p != null && p.level() instanceof ServerLevel level
+                    && LastHopeWinBlockHandler.tryClaimHopeMomentWin(level)) {
+                return;
+            }
+        }
+
+        Iterator<Map.Entry<UUID, Long>> it = PENDING_END.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Long> entry = it.next();
+            UUID uuid = entry.getKey();
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            if (player == null) {
+                continue;
+            }
+            if (!GameUtils.isGameRunning(player)) {
+                clearAll(server);
+                return;
+            }
+
+            long end = entry.getValue();
+            boolean frozen = SREGameTimeComponent.KEY.get(player.level()).timeFrozen;
+            if (frozen) {
+                end += 1;
+                entry.setValue(end);
+                syncEnd(server, end);
+                continue;
+            }
+
+            if (player.level().getGameTime() < end) {
+                continue;
+            }
+
+            it.remove();
+            if (PENDING_END.isEmpty()) {
+                clearSkillSilence(server);
+                clearBar(server);
+            }
+            // 希望时刻结束：全体回溯（不含「最后的希望」本人）；本人始终死亡、不回溯
+            LastHopeCheckpoint.restoreOthers(player);
+            LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, player);
+            if (data != null) {
+                data.stopGlowPulse();
+            } else {
+                player.setGlowingTag(false);
+            }
+            GameUtils.killPlayer(player, true, null,
+                    ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "redemption_moment"), true);
+            applyRewindBlackout(server);
+        }
+    }
+
+    /**
+     * 希望时刻：对除「最后的希望」外的存活玩家施加技能禁用。
+     */
+    private static void silenceOtherSkills(MinecraftServer server) {
+        if (server == null || PENDING_END.isEmpty()) {
+            return;
+        }
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p == null || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                continue;
+            }
+            if (PENDING_END.containsKey(p.getUUID()) || LastHopeSkillImmunityHandler.isAliveLastHope(p)) {
+                continue;
+            }
+            p.addEffect(new MobEffectInstance(
+                    ModEffects.SKILL_BANED, SKILL_BAN_REFRESH_TICKS, 0, false, false, true));
+        }
+    }
+
+    /** 希望时刻结束：清除因本时刻施加的技能沉默。 */
+    private static void clearSkillSilence(MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p == null) {
+                continue;
+            }
+            if (PENDING_END.containsKey(p.getUUID()) || LastHopeSkillImmunityHandler.isAliveLastHope(p)) {
+                continue;
+            }
+            p.removeEffect(ModEffects.SKILL_BANED);
+        }
+    }
+
+    private static void cancel(UUID uuid, MinecraftServer server) {
+        if (uuid == null || server == null) {
+            return;
+        }
+        // 时刻到期路径已先 remove：此处 remove==null 则跳过，避免二次回溯
+        if (PENDING_END.remove(uuid) == null) {
+            return;
+        }
+        ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+        // 中途死亡：同样触发全体回溯（本人已死、不回溯）
+        if (player != null) {
+            LastHopeCheckpoint.restoreOthers(player);
+            LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, player);
+            if (data != null) {
+                data.stopGlowPulse();
+            } else {
+                player.setGlowingTag(false);
+            }
+            applyRewindBlackout(server);
+        } else {
+            LastHopeCheckpoint.clear(uuid);
+        }
+        if (PENDING_END.isEmpty()) {
+            clearSkillSilence(server);
+            clearBar(server);
+        }
+    }
+
+    /** 回溯瞬间：全体玩家黑屏 3 秒（含旁观 / 已死）。 */
+    private static void applyRewindBlackout(MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p == null) {
+                continue;
+            }
+            p.addEffect(new MobEffectInstance(
+                    ModEffects.BLACK_MONITOR, REWIND_BLACKOUT_TICKS, 0, false, false, false));
+        }
+    }
+
+    private static void syncAndTrigger(MinecraftServer server, long endGameTime) {
+        syncEnd(server, endGameTime);
+        TriggerStatusBarPayload trigger = new TriggerStatusBarPayload(STATUS_BAR_ID);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            ServerPlayNetworking.send(p, trigger);
+        }
+    }
+
+    private static void syncEnd(MinecraftServer server, long endGameTime) {
+        LastHopeRedemptionS2CPayload payload = new LastHopeRedemptionS2CPayload(endGameTime);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PacketTracker.sendToClient(p, payload);
+        }
+    }
+
+    private static void clearBar(MinecraftServer server) {
+        LastHopeRedemptionS2CPayload clear = new LastHopeRedemptionS2CPayload(0L);
+        RemoveStatusBarPayload remove = new RemoveStatusBarPayload(STATUS_BAR_ID);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PacketTracker.sendToClient(p, clear);
+            ServerPlayNetworking.send(p, remove);
+        }
+    }
+
+    private static void clearAll(MinecraftServer server) {
+        // 获胜/结束：关掉发光
+        if (server != null) {
+            for (UUID uuid : PENDING_END.keySet()) {
+                ServerPlayer p = server.getPlayerList().getPlayer(uuid);
+                if (p == null) {
+                    continue;
+                }
+                LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, p);
+                if (data != null) {
+                    data.stopGlowPulse();
+                } else {
+                    p.setGlowingTag(false);
+                }
+            }
+        }
+        PENDING_END.clear();
+        LastHopeCheckpoint.clearAll();
+        clearSkillSilence(server);
+        clearBar(server);
+    }
+}

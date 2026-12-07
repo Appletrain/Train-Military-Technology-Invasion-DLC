@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "qihai",
+  "version": "${version}",
+  "name": "QiHai",
+  "description": "StarRailExpress 附属模组",
+  "authors": [
+    "QiHai"
+  ],
+  "contact": {},
+  "license": "GPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.qihai.QihaiMod"
+    ],
+    "client": [
+      "io.qihai.client.QihaiClient"
+    ],
+    "habitrain:role_extensions": [
+      "io.qihai.role.QihaiRoleExtensionProvider"
+    ],
+    "habitrain:role_client_extensions": [
+      "io.qihai.role.QihaiRoleClientExtensionProvider"
+    ],
+    "voicechat": [
+      "io.qihai.voice.QihaiVoiceChatPlugin"
+    ]
+  },
+  "mixins": [
+    "qihai.mixins.json"
+  ],
+  "accessWidener": "qihai.accesswidener"
+}

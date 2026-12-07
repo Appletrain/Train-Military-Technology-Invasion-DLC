@@ -1,0 +1,10 @@
+{
+  "hope_moment": {
+    "sounds": [
+      {
+        "name": "qihai:hope_moment",
+        "stream": true
+      }
+    ]
+  }
+}

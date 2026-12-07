@@ -1,0 +1,35 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'LocalLoom'
+            url = uri("${rootDir}/local-maven")
+        }
+        // 网络不可达：用本地镜像代替 Fabric Maven
+        maven {
+            name = 'Fabric'
+            url = uri("${rootDir}/local-maven")
+        }
+        maven { url = 'https://maven.aliyun.com/repository/public/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'qihai'
+
+// Loom 配置阶段会硬编码加入 maven.fabricmc.net / libraries.minecraft.net；改写到可达镜像
+gradle.beforeProject { proj ->
+    def localMaven = uri("${rootDir}/local-maven")
+    // Mojang 专有构件仅 libraries.minecraft.net / BMCLAPI 有；LWJGL 走仓库列表中的 Maven Central
+    def mcLibsMirror = uri('https://bmclapi2.bangbang93.com/maven/')
+    proj.repositories.whenObjectAdded { repo ->
+        if (repo instanceof MavenArtifactRepository) {
+            def u = repo.url?.toString() ?: ''
+            if (u.contains('maven.fabricmc.net')) {
+                repo.setUrl(localMaven)
+            } else if (u.contains('libraries.minecraft.net')) {
+                repo.setUrl(mcLibsMirror)
+            }
+        }
+    }
+}

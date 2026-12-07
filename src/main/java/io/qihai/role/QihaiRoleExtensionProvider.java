@@ -1,0 +1,271 @@
+package io.qihai.role;
+
+import com.habitrain.core.api.role.v2.RoleExtensionEntrypoint;
+import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import com.habitrain.core.api.role.v2.RoleKey;
+import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
+import com.habitrain.core.api.role.v2.definition.RoleDefinition;
+import com.habitrain.core.api.role.v2.definition.RoleFactionProfile;
+import com.habitrain.core.api.role.v2.definition.RolePresentation;
+import com.habitrain.core.api.role.v2.definition.RoleSpawnProfile;
+import com.habitrain.core.api.role.v2.definition.RoleVisibilityProfile;
+import io.qihai.QihaiMod;
+import io.qihai.register.QihaiRoles;
+import io.qihai.role.falcon.ArFalconAssaultRole;
+import io.qihai.role.falcon.ArFalconBlitzRole;
+import io.qihai.role.falcon.ArFalconDeadshotRole;
+import io.qihai.role.falcon.ArFalconReconRole;
+import io.qihai.role.falcon.ArFalconRole;
+import io.qihai.role.falcon.ArFalconThunderRole;
+import io.qihai.register.QihaiModifiers;
+import io.qihai.role.goc.GocAgentRole;
+import io.qihai.role.lasthope.LastHopeRole;
+import io.qihai.role.merchant.ElevenMerchantRole;
+import io.qihai.role.oldertrapper.OlderTrapperRole;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TMMRoles;
+
+/**
+ * Habitrain 角色扩展 API v2：通过 entrypoint 注册 QiHai 全部角色。
+ * <p>
+ * 自定义 {@link SRERole} 子类经 {@code roleFactory} 保留；阵营/刷出/可见性由 definition 覆盖。
+ */
+public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint {
+
+    public static final RoleKey ANDERSON_EMPLOYEE =
+            RoleKey.of(QihaiMod.MOD_ID, "anderson_employee");
+    public static final RoleKey ANDERSON_LURKING_DISGUISE_ROBOT =
+            RoleKey.of(QihaiMod.MOD_ID, "anderson_lurking_disguise_robot");
+    public static final RoleKey AR_FALCON_ASSAULT =
+            RoleKey.of(QihaiMod.MOD_ID, "ar_falcon_assault");
+    public static final RoleKey AR_FALCON_DEADSHOT =
+            RoleKey.of(QihaiMod.MOD_ID, "ar_falcon_deadshot");
+    public static final RoleKey AR_FALCON_THUNDER =
+            RoleKey.of(QihaiMod.MOD_ID, "ar_falcon_thunder");
+    public static final RoleKey AR_FALCON_BLITZ =
+            RoleKey.of(QihaiMod.MOD_ID, "ar_falcon_blitz");
+    public static final RoleKey AR_FALCON_RECON =
+            RoleKey.of(QihaiMod.MOD_ID, "ar_falcon_recon");
+    public static final RoleKey GOC_AGENT =
+            RoleKey.of(QihaiMod.MOD_ID, "goc_agent");
+    public static final RoleKey ELEVEN_MERCHANT =
+            RoleKey.of(QihaiMod.MOD_ID, "eleven_merchant");
+    public static final RoleKey LAST_HOPE =
+            RoleKey.of(QihaiMod.MOD_ID, "last_hope");
+    public static final RoleKey OLDER_TRAPPER =
+            RoleKey.of(QihaiMod.MOD_ID, "older_trapper");
+
+    @Override
+    public void register(RoleExtensionRegistrar registrar) {
+        // Habitrain entrypoint 可能早于 ModInitializer；先确保修饰符已注册以便双向关联
+        QihaiModifiers.register();
+
+        QihaiRoles.ANDERSON_EMPLOYEE = registrar.add(RoleDefinition.builder(ANDERSON_EMPLOYEE)
+                .presentation(RolePresentation.builder()
+                        .color(0xFF4A6FA5)
+                        .moodType(SRERole.MoodType.FAKE)
+                        .nameKey("announcement.star.role.anderson_employee")
+                        .descriptionKey("announcement.star.goals.anderson_employee")
+                        .objectivesKey("announcement.star.goals.anderson_employee")
+                        .build())
+                .faction(RoleFactionProfile.builder().neutral().build())
+                // 自然刷新：EggRole 彩蛋池 + enableChance 10000（万分之 10000 = 100%）；人数门槛见 SpawnHandler。
+                // 自选卡由 RoleForce mixin 拦截。
+                // canBeRandomed 由 AndersonEmployeeRole 硬锁 false（防 applyCommonProfiles 盖回 true）。
+                .spawn(RoleSpawnProfile.builder()
+                        .defaultMax(1)
+                        .enableChance(10000)
+                        .build())
+                .compatibility(RoleCompatibilityProfile.builder()
+                        .canSeeCoin()
+                        .build())
+                .visibility(RoleVisibilityProfile.builder()
+                        .canSeeTeammateKiller(false)
+                        .build())
+                .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS)
+                .canSeeTime(true)
+                .roleFactory(d -> new AndersonEmployeeRole(d.key().location()))
+                .build());
+
+        QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT = registrar.add(
+                RoleDefinition.builder(ANDERSON_LURKING_DISGUISE_ROBOT)
+                        .presentation(RolePresentation.builder()
+                                .color(0xFF5A6B7A)
+                                .moodType(SRERole.MoodType.FAKE)
+                                .nameKey("announcement.star.role.anderson_lurking_disguise_robot")
+                                .descriptionKey("announcement.star.goals.anderson_lurking_disguise_robot")
+                                .objectivesKey("announcement.star.goals.anderson_lurking_disguise_robot")
+                                .build())
+                        .faction(RoleFactionProfile.builder().build())
+                        .spawn(RoleSpawnProfile.builder()
+                                .defaultMax(0)
+                                .enableChance(100)
+                                .build())
+                        .compatibility(RoleCompatibilityProfile.builder()
+                                .canSeeCoin()
+                                .build())
+                        .visibility(RoleVisibilityProfile.builder()
+                                .canSeeTeammateKiller(false)
+                                .build())
+                        .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS * ArFalconRole.STAMINA_MULTIPLIER)
+                        .canSeeTime(true)
+                        .roleFactory(d -> new AndersonLurkingDisguiseRobotRole(d.key().location()))
+                        .build());
+
+        QihaiRoles.AR_FALCON_ASSAULT = addFalcon(registrar, AR_FALCON_ASSAULT,
+                d -> new ArFalconAssaultRole(d.key().location()));
+        QihaiRoles.AR_FALCON_DEADSHOT = addFalcon(registrar, AR_FALCON_DEADSHOT,
+                d -> new ArFalconDeadshotRole(d.key().location()));
+        QihaiRoles.AR_FALCON_THUNDER = addFalcon(registrar, AR_FALCON_THUNDER,
+                d -> new ArFalconThunderRole(d.key().location()));
+        QihaiRoles.AR_FALCON_BLITZ = addFalcon(registrar, AR_FALCON_BLITZ,
+                d -> new ArFalconBlitzRole(d.key().location()));
+        QihaiRoles.AR_FALCON_RECON = addFalcon(registrar, AR_FALCON_RECON,
+                d -> new ArFalconReconRole(d.key().location()));
+
+        QihaiRoles.GOC_AGENT = registrar.add(RoleDefinition.builder(GOC_AGENT)
+                .presentation(RolePresentation.builder()
+                        .color(0xFFCC0000)
+                        .moodType(SRERole.MoodType.FAKE)
+                        .nameKey("announcement.star.role.goc_agent")
+                        .descriptionKey("announcement.star.goals.goc_agent")
+                        .objectivesKey("announcement.star.goals.goc_agent")
+                        .build())
+                .faction(RoleFactionProfile.builder().neutral().build())
+                .spawn(RoleSpawnProfile.builder()
+                        .defaultMax(0)
+                        .enableChance(100)
+                        .build())
+                .compatibility(RoleCompatibilityProfile.builder()
+                        .canSeeCoin()
+                        .build())
+                .visibility(RoleVisibilityProfile.builder()
+                        .canSeeTeammateKiller(false)
+                        .build())
+                .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS)
+                .canSeeTime(true)
+                .roleFactory(d -> new GocAgentRole(d.key().location()))
+                .build());
+
+        QihaiRoles.ELEVEN_MERCHANT = registrar.add(RoleDefinition.builder(ELEVEN_MERCHANT)
+                .presentation(RolePresentation.builder()
+                        .color(0xFFD4A017)
+                        .moodType(SRERole.MoodType.FAKE)
+                        .nameKey("announcement.star.role.eleven_merchant")
+                        .descriptionKey("announcement.star.goals.eleven_merchant")
+                        .objectivesKey("announcement.star.goals.eleven_merchant")
+                        .build())
+                .faction(RoleFactionProfile.builder().neutral().build())
+                .spawn(RoleSpawnProfile.builder()
+                        .defaultMax(0)
+                        .enableChance(100)
+                        .build())
+                .compatibility(RoleCompatibilityProfile.builder()
+                        .canSeeCoin()
+                        .build())
+                .visibility(RoleVisibilityProfile.builder()
+                        .canSeeTeammateKiller(false)
+                        .build())
+                .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS)
+                .canSeeTime(true)
+                .roleFactory(d -> new ElevenMerchantRole(d.key().location()))
+                .build());
+
+        QihaiRoles.LAST_HOPE = registrar.add(RoleDefinition.builder(LAST_HOPE)
+                .presentation(RolePresentation.builder()
+                        .color(0xFFF600E6)
+                        .moodType(SRERole.MoodType.FAKE)
+                        .nameKey("announcement.star.role.last_hope")
+                        .descriptionKey("announcement.star.goals.last_hope")
+                        .objectivesKey("announcement.star.goals.last_hope")
+                        .build())
+                .faction(RoleFactionProfile.builder().neutral().build())
+                .spawn(RoleSpawnProfile.builder()
+                        // 自然刷新关闭：概率 0、数量 -1；登场仍以修饰符复活为主
+                        .defaultMax(-1)
+                        .enableChance(0)
+                        .build())
+                .compatibility(RoleCompatibilityProfile.builder()
+                        .canSeeCoin()
+                        .build())
+                .visibility(RoleVisibilityProfile.builder()
+                        .canSeeTeammateKiller(false)
+                        .build())
+                .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS)
+                .canSeeTime(true)
+                .roleFactory(d -> new LastHopeRole(d.key().location()))
+                .build());
+        QihaiModifiers.linkLastHope(QihaiRoles.LAST_HOPE);
+
+        QihaiRoles.OLDER_TRAPPER = registrar.add(RoleDefinition.builder(OLDER_TRAPPER)
+                .presentation(RolePresentation.builder()
+                        .color(0xFF8C140A)
+                        .moodType(SRERole.MoodType.FAKE)
+                        .nameKey("announcement.star.role.older_trapper")
+                        .descriptionKey("announcement.star.goals.older_trapper")
+                        .objectivesKey("announcement.star.goals.older_trapper")
+                        .build())
+                .faction(RoleFactionProfile.builder().killer().build())
+                .spawn(RoleSpawnProfile.builder()
+                        .defaultMax(1)
+                        .enableChance(10000)
+                        .build())
+                .compatibility(RoleCompatibilityProfile.builder()
+                        .canSeeCoin()
+                        .build())
+                .visibility(RoleVisibilityProfile.builder()
+                        .canUseInstinct()
+                        .instinctNightVision()
+                        .canSeeTeammateKiller(true)
+                        .build())
+                .maxSprintTime(Integer.MAX_VALUE)
+                .canSeeTime(true)
+                .roleFactory(d -> new OlderTrapperRole(d.key().location()))
+                .build());
+
+        QihaiMod.LOGGER.info("Registered QiHai roles via Habitrain role extension v2");
+    }
+
+    private static SRERole addFalcon(RoleExtensionRegistrar registrar, RoleKey key,
+                                     RoleDefinition.RoleFactory factory) {
+        // 颜色由各猎鹰子类构造函数决定；此处给 catalog 一个占位色，applyCommonProfiles 不覆盖 color
+        int catalogColor = switch (key.path()) {
+            case "ar_falcon_assault" -> 0xFFC45C26;
+            case "ar_falcon_deadshot" -> 0xFF8B3A3A;
+            case "ar_falcon_thunder" -> 0xFF3A6A8B;
+            case "ar_falcon_blitz" -> 0xFF6A3A8B;
+            case "ar_falcon_recon" -> 0xFF3A8B6A;
+            default -> 0xFF888888;
+        };
+        String path = key.path();
+        return registrar.add(RoleDefinition.builder(key)
+                .presentation(RolePresentation.builder()
+                        .color(catalogColor)
+                        .moodType(SRERole.MoodType.FAKE)
+                        .nameKey("announcement.star.role." + path)
+                        .descriptionKey("announcement.star.goals." + path)
+                        .objectivesKey("announcement.star.goals." + path)
+                        .build())
+                .faction(RoleFactionProfile.builder().build())
+                .spawn(RoleSpawnProfile.builder()
+                        .defaultMax(0)
+                        .enableChance(100)
+                        .build())
+                .compatibility(RoleCompatibilityProfile.builder()
+                        .canSeeCoin()
+                        .build())
+                .visibility(RoleVisibilityProfile.builder()
+                        .canSeeTeammateKiller(false)
+                        .build())
+                .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS * ArFalconRole.STAMINA_MULTIPLIER)
+                .canSeeTime(true)
+                .roleFactory(factory)
+                .build());
+    }
+
+    @Override
+    public boolean requiresClient() {
+        // 角色必须在服务端注册；直觉/名牌由 habitrain:role_client_extensions 提供
+        return false;
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:item/netherite_upgrade_smithing_template",
+  "overrides": [
+    {
+      "predicate": { "qihai:level": 1 },
+      "model": "qihai:item/employee_card_l1"
+    },
+    {
+      "predicate": { "qihai:level": 2 },
+      "model": "qihai:item/employee_card_l2"
+    },
+    {
+      "predicate": { "qihai:level": 3 },
+      "model": "qihai:item/employee_card_l3"
+    },
+    {
+      "predicate": { "qihai:level": 4 },
+      "model": "qihai:item/employee_card_l4"
+    },
+    {
+      "predicate": { "qihai:level": 5 },
+      "model": "qihai:item/employee_card_l5"
+    }
+  ]
+}

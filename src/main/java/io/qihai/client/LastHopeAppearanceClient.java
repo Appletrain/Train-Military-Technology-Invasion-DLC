@@ -1,0 +1,53 @@
+package io.qihai.client;
+
+import dev.doctor4t.ratatouille.client.util.ambience.AmbienceUtil;
+import io.qihai.register.QihaiRoles;
+import io.qihai.register.QihaiSounds;
+import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.client.util.MyBackgroundAmbience;
+import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+
+/**
+ * 「最后的希望」外观与希望时刻音乐：复用亡命徒皮肤；希望时刻使用独立 BGM（音量 50%）。
+ */
+@Environment(EnvType.CLIENT)
+public final class LastHopeAppearanceClient {
+
+    /** 与亡命徒相同的皮肤材质。 */
+    private static final ResourceLocation LOOSE_END_SKIN =
+            SRE.id("textures/entity/custom_psycho/th_sariel.png");
+
+    /** 希望时刻 BGM 音量（相对原曲；由 50% 下调 10% → 45%）。 */
+    private static final float HOPE_MOMENT_VOLUME = 0.45f;
+
+    private LastHopeAppearanceClient() {
+    }
+
+    public static void register() {
+        OnGettingPlayerSkin.EVENT.register((player, originalSkin) -> {
+            if (player == null || SREClient.gameComponent == null) {
+                return null;
+            }
+            SRERole role = SREClient.gameComponent.getRole(player);
+            if (role == null || !QihaiRoles.LAST_HOPE_ID.equals(role.identifier())) {
+                return null;
+            }
+            return OnGettingPlayerSkin.PlayerSkinResult.playerSkin(LOOSE_END_SKIN, PlayerSkin.Model.SLIM);
+        });
+
+        AmbienceUtil.registerBackgroundAmbience(new MyBackgroundAmbience(
+                QihaiSounds.HOPE_MOMENT,
+                SoundSource.AMBIENT,
+                player -> LastHopeRedemptionClient.isActive(),
+                HOPE_MOMENT_VOLUME,
+                20,
+                20));
+    }
+}

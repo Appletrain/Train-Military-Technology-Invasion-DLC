@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "qihai:item/heavy_infantry_rpg"
+  },
+  "credit": "占位模型；正式外观见 models-source/heavy_infantry_rpg.bbmodel（绿色炮筒），稍后由设计者接入"
+}

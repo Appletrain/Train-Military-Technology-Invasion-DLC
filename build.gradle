@@ -1,0 +1,285 @@
+plugins {
+    id 'fabric-loom' version '1.17.13'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/qihai.accesswidener")
+}
+
+repositories {
+    mavenLocal()
+    // 优先本地镜像，避免 maven.fabricmc.net 不可达
+    maven {
+        name = 'LocalMaven'
+        url = uri("${rootDir}/local-maven")
+    }
+    // Minecraft / LWJGL 依赖：优先阿里云与 Maven Central（libraries.minecraft.net 常超时）
+    maven { url 'https://maven.aliyun.com/repository/public/' }
+    mavenCentral()
+    maven {
+        name = 'BMCLAPI'
+        url = 'https://bmclapi2.bangbang93.com/maven/'
+    }
+    // 占位：实际 URL 会被 settings.gradle 的 whenObjectAdded 改写到 local-maven
+    maven {
+        name = "Fabric"
+        url = uri("${rootDir}/local-maven")
+    }
+    maven {
+        name = "Ladysnake Mods"
+        url = 'https://maven.ladysnake.org/releases'
+    }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
+    maven { url "https://maven.shedaniel.me/" }
+    maven { url "https://maven.terraformersmc.com/releases/" }
+}
+
+/**
+ * 解析 StarRailExpress 主模组 JAR：
+ * 1) qihai/libs/star_rail_express-*.jar（推荐：手动复制）
+ * 2) 上级项目 ../build/libs/star_rail_express-*.jar（本地开发）
+ */
+def resolveSreJar() {
+    def local = fileTree(dir: 'libs', include: ["star_rail_express-${project.sre_version}.jar", 'star_rail_express-*.jar'])
+            .matching { exclude '*-sources.jar', '*-dev.jar', '*-javadoc.jar' }
+            .files
+    if (!local.isEmpty()) {
+        return local.first()
+    }
+    def parentBuild = fileTree(dir: '../build/libs', include: ["star_rail_express-${project.sre_version}.jar", 'star_rail_express-*.jar'])
+            .matching { exclude '*-sources.jar', '*-dev.jar', '*-javadoc.jar' }
+            .files
+    if (!parentBuild.isEmpty()) {
+        return parentBuild.first()
+    }
+    return null
+}
+
+/**
+ * Habitrain Core：优先 libs 成品 JAR；否则用本机源码树仅编译 api 包作 compileOnly。
+ * 环境变量 HABITRAIN_CORE_HOME / HABITRAIN_CORE_JAR 可覆盖路径。
+ */
+def resolveHabitrainJar() {
+    def envJar = System.getenv('HABITRAIN_CORE_JAR')
+    if (envJar != null && file(envJar).exists()) {
+        return file(envJar)
+    }
+    def local = fileTree(dir: 'libs', include: ['habitrain_core-*.jar', 'habitrain-*.jar'])
+            .matching { exclude '*-sources.jar', '*-javadoc.jar' }
+            .files
+    if (!local.isEmpty()) {
+        return local.first()
+    }
+    return null
+}
+
+def resolveHabitrainSrc() {
+    def envHome = System.getenv('HABITRAIN_CORE_HOME')
+    if (envHome != null) {
+        def src = file("${envHome}/src/main/java")
+        if (src.exists()) {
+            return src
+        }
+    }
+    def candidates = [
+            file('C:/Users/24138/Downloads/StarRail-Express-Further-modifications-master/StarRail-Express-Further-modifications-master/src/main/java'),
+            file("${System.getProperty('user.home')}/Downloads/StarRail-Express-Further-modifications-master/StarRail-Express-Further-modifications-master/src/main/java")
+    ]
+    return candidates.find { it.exists() }
+}
+
+def sreJar = resolveSreJar()
+if (sreJar == null) {
+    logger.warn("未找到 StarRailExpress JAR。请先在上级目录执行 ./gradlew build，或将产物复制到 qihai/libs/")
+}
+
+def habitrainJar = resolveHabitrainJar()
+def habitrainSrc = habitrainJar == null ? resolveHabitrainSrc() : null
+if (habitrainJar == null && habitrainSrc == null) {
+    logger.warn("未找到 Habitrain Core JAR/源码。请将 habitrain_core-*.jar 放入 qihai/libs/，或设置 HABITRAIN_CORE_HOME")
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    // 编译需要，但不写入发布包的 depends（见 stripModDepends）
+    modCompileOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // 优先 libs 本地 CCA，避免 maven.ladysnake.org 不可达
+    def ccaLocal = [
+            'cardinal-components-base-6.1.1.jar',
+            'cardinal-components-entity-6.1.1.jar',
+            'cardinal-components-world-6.1.1.jar',
+            'cardinal-components-scoreboard-6.1.1.jar'
+    ].collect { file("libs/${it}") }.findAll { it.exists() }
+    if (ccaLocal.size() == 4) {
+        ccaLocal.each { modCompileOnly files(it) }
+    } else {
+        modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.1"
+        modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-entity:6.1.1"
+        modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-world:6.1.1"
+        modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-scoreboard:6.1.1"
+    }
+
+    // ——— StarRailExpress 主模组（编译可见，不声明为依赖模组） ———
+    if (sreJar != null) {
+        modCompileOnly files(sreJar)
+    }
+
+    // ——— Habitrain Core（有成品 JAR 时优先；否则源码树内最小 API 桩参与编译） ———
+    if (habitrainJar != null) {
+        compileOnly files(habitrainJar)
+        // 有真实 JAR 时不要编译仓库内桩，避免类冲突
+        sourceSets.main.java.exclude 'com/habitrain/**'
+    }
+
+    // 编译期可见主模组引用的空壳库，不写入本模组依赖声明，也不打进发布包
+    def parentLibs = file('../libs')
+    if (parentLibs.exists()) {
+        modCompileOnly files("${parentLibs}/wathe-1.3.2.jar")
+        modCompileOnly files("${parentLibs}/sre-lib-${project.findProperty('sre_lib_version') ?: '1.0.3'}.jar")
+        modCompileOnly files("${parentLibs}/ratatouille-1.4.3-1.21.1.jar")
+    }
+
+    // Simple Voice Chat API（小黑屋语音频道；运行时由服务器已装模组提供）
+    // 优先 libs 本地 JAR，避免离线/Modrinth 不可达时配置失败
+    def voicechatLocal = fileTree(dir: 'libs', include: [
+            "simple-voice-chat-fabric-${project.voicechat_version}.jar",
+            'simple-voice-chat-*.jar',
+            'voicechat-*.jar'
+    ]).matching { exclude '*-sources.jar', '*-javadoc.jar' }.files
+    if (!voicechatLocal.isEmpty()) {
+        modCompileOnly files(voicechatLocal.first())
+    } else {
+        modCompileOnly "maven.modrinth:simple-voice-chat:fabric-${project.voicechat_version}"
+    }
+}
+
+// 桩 / 误编入的 Habitrain API 不得进入发布包（运行时由 habitrain_core 提供）
+tasks.withType(Jar).configureEach {
+    exclude 'com/habitrain/**'
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.minecraft_version
+    inputs.property "loader_version", project.loader_version
+    filteringCharset "UTF-8"
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version,
+                "minecraft_version": project.minecraft_version,
+                "loader_version": project.loader_version
+    }
+}
+
+def targetJavaVersion = 21
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
+        it.options.release.set(targetJavaVersion)
+    }
+}
+
+java {
+    def javaVersion = JavaVersion.toVersion(targetJavaVersion)
+    if (JavaVersion.current() < javaVersion) {
+        toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    }
+    withSourcesJar()
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}
+
+tasks.named("remapJar").configure {
+    // 发布产物固定文件名（不含依赖声明，见 stripModDepends）
+    archiveFileName.set("qihai3.3.5.jar")
+}
+
+// 确保最终 jar 内 fabric.mod.json 不含 depends / suggests / recommends
+tasks.register("stripModDepends") {
+    dependsOn("remapJar")
+    def jarFile = tasks.named("remapJar").flatMap { it.archiveFile }
+    def jsonFile = layout.buildDirectory.file("resources/main/fabric.mod.json")
+    inputs.files(jarFile, jsonFile)
+    outputs.file(jarFile)
+    doLast {
+        def out = jarFile.get().asFile
+        def processed = jsonFile.get().asFile
+        // 去掉可能残留的依赖键（Loom / 旧配置）
+        def jsonText = processed.getText("UTF-8")
+        def slurper = new groovy.json.JsonSlurper()
+        def map = new LinkedHashMap(slurper.parseText(jsonText) as Map)
+        map.remove("depends")
+        map.remove("suggests")
+        map.remove("recommends")
+        map.remove("breaks")
+        map.remove("conflicts")
+        def cleanJson = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(map))
+
+        def tmp = new File(out.parentFile, out.name + ".strip-tmp")
+        if (tmp.exists()) tmp.delete()
+        def zis = new java.util.zip.ZipInputStream(new FileInputStream(out))
+        def jos = new java.util.zip.ZipOutputStream(new FileOutputStream(tmp))
+        def buf = new byte[8192]
+        def entry
+        while ((entry = zis.nextEntry) != null) {
+            if (entry.name == "fabric.mod.json") {
+                zis.closeEntry()
+                continue
+            }
+            def outEntry = new java.util.zip.ZipEntry(entry.name)
+            outEntry.time = entry.time
+            jos.putNextEntry(outEntry)
+            def n
+            while ((n = zis.read(buf)) > 0) {
+                jos.write(buf, 0, n)
+            }
+            jos.closeEntry()
+            zis.closeEntry()
+        }
+        zis.close()
+        jos.putNextEntry(new java.util.zip.ZipEntry("fabric.mod.json"))
+        jos.write(cleanJson.getBytes("UTF-8"))
+        jos.closeEntry()
+        jos.close()
+        if (!out.delete()) {
+            throw new GradleException("无法替换产物: ${out}")
+        }
+        if (!tmp.renameTo(out)) {
+            throw new GradleException("无法写回产物: ${out}")
+        }
+        println "stripModDepends: wrote ${out.name} without depends"
+    }
+}
+
+tasks.named("build").configure {
+    dependsOn("stripModDepends")
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+        }
+    }
+    repositories {
+    }
+}

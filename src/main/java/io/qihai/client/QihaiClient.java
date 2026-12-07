@@ -1,0 +1,207 @@
+package io.qihai.client;
+
+import io.qihai.QihaiMod;
+import io.qihai.client.admin.AdminPanelAuditClient;
+import io.qihai.client.admin.AdminPanelAuthClient;
+import io.qihai.client.admin.AdminPanelDarkRoomClient;
+import io.qihai.client.admin.AdminPanelDummyClient;
+import io.qihai.client.admin.AdminPanelHistoryClient;
+import io.qihai.client.admin.AdminPanelInfoClient;
+import io.qihai.client.admin.AdminPanelPrebookClient;
+import io.qihai.client.admin.AdminPanelRoleClient;
+import io.qihai.client.screen.AdminPanelScreen;
+import io.qihai.content.item.EmployeeCardItem;
+import io.qihai.content.item.MechanicalRifleSprint;
+import io.qihai.content.item.TrainingGroundEditSelection;
+import io.qihai.content.item.TrainingGroundZone;
+import io.qihai.network.AdminPanelAuditSyncS2CPayload;
+import io.qihai.network.AdminPanelAuthSyncS2CPayload;
+import io.qihai.network.AdminPanelDarkRoomSyncS2CPayload;
+import io.qihai.network.AdminPanelDummyInfoSyncS2CPayload;
+import io.qihai.network.AdminPanelDummySyncS2CPayload;
+import io.qihai.network.AdminPanelHistorySyncS2CPayload;
+import io.qihai.network.AdminPanelInfoSyncS2CPayload;
+import io.qihai.network.AdminPanelPrebookSyncS2CPayload;
+import io.qihai.network.AdminPanelRoleSyncS2CPayload;
+import io.qihai.network.BlitzCameraS2CPayload;
+import io.qihai.network.AndersonLurkingDisguiseSyncS2CPayload;
+import io.qihai.network.AndersonSheriffScanGlowS2CPayload;
+import io.qihai.network.FalconAndersonScanS2CPayload;
+import io.qihai.network.FalconHackVisionS2CPayload;
+import io.qihai.network.LastHopeArriveS2CPayload;
+import io.qihai.network.LastHopeCountdownS2CPayload;
+import io.qihai.network.LastHopeRedemptionS2CPayload;
+import io.qihai.network.TrainingGroundEditSyncS2CPayload;
+import io.qihai.network.WeaponHealthSyncS2CPayload;
+import io.qihai.client.renderer.OlderTrapEntityRenderer;
+import io.qihai.client.renderer.TrainingDummyRenderer;
+import io.qihai.register.QihaiEntities;
+import io.qihai.register.QihaiItems;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * QiHai 客户端入口：按键、HUD、客户端命令等在此注册。
+ */
+public class QihaiClient implements ClientModInitializer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("qihai-client");
+
+    @Override
+    public void onInitializeClient() {
+        EntityRendererRegistry.register(QihaiEntities.TRAINING_DUMMY, TrainingDummyRenderer::new);
+        EntityRendererRegistry.register(QihaiEntities.OLDER_TRAP, OlderTrapEntityRenderer::new);
+        AndersonEmployeeHud.register();
+        AndersonInstinctRegister.register();
+        AndersonAllyRoleNameClient.register();
+        AndersonLurkingSpectatorHudClient.register();
+        AndersonSpectatorIdentityHide.register();
+        ArFalconAssaultInstinctRegister.register();
+        ArFalconReconInstinctRegister.register();
+        LastHopeInstinctRegister.register();
+        FalconAndersonScanClient.register();
+        AndersonSheriffScanGlowClient.register();
+        WeaponHealthBarRenderer.register();
+        LastHopeCountdownHud.register();
+        LastHopeArriveHud.register();
+        LastHopeRedemptionClient.register();
+        LastHopeAppearanceClient.register();
+        ClientPlayNetworking.registerGlobalReceiver(WeaponHealthSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() ->
+                        WeaponHealthClient.apply(
+                                payload.playerId(), payload.baseHealth(), payload.lastHurtGameTime())));
+        ClientPlayNetworking.registerGlobalReceiver(TrainingGroundEditSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(payload::applyClient));
+        ClientPlayNetworking.registerGlobalReceiver(FalconHackVisionS2CPayload.ID, (payload, context) ->
+                context.client().execute(() ->
+                        ArFalconReconClientVision.setHackEndGameTime(payload.endGameTime())));
+        ClientPlayNetworking.registerGlobalReceiver(LastHopeCountdownS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> LastHopeCountdownHud.apply(payload.endGameTime())));
+        ClientPlayNetworking.registerGlobalReceiver(LastHopeArriveS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> LastHopeArriveHud.show(payload.color())));
+        ClientPlayNetworking.registerGlobalReceiver(LastHopeRedemptionS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> LastHopeRedemptionClient.apply(payload.endGameTime())));
+        ClientPlayNetworking.registerGlobalReceiver(FalconAndersonScanS2CPayload.ID, (payload, context) ->
+                context.client().execute(() ->
+                        FalconAndersonScanClient.setHighlightEndGameTime(payload.highlightEndGameTime())));
+        ClientPlayNetworking.registerGlobalReceiver(AndersonSheriffScanGlowS2CPayload.ID, (payload, context) ->
+                context.client().execute(() ->
+                        AndersonSheriffScanGlowClient.apply(payload.highlightEndGameTime(), payload.playerIds())));
+        ClientPlayNetworking.registerGlobalReceiver(AndersonLurkingDisguiseSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    ArrayList<AndersonLurkingDisguiseClient.State> states = new ArrayList<>();
+                    for (AndersonLurkingDisguiseSyncS2CPayload.Entry entry : payload.entries()) {
+                        states.add(new AndersonLurkingDisguiseClient.State(
+                                entry.playerId(), entry.disguiseRoleId(), entry.activated()));
+                    }
+                    AndersonLurkingDisguiseClient.apply(states);
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(BlitzCameraS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> context.client().options.setCameraType(
+                        payload.thirdPerson() ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON)));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelAuthSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelAuthClient.applySync(
+                            payload.selfAuthorized(), payload.fullList(), payload.authorizedNames());
+                    if (payload.openScreen()) {
+                        context.client().setScreen(new AdminPanelScreen());
+                    } else if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onAuthSynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelRoleSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelRoleClient.applySync(payload.gameRunning(), payload.toRoleMap());
+                    if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onRoleSynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelPrebookSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelPrebookClient.applySync(
+                            payload.gameRunning(), payload.toBookingMap(), payload.toModifierMap());
+                    if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onPrebookSynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelHistorySyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() ->
+                        AdminPanelHistoryClient.applySync(payload.canUndo(), payload.canReapply())));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelInfoSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelInfoClient.applySync(payload);
+                    if (context.client().level != null) {
+                        AdminPanelInfoClient.markSynced(context.client().level.getGameTime());
+                    }
+                    if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onInfoSynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelAuditSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelAuditClient.applySync(payload.entries());
+                    if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onAuditSynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelDarkRoomSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelDarkRoomClient.applySync(payload.memberNames());
+                    if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onDarkRoomSynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelDummySyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> {
+                    AdminPanelDummyClient.applySync(payload.entries());
+                    if (context.client().screen instanceof AdminPanelScreen screen) {
+                        screen.onDummySynced();
+                    }
+                }));
+        ClientPlayNetworking.registerGlobalReceiver(AdminPanelDummyInfoSyncS2CPayload.ID, (payload, context) ->
+                context.client().execute(() -> AdminPanelDummyClient.applyInfo(payload)));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            AdminPanelAuthClient.clear();
+            AdminPanelRoleClient.clear();
+            AdminPanelPrebookClient.clear();
+            AdminPanelHistoryClient.clear();
+            AdminPanelInfoClient.clear();
+            AdminPanelAuditClient.clear();
+            AdminPanelDarkRoomClient.clear();
+            AdminPanelDummyClient.clear();
+            WeaponHealthClient.clear();
+            FalconAndersonScanClient.clear();
+            AndersonSheriffScanGlowClient.clear();
+            AndersonLurkingDisguiseClient.clear();
+            TrainingGroundEditSelection.clearClient();
+            TrainingGroundZone.clearClient();
+        });
+        SemiAutoPistolKeybinds.register();
+        MechanicalRifleSprint.setClientFiringCheck(MechanicalRifleKeybinds::isFiring);
+        MechanicalRifleKeybinds.register();
+        SemiAutoRifleClientHandler.register();
+        FalconRemoteLinkKeybinds.register();
+        InvisibleHeldItemHider.register();
+        TrainingGroundEditRenderer.register();
+        QihaiClientCommands.register();
+        registerEmployeeCardModels();
+        LOGGER.info("QiHai client initialized.");
+    }
+
+    /** 员工卡 1–5 级外观：均为下界合金升级锻造模板。 */
+    private static void registerEmployeeCardModels() {
+        ItemProperties.register(
+                QihaiItems.EMPLOYEE_CARD,
+                ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "level"),
+                (stack, world, entity, seed) -> (float) EmployeeCardItem.getLevel(stack));
+    }
+}
