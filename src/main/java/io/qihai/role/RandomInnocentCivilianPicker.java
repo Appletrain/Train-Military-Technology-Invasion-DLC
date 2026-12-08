@@ -2,7 +2,6 @@ package io.qihai.role;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
-import net.exmo.sre.repair.role.RepairRole;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.harpymodloader.SREDisableManager;
@@ -30,7 +29,6 @@ public final class RandomInnocentCivilianPicker {
         RoleAssignmentPool pool = RoleAssignmentPool.create("RandomInnocentCivilian",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role)
                         && !role.isOtherModeRole()
-                        && !(role instanceof RepairRole)
                         && !role.isVigilanteTeam()
                         && !role.canUseKiller()
                         && !role.isNeutrals()

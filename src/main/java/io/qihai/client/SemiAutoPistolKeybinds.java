@@ -2,7 +2,6 @@ package io.qihai.client;
 
 import io.qihai.content.item.SemiAutoPistolItem;
 import io.qihai.network.SemiAutoPistolReloadPayload;
-import io.wifi.starrailexpress.client.InputHandler;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -31,7 +30,7 @@ public final class SemiAutoPistolKeybinds {
         if (!SemiAutoPistolItem.isSemiAutoPistol(client.player.getMainHandItem())) {
             return;
         }
-        while (InputHandler.sniperReloadKeybind.consumeClick()) {
+        while (QihaiReloadKeybind.consumeClick()) {
             ClientPlayNetworking.send(new SemiAutoPistolReloadPayload());
         }
     }

@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 
-import java.lang.reflect.Method;
+import net.fabricmc.fabric.api.event.Event;
 import java.lang.reflect.Proxy;
 
 /**
@@ -73,13 +73,13 @@ public final class FalconAllyStatusImmunityHandler {
                         }
                         return true;
                     });
-            for (Method register : event.getClass().getMethods()) {
-                if ("register".equals(register.getName()) && register.getParameterCount() == 1) {
-                    register.invoke(event, listener);
-                    return;
-                }
+            if (event instanceof Event<?> fabricEvent) {
+                @SuppressWarnings("unchecked")
+                Event<Object> typed = (Event<Object>) fabricEvent;
+                typed.register(listener);
+                return;
             }
-            QihaiMod.LOGGER.warn("QiHai: {} has no single-arg register method", eventClassName);
+            QihaiMod.LOGGER.warn("QiHai: {} EVENT is not a Fabric Event", eventClassName);
         } catch (ClassNotFoundException e) {
             QihaiMod.LOGGER.warn("QiHai: {} is absent in this StarRailExpress build; mark/devour immunity skipped", eventClassName);
         } catch (Throwable e) {

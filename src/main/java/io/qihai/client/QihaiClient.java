@@ -75,6 +75,7 @@ public class QihaiClient implements ClientModInitializer {
         LastHopeArriveHud.register();
         LastHopeRedemptionClient.register();
         LastHopeAppearanceClient.register();
+        LastHopeSkillImmunityClient.register();
         ClientPlayNetworking.registerGlobalReceiver(WeaponHealthSyncS2CPayload.ID, (payload, context) ->
                 context.client().execute(() ->
                         WeaponHealthClient.apply(
@@ -185,6 +186,7 @@ public class QihaiClient implements ClientModInitializer {
             TrainingGroundEditSelection.clearClient();
             TrainingGroundZone.clearClient();
         });
+        QihaiReloadKeybind.register();
         SemiAutoPistolKeybinds.register();
         MechanicalRifleSprint.setClientFiringCheck(MechanicalRifleKeybinds::isFiring);
         MechanicalRifleKeybinds.register();

@@ -2,7 +2,6 @@ package io.qihai.client;
 
 import io.qihai.content.item.SemiAutoRifleItem;
 import io.qihai.network.MechanicalRifleReloadPayload;
-import io.wifi.starrailexpress.client.InputHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -39,7 +38,7 @@ public final class SemiAutoRifleClientHandler {
             SemiAutoRifleItem.tryShootFromKeybind(player);
         }
 
-        while (InputHandler.sniperReloadKeybind.consumeClick()) {
+        while (QihaiReloadKeybind.consumeClick()) {
             ClientPlayNetworking.send(new MechanicalRifleReloadPayload());
         }
     }

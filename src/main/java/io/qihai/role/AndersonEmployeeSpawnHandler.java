@@ -4,7 +4,6 @@ import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
-import net.exmo.sre.repair.role.RepairRole;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -126,7 +125,7 @@ public final class AndersonEmployeeSpawnHandler {
                 || role == TMMRoles.CIVILIAN) {
             return false;
         }
-        if (role.isOtherModeRole() || role instanceof RepairRole) {
+        if (role.isOtherModeRole()) {
             return false;
         }
         return role.isNeutrals() || (!role.canUseKiller() && !role.isInnocent());
@@ -143,7 +142,6 @@ public final class AndersonEmployeeSpawnHandler {
         RoleAssignmentPool pool = RoleAssignmentPool.create("AndersonExtraKiller",
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role)
                         && !role.isOtherModeRole()
-                        && !(role instanceof RepairRole)
                         && !role.isNeutrals()
                         && !role.isNeutralForKiller()
                         && role.canUseKiller()
@@ -158,7 +156,6 @@ public final class AndersonEmployeeSpawnHandler {
                 role -> !Harpymodloader.VANNILA_ROLES.contains(role)
                         && role.isVigilanteTeam()
                         && !role.isOtherModeRole()
-                        && !(role instanceof RepairRole)
                         && !SREDisableManager.isRoleDisabled(role));
         return pool.selectRole(role -> underRoundMax(role, assignments));
     }

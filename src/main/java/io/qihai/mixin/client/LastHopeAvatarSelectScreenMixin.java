@@ -1,15 +1,16 @@
 package io.qihai.mixin.client;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.qihai.client.LastHopeSkillImmunityClient;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,15 +45,17 @@ public final class LastHopeAvatarSelectScreenMixin {
 
     @Mixin(targets = "org.agmas.noellesroles.client.screen.MercenaryContractScreen", remap = false)
     public abstract static class Mercenary {
-        @ModifyVariable(method = "refreshPlayers", at = @At(value = "STORE", ordinal = 0), remap = false)
-        private List<PlayerInfo> qihai$filterCandidates(List<PlayerInfo> candidates) {
-            if (candidates == null || candidates.isEmpty()) {
-                return candidates;
+        @WrapOperation(
+                method = "refreshPlayers",
+                at = @At(value = "INVOKE", target = "Ljava/util/List;sort(Ljava/util/Comparator;)V"),
+                remap = false)
+        private void qihai$filterCandidates(List<PlayerInfo> candidates, Comparator<PlayerInfo> comparator,
+                                            Operation<Void> original) {
+            original.call(candidates, comparator);
+            if (candidates != null && !candidates.isEmpty()) {
+                candidates.removeIf(info ->
+                        LastHopeSkillImmunityClient.isAliveLastHopeUuid(info.getProfile().getId()));
             }
-            List<PlayerInfo> copy = new ArrayList<>(candidates);
-            copy.removeIf(info ->
-                    LastHopeSkillImmunityClient.isAliveLastHopeUuid(info.getProfile().getId()));
-            return copy;
         }
 
         @Inject(method = "onPlayerSelected", at = @At("HEAD"), cancellable = true, remap = false)

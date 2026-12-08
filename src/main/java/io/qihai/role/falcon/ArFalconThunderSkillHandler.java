@@ -20,7 +20,7 @@ public final class ArFalconThunderSkillHandler {
     }
 
     public static void register() {
-        RoleSkill.register(QihaiRoles.AR_FALCON_THUNDER,
+        RoleSkill.register(QihaiRoles.AR_FALCON_THUNDER_ID,
                 RoleSkill.skill(SKILL_ID, "skill.qihai.thunder_lockdown", ArFalconThunderSkillHandler::activate)
                         .cooldownSeconds(120)
                         .showOnHud(true)

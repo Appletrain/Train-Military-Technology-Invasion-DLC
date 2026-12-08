@@ -20,7 +20,7 @@ public final class ArFalconReconSkillHandler {
 
     public static void register() {
         ArFalconReconVisionTracker.register();
-        RoleSkill.register(QihaiRoles.AR_FALCON_RECON,
+        RoleSkill.register(QihaiRoles.AR_FALCON_RECON_ID,
                 RoleSkill.skill(SKILL_ID, "skill.qihai.efficient_hack", ArFalconReconSkillHandler::activate)
                         .cooldownSeconds(120)
                         .showOnHud(true)

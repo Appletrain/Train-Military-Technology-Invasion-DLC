@@ -20,7 +20,7 @@ public final class ArFalconBlitzSkillHandler {
     }
 
     public static void register() {
-        RoleSkill.register(QihaiRoles.AR_FALCON_BLITZ,
+        RoleSkill.register(QihaiRoles.AR_FALCON_BLITZ_ID,
                 RoleSkill.skill(SKILL_ID, "skill.qihai.sword_core", ArFalconBlitzSkillHandler::activate)
                         .cooldownSeconds(120)
                         .showOnHud(true)

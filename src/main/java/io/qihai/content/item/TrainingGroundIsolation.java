@@ -4,6 +4,7 @@ import io.qihai.QihaiMod;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
 import io.wifi.starrailexpress.util.TrueFalseResult;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.world.InteractionResult;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -83,13 +83,13 @@ public final class TrainingGroundIsolation {
                         }
                         return true;
                     });
-            for (Method register : event.getClass().getMethods()) {
-                if ("register".equals(register.getName()) && register.getParameterCount() == 1) {
-                    register.invoke(event, listener);
-                    return;
-                }
+            if (event instanceof Event<?> fabricEvent) {
+                @SuppressWarnings("unchecked")
+                Event<Object> typed = (Event<Object>) fabricEvent;
+                typed.register(listener);
+                return;
             }
-            QihaiMod.LOGGER.warn("QiHai: {} has no single-arg register method", eventClassName);
+            QihaiMod.LOGGER.warn("QiHai: {} EVENT is not a Fabric Event", eventClassName);
         } catch (ClassNotFoundException e) {
             QihaiMod.LOGGER.warn(
                     "QiHai: {} is absent in this StarRailExpress build; training-ground veto skipped",

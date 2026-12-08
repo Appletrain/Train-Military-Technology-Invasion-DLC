@@ -9,7 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import io.wifi.starrailexpress.client.InputHandler;
 
 /**
  * 机械步枪换弹：复用狙击枪/半自动手枪换弹键（默认 R）。
@@ -33,7 +32,7 @@ public final class MechanicalRifleKeybinds {
         if (isFiring(client.player)) {
             forceStopSprint(client.player);
         }
-        while (InputHandler.sniperReloadKeybind.consumeClick()) {
+        while (QihaiReloadKeybind.consumeClick()) {
             ClientPlayNetworking.send(new MechanicalRifleReloadPayload());
         }
     }

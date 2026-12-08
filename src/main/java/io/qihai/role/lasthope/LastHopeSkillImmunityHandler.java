@@ -1,10 +1,12 @@
 package io.qihai.role.lasthope;
 
+import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
 import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,7 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.Method;
+import net.fabricmc.fabric.api.event.Event;
 import java.lang.reflect.Proxy;
 import java.util.UUID;
 
@@ -29,6 +31,15 @@ public final class LastHopeSkillImmunityHandler {
         registerTargetVetoEvent("io.wifi.starrailexpress.event.AllowPlayerMarked", "allowMarked");
         registerTargetVetoEvent("io.wifi.starrailexpress.event.AllowPlayerDevoured", "allowDevoured");
         registerTargetVetoEvent("io.wifi.starrailexpress.event.AllowPlayerControlled", "allowControlled");
+        if (FabricLoader.getInstance().isModLoaded("habitrain_core")) {
+            CoreTargetGuardBridge.registerServer();
+        }
+    }
+
+    private static final class CoreTargetGuardBridge {
+        private static void registerServer() {
+            SkillTargetGuardApi.registerServerGuard(LastHopeSkillImmunityHandler::shouldBlockSkillTarget);
+        }
     }
 
     private static void registerTargetVetoEvent(String eventClassName, String methodName) {
@@ -53,13 +64,13 @@ public final class LastHopeSkillImmunityHandler {
                         }
                         return true;
                     });
-            for (Method register : event.getClass().getMethods()) {
-                if ("register".equals(register.getName()) && register.getParameterCount() == 1) {
-                    register.invoke(event, listener);
-                    return;
-                }
+            if (event instanceof Event<?> fabricEvent) {
+                @SuppressWarnings("unchecked")
+                Event<Object> typed = (Event<Object>) fabricEvent;
+                typed.register(listener);
+                return;
             }
-            QihaiMod.LOGGER.warn("QiHai: {} has no single-arg register method", eventClassName);
+            QihaiMod.LOGGER.warn("QiHai: {} EVENT is not a Fabric Event", eventClassName);
         } catch (ClassNotFoundException e) {
             QihaiMod.LOGGER.warn(
                     "QiHai: {} is absent in this StarRailExpress build; last-hope veto skipped",

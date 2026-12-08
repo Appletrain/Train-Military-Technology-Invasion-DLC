@@ -162,8 +162,13 @@ public class AdminPanelScreen extends Screen {
     private int contentX, contentY, contentW, contentH;
     private int tabBarY;
     private int auditX;
+    private int auditW;
+    private boolean auditCollapsed;
     private int auditScroll;
     private int auditMaxScroll;
+    private Component hoveredTooltip;
+    private static final int AUDIT_TOGGLE_W = 16;
+    private static final int AUDIT_TOGGLE_H = 14;
 
     private final List<PlayerRow> rows = new ArrayList<>();
     private final List<PlayerRow> visiblePlayerRows = new ArrayList<>();
@@ -241,6 +246,7 @@ public class AdminPanelScreen extends Screen {
         initRoleSearch();
         initPlayerSearch();
         initDummyNameBox();
+        syncWidgets();
     }
 
     private void initPlayerSearch() {
@@ -276,8 +282,10 @@ public class AdminPanelScreen extends Screen {
         if (playerSearchBox == null) {
             return;
         }
-        playerSearchBox.setVisible(showsPlayerSearch());
-        if (!playerSearchBox.visible) {
+        boolean show = showsPlayerSearch();
+        playerSearchBox.setVisible(show);
+        if (!show) {
+            playerSearchBox.setFocused(false);
             return;
         }
         int w;
@@ -288,9 +296,34 @@ public class AdminPanelScreen extends Screen {
         } else {
             w = (int) (contentW * 0.42F);
         }
+        int boxW = Math.max(40, w);
         playerSearchBox.setX(contentX);
         playerSearchBox.setY(contentY);
-        playerSearchBox.setWidth(w);
+        playerSearchBox.setWidth(boxW);
+        String fullHint = Component.translatable("screen.qihai.admin_panel.roles.player_search").getString();
+        String clippedHint = font != null ? font.plainSubstrByWidth(fullHint, Math.max(16, boxW - 10)) : fullHint;
+        playerSearchBox.setHint(Component.literal(clippedHint).withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    private void layoutRoleSearchBox() {
+        if (roleSearchBox == null) {
+            return;
+        }
+        boolean show = isRolePickerTab();
+        roleSearchBox.setVisible(show);
+        if (!show) {
+            roleSearchBox.setFocused(false);
+            return;
+        }
+        roleSearchBox.setX(roleColumnX());
+        roleSearchBox.setY(contentY);
+        roleSearchBox.setWidth(Math.max(40, roleColumnW()));
+    }
+
+    private void syncWidgets() {
+        layoutPlayerSearchBox();
+        layoutRoleSearchBox();
+        layoutDummyNameBox();
     }
 
     private void initDummyNameBox() {
@@ -388,28 +421,53 @@ public class AdminPanelScreen extends Screen {
         return AdminPanelAuditClient.canView();
     }
 
+    private boolean isAuditPanelExpanded() {
+        return showAuditColumn() && !auditCollapsed;
+    }
+
+    private int auditToggleX() {
+        return panelX + panelW - PANEL_PAD - AUDIT_TOGGLE_W;
+    }
+
+    private int auditToggleY() {
+        return panelY + 5;
+    }
+
     private void computeLayout() {
-        boolean audit = showAuditColumn();
-        int baseW = isInfoTab() ? 820 : 760;
-        if (audit) {
-            baseW += AUDIT_W + GAP;
+        AdminPanelLayout.PanelGeometry geom = AdminPanelLayout.computePanelGeometry(
+                width, height, isInfoTab(), showAuditColumn(), auditCollapsed);
+        panelX = geom.panelX();
+        panelY = geom.panelY();
+        panelW = geom.panelW();
+        panelH = geom.panelH();
+        tabBarY = geom.tabBarY();
+        contentX = geom.contentX();
+        contentY = geom.contentY();
+        contentW = geom.contentW();
+        contentH = geom.contentH();
+        auditX = geom.auditX();
+        auditW = geom.auditW();
+        computeTabBounds();
+        syncWidgets();
+    }
+
+    private void computeTabBounds() {
+        if (font == null) {
+            return;
         }
-        panelW = Math.min(baseW, (int) (width * 0.96F));
-        panelH = Mth.clamp((int) (height * 0.78F), 230, isInfoTab() ? 380 : 360);
-        panelX = (width - panelW) / 2;
-        panelY = (height - panelH) / 2 + 8;
-        tabBarY = panelY - TAB_BAR_H - 4;
-        contentX = panelX + PANEL_PAD;
-        contentY = panelY + BANNER_H + PANEL_PAD;
-        contentH = panelH - BANNER_H - PANEL_PAD * 2;
-        if (audit) {
-            auditX = panelX + panelW - PANEL_PAD - AUDIT_W;
-            contentW = Math.max(120, auditX - GAP - contentX - SCROLL_W - 2);
-        } else {
-            auditX = 0;
-            contentW = panelW - PANEL_PAD * 2 - SCROLL_W - 4;
+        Category[] cats = Category.values();
+        int[] ideal = new int[cats.length];
+        for (int i = 0; i < cats.length; i++) {
+            ideal[i] = font.width(Component.translatable(cats[i].labelKey)) + 14;
         }
-        layoutDummyNameBox();
+        int gap = AdminPanelLayout.tabGapFor(panelW, ideal, TAB_GAP);
+        int[] widths = AdminPanelLayout.distributeWidths(panelW, gap, ideal, false);
+        int x = panelX;
+        for (int i = 0; i < cats.length; i++) {
+            tabX[i] = x;
+            tabW[i] = widths[i];
+            x += widths[i] + gap;
+        }
     }
 
     private void refreshPlayers() {
@@ -705,9 +763,11 @@ public class AdminPanelScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        hoveredTooltip = null;
+        syncWidgets();
         super.render(g, mouseX, mouseY, partialTick);
         renderTabBar(g, mouseX, mouseY);
-        renderBanner(g);
+        renderBanner(g, mouseX, mouseY);
         if (selectedCatIdx == Category.PLAYERS.ordinal()) {
             renderPlayerAuthList(g, mouseX, mouseY);
         } else if (isInfoTab()) {
@@ -721,10 +781,13 @@ public class AdminPanelScreen extends Screen {
         } else if (isTrainingDummyTab()) {
             renderTrainingDummyPage(g, mouseX, mouseY);
         }
-        if (showAuditColumn()) {
+        if (isAuditPanelExpanded()) {
             renderAuditColumn(g, mouseX, mouseY);
         }
-        g.drawCenteredString(font, title, width / 2, tabBarY - 16, GOLD);
+        g.drawCenteredString(font, title, width / 2, Math.max(2, tabBarY - 14), GOLD);
+        if (hoveredTooltip != null) {
+            g.renderTooltip(font, hoveredTooltip, mouseX, mouseY);
+        }
     }
 
     @Override
@@ -735,10 +798,16 @@ public class AdminPanelScreen extends Screen {
         g.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 2, 0x33FFE8C0);
     }
 
-    private void renderBanner(GuiGraphics g) {
+    private void renderBanner(GuiGraphics g, int mouseX, int mouseY) {
         Category cat = Category.values()[selectedCatIdx];
-        g.drawString(font, Component.translatable(cat.labelKey).withStyle(ChatFormatting.BOLD),
-                contentX, panelY + 8, cat.color, false);
+        int titleMaxW = showAuditColumn()
+                ? Math.max(40, auditToggleX() - contentX - 6)
+                : Math.max(40, panelX + panelW - PANEL_PAD - contentX);
+        drawFittedLeft(g, Component.translatable(cat.labelKey).withStyle(ChatFormatting.BOLD),
+                contentX, panelY + 8, titleMaxW, cat.color, false, mouseX, mouseY, 10);
+        if (showAuditColumn()) {
+            drawAuditToggleButton(g, mouseX, mouseY);
+        }
         if (selectedCatIdx == Category.ROLES.ordinal() && !AdminPanelRoleClient.isGameRunning()) {
             return;
         }
@@ -757,7 +826,23 @@ public class AdminPanelScreen extends Screen {
             case DARK_ROOM -> "screen.qihai.admin_panel.hint.dark_room";
             case TRAINING_DUMMY -> "screen.qihai.admin_panel.hint.training_dummy";
         };
-        g.drawString(font, Component.translatable(hintKey), contentX, panelY + 18, MUTED, false);
+        int subtitleMaxW = Math.max(40, panelX + panelW - PANEL_PAD - contentX);
+        drawFittedLeft(g, Component.translatable(hintKey),
+                contentX, panelY + 18, subtitleMaxW, MUTED, false, mouseX, mouseY, 10);
+    }
+
+    private void drawAuditToggleButton(GuiGraphics g, int mouseX, int mouseY) {
+        int x = auditToggleX();
+        int y = auditToggleY();
+        boolean hover = mouseX >= x && mouseX < x + AUDIT_TOGGLE_W
+                && mouseY >= y && mouseY < y + AUDIT_TOGGLE_H;
+        g.fill(x, y, x + AUDIT_TOGGLE_W, y + AUDIT_TOGGLE_H, hover ? 0xAA5A4020 : 0x663A2814);
+        g.renderOutline(x, y, AUDIT_TOGGLE_W, AUDIT_TOGGLE_H, hover ? GOLD : BORDER);
+        g.drawCenteredString(font, auditCollapsed ? "<" : ">",
+                x + AUDIT_TOGGLE_W / 2, y + 3, hover ? GOLD : MUTED);
+        if (hover) {
+            hoveredTooltip = Component.translatable("screen.qihai.admin_panel.audit.title");
+        }
     }
 
     /** 左栏：假人名单。 */
@@ -828,9 +913,9 @@ public class AdminPanelScreen extends Screen {
         int listH = dummyListHeight();
         List<AdminPanelDummySyncS2CPayload.Entry> entries = AdminPanelDummyClient.entries();
 
-        g.drawString(font, Component.translatable("screen.qihai.admin_panel.training_dummy.count", entries.size())
+        drawFittedLeft(g, Component.translatable("screen.qihai.admin_panel.training_dummy.count", entries.size())
                         .withStyle(ChatFormatting.BOLD),
-                contentX, contentY, TEXT, false);
+                contentX, contentY, Math.max(20, leftW - 4), TEXT, false, mouseX, mouseY, 10);
 
         g.enableScissor(contentX, listTop, contentX + leftW - SCROLL_W - 2, listTop + listH);
         int y = listTop - dummyScroll;
@@ -853,7 +938,10 @@ public class AdminPanelScreen extends Screen {
             int faceX = contentX + 6;
             int faceY = rowY + (ROW_H - 4 - FACE) / 2;
             PlayerFaceRenderer.draw(g, skin, faceX, faceY, FACE);
-            g.drawString(font, Component.literal(entry.name()), faceX + FACE + 8, rowY + 12, TEXT, false);
+            int nameX = faceX + FACE + 8;
+            int nameMaxW = Math.max(12, contentX + leftW - SCROLL_W - 4 - nameX);
+            drawFittedLeft(g, Component.literal(entry.name()), nameX, rowY + 12, nameMaxW, TEXT, false,
+                    mouseX, mouseY, 10);
         }
         g.disableScissor();
         renderScrollbar(g, contentX + leftW - SCROLL_W - 1, listTop, listH, dummyScroll, dummyMaxScroll);
@@ -888,7 +976,7 @@ public class AdminPanelScreen extends Screen {
         String key = dummySpawnFormOpen
                 ? "screen.qihai.admin_panel.training_dummy.spawn_form.close"
                 : "screen.qihai.admin_panel.training_dummy.spawn_form.open";
-        g.drawCenteredString(font, Component.translatable(key), x + w / 2, y + Math.max(2, (h - 8) / 2), TEXT);
+        drawFittedCentered(g, Component.translatable(key), x, y, w, h, TEXT, mouseX, mouseY);
     }
 
     private int dummyInfoTop() {
@@ -933,18 +1021,18 @@ public class AdminPanelScreen extends Screen {
         int w = dummyRightW();
         int top = dummyInfoTop();
         if (selectedDummyId == null) {
-            g.drawCenteredString(font,
+            drawFittedCentered(g,
                     Component.translatable("screen.qihai.admin_panel.training_dummy.select"),
-                    x + w / 2, top + 20, MUTED);
+                    x, top + 16, w, 12, MUTED, mouseX, mouseY);
             return;
         }
         AdminPanelDummySyncS2CPayload.Entry selected = AdminPanelDummyClient.find(selectedDummyId);
         String titleName = AdminPanelDummyClient.matchesInfo(selectedDummyId)
                 ? AdminPanelDummyClient.infoName()
                 : selected != null ? selected.name() : "";
-        g.drawString(font, Component.translatable("screen.qihai.admin_panel.training_dummy.info", titleName)
+        drawFittedLeft(g, Component.translatable("screen.qihai.admin_panel.training_dummy.info", titleName)
                         .withStyle(ChatFormatting.BOLD),
-                x, top, TEXT, false);
+                x, top, w, TEXT, false, mouseX, mouseY, 10);
 
         if (AdminPanelDummyClient.matchesInfo(selectedDummyId)) {
             dummyInvPage = AdminPanelDummyClient.selectedSlot();
@@ -1215,9 +1303,9 @@ public class AdminPanelScreen extends Screen {
         int x = dummyRoleColX();
         int w = dummyRoleColW();
         if (selectedDummyId == null) {
-            g.drawCenteredString(font,
+            drawFittedCentered(g,
                     Component.translatable("screen.qihai.admin_panel.training_dummy.select"),
-                    x + w / 2, contentY + contentH / 2, MUTED);
+                    x, contentY + contentH / 2 - 6, w, 12, MUTED, mouseX, mouseY);
             return;
         }
         int barY = dummyRoleBarY();
@@ -1247,7 +1335,8 @@ public class AdminPanelScreen extends Screen {
                     : hover ? blendColors(0xFF1A1008, roleColor, 0.22F) : 0x221A1008;
             g.fill(x, rowY, x + w, rowY + ROLE_ROW_H - 2, rowBg);
             g.fill(x, rowY, x + 3, rowY + ROLE_ROW_H - 2, roleColor);
-            g.drawString(font, RoleUtils.getRoleName(rr.role), x + 8, rowY + 6, selected ? TEXT : 0xFFC8B898, false);
+            drawFittedLeft(g, RoleUtils.getRoleName(rr.role), x + 8, rowY + 6,
+                    Math.max(12, w - SCROLL_W - 10), selected ? TEXT : 0xFFC8B898, false, mouseX, mouseY, 10);
         }
         g.disableScissor();
         renderScrollbar(g, x + w - SCROLL_W, listTop, listH, dummyRoleScroll, dummyRoleMaxScroll);
@@ -1617,14 +1706,13 @@ public class AdminPanelScreen extends Screen {
     }
 
     private void renderTabBar(GuiGraphics g, int mouseX, int mouseY) {
+        computeTabBounds();
         Category[] cats = Category.values();
-        int x = panelX;
         for (int i = 0; i < cats.length; i++) {
             Category cat = cats[i];
             Component label = Component.translatable(cat.labelKey);
-            int w = font.width(label) + 16;
-            tabX[i] = x;
-            tabW[i] = w;
+            int x = tabX[i];
+            int w = tabW[i];
             boolean selected = i == selectedCatIdx;
             boolean hover = mouseX >= x && mouseX < x + w && mouseY >= tabBarY && mouseY < tabBarY + TAB_BAR_H;
             int bg = selected
@@ -1632,8 +1720,7 @@ public class AdminPanelScreen extends Screen {
                     : hover ? blendColors(0xFF1A1008, cat.color, 0.25F) : 0xCC1A1008;
             g.fill(x, tabBarY, x + w, tabBarY + TAB_BAR_H, bg);
             g.renderOutline(x, tabBarY, w, TAB_BAR_H, selected || hover ? GOLD : BORDER);
-            g.drawCenteredString(font, label, x + w / 2, tabBarY + 7, selected ? TEXT : MUTED);
-            x += w + TAB_GAP;
+            drawFittedCentered(g, label, x, tabBarY, w, TAB_BAR_H, selected ? TEXT : MUTED, mouseX, mouseY);
         }
     }
 
@@ -1664,13 +1751,16 @@ public class AdminPanelScreen extends Screen {
             PlayerFaceRenderer.draw(g, row.skin, faceX, faceY, FACE);
 
             int nameX = faceX + FACE + 8;
-            g.drawString(font, Component.literal(row.name), nameX, rowY + 8, TEXT, false);
+            int toggleX = contentX + contentW - TOGGLE_W - 6;
+            int textMaxW = Math.max(20, toggleX - nameX - 6);
+            drawFittedLeft(g, Component.literal(row.name), nameX, rowY + 8, textMaxW, TEXT, false,
+                    mouseX, mouseY, 10);
             Component status = row.owner
                     ? Component.translatable("screen.qihai.admin_panel.status.owner").withStyle(ChatFormatting.GOLD)
                     : AdminPanelAuthClient.isAuthorized(row.name)
                     ? Component.translatable("screen.qihai.admin_panel.status.allowed").withStyle(ChatFormatting.GREEN)
                     : Component.translatable("screen.qihai.admin_panel.status.denied").withStyle(ChatFormatting.RED);
-            g.drawString(font, status, nameX, rowY + 20, MUTED, false);
+            drawFittedLeft(g, status, nameX, rowY + 20, textMaxW, MUTED, false, mouseX, mouseY, 10);
             drawToggle(g, row, rowY, mouseX, mouseY);
         }
         g.disableScissor();
@@ -1692,14 +1782,14 @@ public class AdminPanelScreen extends Screen {
 
         if (isPrebookTab()) {
             if (AdminPanelPrebookClient.isGameRunning()) {
-                g.drawCenteredString(font,
+                drawFittedCentered(g,
                         Component.translatable("screen.qihai.admin_panel.prebook.in_game"),
-                        contentX + contentW / 2, panelY + 18, RED);
+                        contentX, panelY + 16, contentW, 12, RED, mouseX, mouseY);
             }
         } else if (!AdminPanelRoleClient.isGameRunning()) {
-            g.drawCenteredString(font,
+            drawFittedCentered(g,
                     Component.translatable("screen.qihai.admin_panel.roles.not_in_game"),
-                    contentX + contentW / 2, panelY + 18, RED);
+                    contentX, panelY + 16, contentW, 12, RED, mouseX, mouseY);
         }
 
         // 左侧玩家（搜索框由 EditBox 自行绘制）
@@ -1728,13 +1818,15 @@ public class AdminPanelScreen extends Screen {
             int faceY = rowY + (ROW_H - 4 - FACE) / 2;
             PlayerFaceRenderer.draw(g, row.skin, faceX, faceY, FACE);
             int nameX = faceX + FACE + 6;
-            g.drawString(font, Component.literal(row.name), nameX, rowY + 6, TEXT, false);
+            int rowTextMaxW = Math.max(16, contentX + leftW - SCROLL_W - 4 - nameX);
+            drawFittedLeft(g, Component.literal(row.name), nameX, rowY + 6, rowTextMaxW, TEXT, false,
+                    mouseX, mouseY, 10);
             if (isPrebookTab() && prebookModifiers) {
-                drawPrebookModifierLabel(g, row.name, nameX, rowY + 18);
+                drawPrebookModifierLabel(g, row.name, nameX, rowY + 18, rowTextMaxW, mouseX, mouseY);
             } else if (isPrebookTab()) {
-                drawPrebookRoleLabel(g, row.name, nameX, rowY + 18);
+                drawPrebookRoleLabel(g, row.name, nameX, rowY + 18, rowTextMaxW, mouseX, mouseY);
             } else {
-                drawCurrentRoleLabel(g, row.name, nameX, rowY + 18);
+                drawCurrentRoleLabel(g, row.name, nameX, rowY + 18, rowTextMaxW, mouseX, mouseY);
             }
         }
         g.disableScissor();
@@ -1754,13 +1846,13 @@ public class AdminPanelScreen extends Screen {
 
         // 撤销 / 应用 / 再次应用 /（预定页）清除
         ActionBarLayout bar = actionBarLayout();
-        drawActionButton(g, mouseX, mouseY, bar.undoX, bar.btnY, bar.sideW,
+        drawActionButton(g, mouseX, mouseY, bar.undoX, bar.btnY, bar.undoW,
                 AdminPanelHistoryClient.canUndo(),
                 "screen.qihai.admin_panel.history.undo", 0xAA6A5A2A, 0x885A4A22, 0xFFC9A227);
         drawActionButton(g, mouseX, mouseY, bar.applyX, bar.btnY, bar.applyW,
                 bar.canApply,
                 bar.applyKey, 0xAA3A6A3A, 0x882A5A42, GREEN);
-        drawActionButton(g, mouseX, mouseY, bar.reapplyX, bar.btnY, bar.sideW,
+        drawActionButton(g, mouseX, mouseY, bar.reapplyX, bar.btnY, bar.reapplyW,
                 AdminPanelHistoryClient.canReapply(),
                 "screen.qihai.admin_panel.history.reapply", 0xAA3A5A6A, 0x882A4A5A, 0xFF5EB7D8);
         if (bar.prebook) {
@@ -1795,7 +1887,7 @@ public class AdminPanelScreen extends Screen {
                 : hover ? blendColors(0xFF1A1008, color, 0.28F) : 0xCC1A1008;
         g.fill(x, y, x + w, y + FACTION_H, bg);
         g.renderOutline(x, y, w, FACTION_H, selected || hover ? color : BORDER);
-        g.drawCenteredString(font, Component.translatable(key), x + w / 2, y + 4, selected ? TEXT : MUTED);
+        drawFittedCentered(g, Component.translatable(key), x, y, w, FACTION_H, selected ? TEXT : MUTED, mouseX, mouseY);
     }
 
     private void renderRoleList(GuiGraphics g, int mouseX, int mouseY, int rightX, int rightW) {
@@ -1833,7 +1925,8 @@ public class AdminPanelScreen extends Screen {
                         name, bookedBy);
             }
             int textColor = takenByOther ? MUTED : (selected ? TEXT : 0xFFC8B898);
-            g.drawString(font, name, rightX + 8, rowY + 6, textColor, false);
+            drawFittedLeft(g, name, rightX + 8, rowY + 6, Math.max(12, rightW - 12), textColor, false,
+                    mouseX, mouseY, 10);
         }
         g.disableScissor();
         renderScrollbar(g, rightX + rightW + 2, roleTop, roleH, roleListScroll, roleListMaxScroll);
@@ -1864,7 +1957,8 @@ public class AdminPanelScreen extends Screen {
                     : hover ? blendColors(0xFF1A1008, modColor, 0.22F) : 0x221A1008;
             g.fill(rightX, rowY, rightX + rightW, rowY + ROLE_ROW_H - 2, rowBg);
             g.fill(rightX, rowY, rightX + 3, rowY + ROLE_ROW_H - 2, modColor);
-            g.drawString(font, modifier.getName(), rightX + 8, rowY + 6, selected ? TEXT : 0xFFC8B898, false);
+            drawFittedLeft(g, modifier.getName(), rightX + 8, rowY + 6, Math.max(12, rightW - 12),
+                    selected ? TEXT : 0xFFC8B898, false, mouseX, mouseY, 10);
         }
         g.disableScissor();
         renderScrollbar(g, rightX + rightW + 2, roleTop, roleH, roleListScroll, roleListMaxScroll);
@@ -1874,14 +1968,23 @@ public class AdminPanelScreen extends Screen {
         }
     }
 
+    private int[] factionButtonWidths(int totalW, int gap) {
+        Faction[] factions = Faction.values();
+        int[] ideal = new int[factions.length];
+        for (int i = 0; i < factions.length; i++) {
+            ideal[i] = font.width(Component.translatable(factions[i].labelKey)) + 8;
+        }
+        return AdminPanelLayout.distributeWidths(totalW, gap, ideal, true);
+    }
+
     private void renderFactionBar(GuiGraphics g, int mouseX, int mouseY, int x, int y, int totalW) {
         Faction[] factions = Faction.values();
         int gap = 2;
-        int btnW = Math.max(1, (totalW - gap * (factions.length - 1)) / factions.length);
+        int[] widths = factionButtonWidths(totalW, gap);
+        int bx = x;
         for (int i = 0; i < factions.length; i++) {
             Faction faction = factions[i];
-            int bx = x + i * (btnW + gap);
-            int w = i == factions.length - 1 ? x + totalW - bx : btnW;
+            int w = widths[i];
             boolean selected = i == selectedFaction;
             boolean hover = mouseX >= bx && mouseX < bx + w && mouseY >= y && mouseY < y + FACTION_H;
             int bg = selected
@@ -1889,8 +1992,9 @@ public class AdminPanelScreen extends Screen {
                     : hover ? blendColors(0xFF1A1008, faction.color, 0.28F) : 0xCC1A1008;
             g.fill(bx, y, bx + w, y + FACTION_H, bg);
             g.renderOutline(bx, y, w, FACTION_H, selected || hover ? faction.color : BORDER);
-            g.drawCenteredString(font, Component.translatable(faction.labelKey),
-                    bx + w / 2, y + 4, selected ? TEXT : MUTED);
+            drawFittedCentered(g, Component.translatable(faction.labelKey),
+                    bx, y, w, FACTION_H, selected ? TEXT : MUTED, mouseX, mouseY);
+            bx += w + gap;
         }
     }
 
@@ -1934,10 +2038,10 @@ public class AdminPanelScreen extends Screen {
         int totalW = roleColumnW();
         Faction[] factions = Faction.values();
         int gap = 2;
-        int btnW = Math.max(1, (totalW - gap * (factions.length - 1)) / factions.length);
+        int[] widths = factionButtonWidths(totalW, gap);
+        int bx = x;
         for (int i = 0; i < factions.length; i++) {
-            int bx = x + i * (btnW + gap);
-            int w = i == factions.length - 1 ? x + totalW - bx : btnW;
+            int w = widths[i];
             if (mouseX >= bx && mouseX < bx + w && mouseY >= y && mouseY < y + FACTION_H) {
                 if (selectedFaction != i) {
                     selectedFaction = i;
@@ -1947,6 +2051,7 @@ public class AdminPanelScreen extends Screen {
                 }
                 return true;
             }
+            bx += w + gap;
         }
         return false;
     }
@@ -1957,10 +2062,10 @@ public class AdminPanelScreen extends Screen {
         int totalW = dummyRoleColW();
         Faction[] factions = Faction.values();
         int gap = 2;
-        int btnW = Math.max(1, (totalW - gap * (factions.length - 1)) / factions.length);
+        int[] widths = factionButtonWidths(totalW, gap);
+        int bx = x;
         for (int i = 0; i < factions.length; i++) {
-            int bx = x + i * (btnW + gap);
-            int w = i == factions.length - 1 ? x + totalW - bx : btnW;
+            int w = widths[i];
             if (mouseX >= bx && mouseX < bx + w && mouseY >= y && mouseY < y + FACTION_H) {
                 if (selectedFaction != i) {
                     selectedFaction = i;
@@ -1970,6 +2075,7 @@ public class AdminPanelScreen extends Screen {
                 }
                 return true;
             }
+            bx += w + gap;
         }
         return false;
     }
@@ -1979,22 +2085,30 @@ public class AdminPanelScreen extends Screen {
                 "screen.qihai.admin_panel.roles.none");
     }
 
-    private void drawPrebookRoleLabel(GuiGraphics g, String playerName, int x, int y) {
-        drawRoleIdLabel(g, AdminPanelPrebookClient.getBookedRoleId(playerName), x, y,
-                "screen.qihai.admin_panel.prebook.none");
+    private void drawCurrentRoleLabel(GuiGraphics g, String playerName, int x, int y,
+                                      int maxW, int mouseX, int mouseY) {
+        drawRoleIdLabel(g, AdminPanelRoleClient.getRoleId(playerName), x, y,
+                "screen.qihai.admin_panel.roles.none", maxW, mouseX, mouseY);
     }
 
-    private void drawPrebookModifierLabel(GuiGraphics g, String playerName, int x, int y) {
+    private void drawPrebookRoleLabel(GuiGraphics g, String playerName, int x, int y,
+                                      int maxW, int mouseX, int mouseY) {
+        drawRoleIdLabel(g, AdminPanelPrebookClient.getBookedRoleId(playerName), x, y,
+                "screen.qihai.admin_panel.prebook.none", maxW, mouseX, mouseY);
+    }
+
+    private void drawPrebookModifierLabel(GuiGraphics g, String playerName, int x, int y,
+                                          int maxW, int mouseX, int mouseY) {
         ResourceLocation modId = AdminPanelPrebookClient.getBookedModifierId(playerName);
         if (modId == null) {
-            g.drawString(font, Component.translatable("screen.qihai.admin_panel.prebook.modifier_none"),
-                    x, y, MUTED, false);
+            drawFittedLeft(g, Component.translatable("screen.qihai.admin_panel.prebook.modifier_none"),
+                    x, y, maxW, MUTED, false, mouseX, mouseY, 10);
             return;
         }
         SREModifier modifier = HMLModifiers.getModifier(modId);
         Component label = modifier != null ? modifier.getName() : Component.literal(modId.toString());
         int color = modifier != null ? (modifier.color() | 0xFF000000) : MUTED;
-        g.drawString(font, label, x, y, color, false);
+        drawFittedLeft(g, label, x, y, maxW, color, false, mouseX, mouseY, 10);
     }
 
     private void drawRoleIdLabel(GuiGraphics g, ResourceLocation roleId, int x, int y, String emptyKey) {
@@ -2008,6 +2122,20 @@ public class AdminPanelScreen extends Screen {
                 : Component.literal(roleId.toString());
         int color = role != null ? (role.color() | 0xFF000000) : MUTED;
         g.drawString(font, label, x, y, color, false);
+    }
+
+    private void drawRoleIdLabel(GuiGraphics g, ResourceLocation roleId, int x, int y, String emptyKey,
+                                 int maxW, int mouseX, int mouseY) {
+        if (roleId == null) {
+            drawFittedLeft(g, Component.translatable(emptyKey), x, y, maxW, MUTED, false, mouseX, mouseY, 10);
+            return;
+        }
+        SRERole role = TMMRoles.ROLES.get(roleId);
+        Component label = role != null
+                ? RoleUtils.getRoleName(role)
+                : Component.literal(roleId.toString());
+        int color = role != null ? (role.color() | 0xFF000000) : MUTED;
+        drawFittedLeft(g, label, x, y, maxW, color, false, mouseX, mouseY, 10);
     }
 
     private float updateHover(int i, boolean hover) {
@@ -2034,7 +2162,7 @@ public class AdminPanelScreen extends Screen {
                 : allowed
                 ? Component.translatable("screen.qihai.admin_panel.toggle.on")
                 : Component.translatable("screen.qihai.admin_panel.toggle.off");
-        g.drawCenteredString(font, label, tx + TOGGLE_W / 2, ty + 5, row.owner ? MUTED : TEXT);
+        drawFittedCentered(g, label, tx, ty, TOGGLE_W, TOGGLE_H, row.owner ? MUTED : TEXT, mouseX, mouseY);
     }
 
     private void renderScrollbar(GuiGraphics g, int sx, int sy, int sh, int offset, int max) {
@@ -2050,6 +2178,15 @@ public class AdminPanelScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (showAuditColumn()
+                    && mouseX >= auditToggleX() && mouseX < auditToggleX() + AUDIT_TOGGLE_W
+                    && mouseY >= auditToggleY() && mouseY < auditToggleY() + AUDIT_TOGGLE_H) {
+                auditCollapsed = !auditCollapsed;
+                computeLayout();
+                playClick();
+                return true;
+            }
+            computeTabBounds();
             Category[] cats = Category.values();
             for (int i = 0; i < cats.length; i++) {
                 if (mouseX >= tabX[i] && mouseX < tabX[i] + tabW[i]
@@ -2065,16 +2202,6 @@ public class AdminPanelScreen extends Screen {
                         darkRightScroll = 0;
                         dummyScroll = 0;
                         computeLayout();
-                        boolean pickerTab = i == Category.ROLES.ordinal() || i == Category.PREBOOK.ordinal();
-                        if (roleSearchBox != null) {
-                            roleSearchBox.setVisible(pickerTab);
-                            if (pickerTab) {
-                                roleSearchBox.setX(roleColumnX());
-                                roleSearchBox.setWidth(roleColumnW());
-                            }
-                        }
-                        layoutPlayerSearchBox();
-                        layoutDummyNameBox();
                         if (i == Category.ROLES.ordinal()) {
                             ClientPlayNetworking.send(new AdminPanelRoleRefreshC2SPayload());
                             lastRoleRefreshGameTime = minecraft != null && minecraft.level != null
@@ -2154,7 +2281,7 @@ public class AdminPanelScreen extends Screen {
         int rightW = contentW - leftW - GAP;
 
         ActionBarLayout bar = actionBarLayout();
-        if (hitActionButton(mouseX, mouseY, bar.undoX, bar.btnY, bar.sideW)
+        if (hitActionButton(mouseX, mouseY, bar.undoX, bar.btnY, bar.undoW)
                 && AdminPanelHistoryClient.canUndo()) {
             ClientPlayNetworking.send(new AdminPanelUndoC2SPayload());
             playClick();
@@ -2174,7 +2301,7 @@ public class AdminPanelScreen extends Screen {
             playClick();
             return true;
         }
-        if (hitActionButton(mouseX, mouseY, bar.reapplyX, bar.btnY, bar.sideW)
+        if (hitActionButton(mouseX, mouseY, bar.reapplyX, bar.btnY, bar.reapplyW)
                 && AdminPanelHistoryClient.canReapply()) {
             ClientPlayNetworking.send(new AdminPanelReapplyC2SPayload());
             playClick();
@@ -2274,11 +2401,17 @@ public class AdminPanelScreen extends Screen {
     }
 
     private int infoLeftW() {
-        return Math.max(110, (int) (contentW * 0.22F));
+        if (contentW >= 420) {
+            return Math.max(110, (int) (contentW * 0.22F));
+        }
+        return Math.max(64, (int) (contentW * 0.23F));
     }
 
     private int infoRightW() {
-        return Math.max(130, (int) (contentW * 0.26F));
+        if (contentW >= 420) {
+            return Math.max(130, (int) (contentW * 0.26F));
+        }
+        return Math.max(76, (int) (contentW * 0.27F));
     }
 
     private int infoMidX() {
@@ -2286,7 +2419,7 @@ public class AdminPanelScreen extends Screen {
     }
 
     private int infoMidW() {
-        return contentW - infoLeftW() - infoRightW() - GAP * 2;
+        return Math.max(60, contentW - infoLeftW() - infoRightW() - GAP * 2);
     }
 
     private int infoRightX() {
@@ -2294,7 +2427,13 @@ public class AdminPanelScreen extends Screen {
     }
 
     private int infoInvH() {
-        return Math.min(120, contentH / 2);
+        return Math.max(78, Math.min(120, (int) (contentH * 0.62F)));
+    }
+
+    private int infoSlotSize(int midW) {
+        int byW = Math.max(10, midW / 9);
+        int byH = Math.max(10, (infoInvH() - 12 - 14) / 5);
+        return Math.min(INFO_SLOT, Math.min(byW, byH));
     }
 
     private int infoActionTop() {
@@ -2302,7 +2441,7 @@ public class AdminPanelScreen extends Screen {
     }
 
     private int infoActionH() {
-        return Math.max(40, contentH - infoInvH() - 4);
+        return Math.max(24, contentH - infoInvH() - 4);
     }
 
     private void renderInfoPage(GuiGraphics g, int mouseX, int mouseY) {
@@ -2335,12 +2474,15 @@ public class AdminPanelScreen extends Screen {
             if (selected) {
                 g.fill(contentX, rowY, contentX + 2, rowY + ROW_H - 4, GOLD);
             }
+            int faceSize = leftW < 95 ? 16 : FACE;
             int faceX = contentX + 4;
-            int faceY = rowY + (ROW_H - 4 - FACE) / 2;
-            PlayerFaceRenderer.draw(g, row.skin, faceX, faceY, FACE);
-            int nameX = faceX + FACE + 6;
-            g.drawString(font, Component.literal(row.name), nameX, rowY + 6, TEXT, false);
-            drawCurrentRoleLabel(g, row.name, nameX, rowY + 18);
+            int faceY = rowY + (ROW_H - 4 - faceSize) / 2;
+            PlayerFaceRenderer.draw(g, row.skin, faceX, faceY, faceSize);
+            int nameX = faceX + faceSize + 5;
+            int rowTextMaxW = Math.max(12, contentX + leftW - SCROLL_W - 4 - nameX);
+            drawFittedLeft(g, Component.literal(row.name), nameX, rowY + 6, rowTextMaxW, TEXT, false,
+                    mouseX, mouseY, 10);
+            drawCurrentRoleLabel(g, row.name, nameX, rowY + 18, rowTextMaxW, mouseX, mouseY);
         }
         g.disableScissor();
         renderScrollbar(g, contentX + leftW - SCROLL_W - 1, playerTop, playerH, infoPlayerScroll, infoPlayerMaxScroll);
@@ -2404,7 +2546,7 @@ public class AdminPanelScreen extends Screen {
     private void renderInfoInventory(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY) {
         List<AdminPanelInfoSyncS2CPayload.InvSlot> slots = AdminPanelInfoClient.matches(selectedPlayerName)
                 ? AdminPanelInfoClient.inventory() : List.of();
-        int slot = INFO_SLOT;
+        int slot = infoSlotSize(w);
         int gridW = slot * 9;
         int startX = x + Math.max(0, (w - gridW) / 2);
 
@@ -2416,29 +2558,30 @@ public class AdminPanelScreen extends Screen {
                 "screen.qihai.admin_panel.info.slot.chest",
                 "screen.qihai.admin_panel.info.slot.helmet"
         };
+        int labelGap = slot < 14 ? 9 : 12;
         for (int i = 0; i < 4; i++) {
             int sx = startX + i * slot;
-            drawInvSlot(g, sx, armorY, slotAt(slots, 36 + i), mouseX, mouseY);
-            g.drawCenteredString(font, Component.translatable(armorKeys[i]),
-                    sx + slot / 2, armorY + slot + 1, 0xFF6A5A40);
+            drawInvSlot(g, sx, armorY, slot, slotAt(slots, 36 + i), mouseX, mouseY);
+            drawFittedCentered(g, Component.translatable(armorKeys[i]),
+                    sx, armorY + slot, slot, labelGap, 0xFF6A5A40, mouseX, mouseY);
         }
         int offX = startX + 5 * slot;
-        drawInvSlot(g, offX, armorY, slotAt(slots, 40), mouseX, mouseY);
-        g.drawCenteredString(font, Component.translatable("screen.qihai.admin_panel.info.slot.offhand"),
-                offX + slot / 2, armorY + slot + 1, 0xFF6A5A40);
+        drawInvSlot(g, offX, armorY, slot, slotAt(slots, 40), mouseX, mouseY);
+        drawFittedCentered(g, Component.translatable("screen.qihai.admin_panel.info.slot.offhand"),
+                offX, armorY + slot, slot, labelGap, 0xFF6A5A40, mouseX, mouseY);
 
         // 主背包 9x3（槽 9-35）
-        int mainY = armorY + slot + 12;
+        int mainY = armorY + slot + labelGap;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 int idx = 9 + row * 9 + col;
-                drawInvSlot(g, startX + col * slot, mainY + row * slot, slotAt(slots, idx), mouseX, mouseY);
+                drawInvSlot(g, startX + col * slot, mainY + row * slot, slot, slotAt(slots, idx), mouseX, mouseY);
             }
         }
         // 快捷栏（槽 0-8）
-        int hotY = mainY + 3 * slot + 4;
+        int hotY = mainY + 3 * slot + (slot < 14 ? 2 : 4);
         for (int col = 0; col < 9; col++) {
-            drawInvSlot(g, startX + col * slot, hotY, slotAt(slots, col), mouseX, mouseY);
+            drawInvSlot(g, startX + col * slot, hotY, slot, slotAt(slots, col), mouseX, mouseY);
         }
     }
 
@@ -2466,13 +2609,39 @@ public class AdminPanelScreen extends Screen {
         g.renderOutline(x, y, size - 1, size - 1, selected ? GOLD : 0xFF5A4A30);
         ItemStack stack = AdminPanelInfoClient.toStack(slot);
         if (!stack.isEmpty()) {
-            g.renderItem(stack, x + 1, y + 1);
-            g.renderItemDecorations(font, stack, x + 1, y + 1);
+            if (size < INFO_SLOT) {
+                float itemScale = Math.max(0.5F, (size - 2) / 16.0F);
+                g.pose().pushPose();
+                g.pose().translate(x + 1, y + 1, 0.0F);
+                g.pose().scale(itemScale, itemScale, 1.0F);
+                g.renderItem(stack, 0, 0);
+                g.renderItemDecorations(font, stack, 0, 0);
+                g.pose().popPose();
+            } else {
+                g.renderItem(stack, x + 1, y + 1);
+                g.renderItemDecorations(font, stack, x + 1, y + 1);
+            }
         }
         if (mouseX >= x && mouseX < x + size - 1 && mouseY >= y && mouseY < y + size - 1
                 && slot != null && slot.displayName() != null && !slot.displayName().isBlank()) {
-            g.renderTooltip(font, Component.literal(slot.displayName() + " ×" + slot.count()), mouseX, mouseY);
+            hoveredTooltip = Component.literal(slot.displayName() + " ×" + slot.count());
         }
+    }
+
+    private boolean infoStatsTwoRows(int w) {
+        return w < 132;
+    }
+
+    private int infoCoinsBtnY(int w) {
+        return infoStatsTwoRows(w) ? contentY + 42 : contentY + 60;
+    }
+
+    private int infoSanityHeaderY(int w) {
+        return infoStatsTwoRows(w) ? contentY + 78 : contentY + 104;
+    }
+
+    private int infoSanityBtnY(int w) {
+        return infoStatsTwoRows(w) ? contentY + 98 : contentY + 132;
     }
 
     private void renderInfoStats(GuiGraphics g, int x, int w, int mouseX, int mouseY) {
@@ -2480,27 +2649,38 @@ public class AdminPanelScreen extends Screen {
         int coins = synced ? AdminPanelInfoClient.coins() : 0;
         float sanity = synced ? AdminPanelInfoClient.sanity() : 1f;
         boolean moodOk = synced && AdminPanelInfoClient.moodEditable();
+        boolean compact = infoStatsTwoRows(w);
 
         g.drawString(font, Component.translatable("screen.qihai.admin_panel.info.role"),
                 x, contentY, MUTED, false);
-        drawCurrentRoleLabel(g, selectedPlayerName, x, contentY + 12);
+        drawCurrentRoleLabel(g, selectedPlayerName, x, contentY + 10, w, mouseX, mouseY);
 
+        int coinsY = compact ? contentY + 23 : contentY + 32;
         g.drawString(font, Component.translatable("screen.qihai.admin_panel.info.coins"),
-                x, contentY + 32, MUTED, false);
+                x, coinsY, MUTED, false);
         g.drawString(font, Component.literal(String.valueOf(coins)).withStyle(ChatFormatting.GOLD),
-                x, contentY + 44, TEXT, false);
-        drawStatButtons(g, x, contentY + 60, w, mouseX, mouseY, true, true);
+                compact ? x + font.width(Component.translatable("screen.qihai.admin_panel.info.coins")) + 4 : x,
+                compact ? coinsY : contentY + 44, TEXT, false);
+        drawStatButtons(g, x, infoCoinsBtnY(w), w, mouseX, mouseY, true, true);
 
+        int sanityY = infoSanityHeaderY(w);
         g.drawString(font, Component.translatable("screen.qihai.admin_panel.info.sanity"),
-                x, contentY + 104, MUTED, false);
+                x, sanityY, MUTED, false);
         String sanityText = moodOk
                 ? String.format("%.0f%%", sanity * 100f)
                 : Component.translatable("screen.qihai.admin_panel.info.sanity.na").getString();
-        g.drawString(font, Component.literal(sanityText), x, contentY + 116, TEXT, false);
-        drawStatButtons(g, x, contentY + 132, w, mouseX, mouseY, false, moodOk);
+        drawFittedLeft(g, Component.literal(sanityText),
+                compact ? x + font.width(Component.translatable("screen.qihai.admin_panel.info.sanity")) + 4 : x,
+                compact ? sanityY : sanityY + 12,
+                compact ? Math.max(16, w - font.width(Component.translatable("screen.qihai.admin_panel.info.sanity")) - 4) : w,
+                TEXT, false, mouseX, mouseY, 10);
+        drawStatButtons(g, x, infoSanityBtnY(w), w, mouseX, mouseY, false, moodOk);
 
-        g.drawWordWrap(font, Component.translatable("screen.qihai.admin_panel.info.stats_hint"),
-                x, contentY + 172, w, MUTED);
+        int hintY = compact ? infoSanityBtnY(w) + 32 : contentY + 172;
+        if (hintY + 12 <= contentY + contentH) {
+            g.drawWordWrap(font, Component.translatable("screen.qihai.admin_panel.info.stats_hint"),
+                    x, hintY, w, MUTED);
+        }
     }
 
     private void drawStatButtons(GuiGraphics g, int x, int y, int w, int mouseX, int mouseY,
@@ -2509,16 +2689,22 @@ public class AdminPanelScreen extends Screen {
                 ? new String[]{"-100", "-10", "-1", "+1", "+10", "+100"}
                 : new String[]{"-100%", "-10%", "-1%", "+1%", "+10%", "+100%"};
         int gap = 2;
-        int n = labels.length;
-        int btnW = Math.min(INFO_BTN_W, (w - gap * (n - 1)) / n);
-        for (int i = 0; i < n; i++) {
-            int bx = x + i * (btnW + gap);
+        boolean twoRows = infoStatsTwoRows(w);
+        int cols = twoRows ? 3 : labels.length;
+        int btnH = twoRows ? 13 : INFO_BTN_H;
+        int btnW = Math.min(INFO_BTN_W, Math.max(1, (w - gap * (cols - 1)) / cols));
+        for (int i = 0; i < labels.length; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            int bx = x + col * (btnW + gap);
+            int by = y + row * (btnH + gap);
             boolean hover = enabled && mouseX >= bx && mouseX < bx + btnW
-                    && mouseY >= y && mouseY < y + INFO_BTN_H;
+                    && mouseY >= by && mouseY < by + btnH;
             int bg = !enabled ? 0x44332218 : (hover ? 0xAA5A4020 : 0x88503018);
-            g.fill(bx, y, bx + btnW, y + INFO_BTN_H, bg);
-            g.renderOutline(bx, y, btnW, INFO_BTN_H, enabled ? (hover ? GOLD : BORDER) : MUTED);
-            g.drawCenteredString(font, labels[i], bx + btnW / 2, y + 4, enabled ? TEXT : MUTED);
+            g.fill(bx, by, bx + btnW, by + btnH, bg);
+            g.renderOutline(bx, by, btnW, btnH, enabled ? (hover ? GOLD : BORDER) : MUTED);
+            drawFittedCentered(g, Component.literal(labels[i]), bx, by, btnW, btnH,
+                    enabled ? TEXT : MUTED, mouseX, mouseY);
         }
     }
 
@@ -2549,10 +2735,10 @@ public class AdminPanelScreen extends Screen {
         boolean moodOk = synced && AdminPanelInfoClient.moodEditable();
         int rightX = infoRightX();
         int rightW = infoRightW();
-        if (clickStatButtons(mouseX, mouseY, rightX, contentY + 60, rightW, true, true)) {
+        if (clickStatButtons(mouseX, mouseY, rightX, infoCoinsBtnY(rightW), rightW, true, true)) {
             return true;
         }
-        return clickStatButtons(mouseX, mouseY, rightX, contentY + 132, rightW, false, moodOk);
+        return clickStatButtons(mouseX, mouseY, rightX, infoSanityBtnY(rightW), rightW, false, moodOk);
     }
 
     private boolean clickStatButtons(double mouseX, double mouseY, int x, int y, int w,
@@ -2564,11 +2750,16 @@ public class AdminPanelScreen extends Screen {
                 ? new float[]{-100f, -10f, -1f, 1f, 10f, 100f}
                 : new float[]{-1f, -0.10f, -0.01f, 0.01f, 0.10f, 1f};
         int gap = 2;
-        int n = deltas.length;
-        int btnW = Math.min(INFO_BTN_W, (w - gap * (n - 1)) / n);
-        for (int i = 0; i < n; i++) {
-            int bx = x + i * (btnW + gap);
-            if (mouseX >= bx && mouseX < bx + btnW && mouseY >= y && mouseY < y + INFO_BTN_H) {
+        boolean twoRows = infoStatsTwoRows(w);
+        int cols = twoRows ? 3 : deltas.length;
+        int btnH = twoRows ? 13 : INFO_BTN_H;
+        int btnW = Math.min(INFO_BTN_W, Math.max(1, (w - gap * (cols - 1)) / cols));
+        for (int i = 0; i < deltas.length; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            int bx = x + col * (btnW + gap);
+            int by = y + row * (btnH + gap);
+            if (mouseX >= bx && mouseX < bx + btnW && mouseY >= by && mouseY < by + btnH) {
                 ClientPlayNetworking.send(new AdminPanelInfoAdjustC2SPayload(
                         selectedPlayerName, coins, deltas[i]));
                 playClick();
@@ -2580,8 +2771,8 @@ public class AdminPanelScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (showAuditColumn()
-                && mouseX >= auditX && mouseX < auditX + AUDIT_W
+        if (isAuditPanelExpanded()
+                && mouseX >= auditX && mouseX < auditX + auditW
                 && mouseY >= contentY && mouseY < contentY + contentH
                 && auditMaxScroll > 0) {
             auditScroll = Mth.clamp(
@@ -2834,9 +3025,9 @@ public class AdminPanelScreen extends Screen {
 
     private void renderInGameControlPage(GuiGraphics g, int mouseX, int mouseY) {
         if (!isMatchRunning()) {
-            g.drawCenteredString(font,
+            drawFittedCentered(g,
                     Component.translatable("screen.qihai.admin_panel.in_game.not_in_game"),
-                    contentX + contentW / 2, contentY + contentH / 2, MUTED);
+                    contentX, contentY + contentH / 2 - 6, contentW, 12, MUTED, mouseX, mouseY);
             return;
         }
         int cx = contentX + contentW / 2;
@@ -3000,7 +3191,10 @@ public class AdminPanelScreen extends Screen {
             int faceX = x + 6;
             int faceY = rowY + (ROW_H - 4 - FACE) / 2;
             PlayerFaceRenderer.draw(g, row.skin, faceX, faceY, FACE);
-            g.drawString(font, Component.literal(row.name), faceX + FACE + 8, rowY + 12, TEXT, false);
+            int nameX = faceX + FACE + 8;
+            int nameMaxW = Math.max(12, x + w - SCROLL_W - 4 - nameX);
+            drawFittedLeft(g, Component.literal(row.name), nameX, rowY + 12, nameMaxW, TEXT, false,
+                    mouseX, mouseY, 10);
         }
         g.disableScissor();
         if (list.isEmpty()) {
@@ -3059,13 +3253,17 @@ public class AdminPanelScreen extends Screen {
 
     private void renderAuditColumn(GuiGraphics g, int mouseX, int mouseY) {
         int x = auditX;
-        int w = AUDIT_W;
+        int w = auditW;
+        if (w <= 0) {
+            return;
+        }
         g.fill(x - 4, contentY - 2, x, contentY + contentH + 2, 0x338B6914);
-        g.drawString(font, Component.translatable("screen.qihai.admin_panel.audit.title")
+        drawFittedLeft(g, Component.translatable("screen.qihai.admin_panel.audit.title")
                         .withStyle(ChatFormatting.BOLD),
-                x, contentY, GOLD, false);
+                x, contentY, Math.max(20, w), GOLD, false, mouseX, mouseY, 10);
         int listTop = contentY + 14;
         int listH = Math.max(1, contentH - 14);
+        int textMaxW = Math.max(16, w - SCROLL_W - 5);
         List<AdminPanelAuditLog.Entry> entries = AdminPanelAuditClient.entries();
         // 新日志在底部，从末尾往上展示时滚动偏移按行
         auditMaxScroll = Math.max(0, entries.size() * AUDIT_LINE_H - listH);
@@ -3073,8 +3271,8 @@ public class AdminPanelScreen extends Screen {
         g.fill(x, listTop, x + w, listTop + listH, 0x22000000);
         g.enableScissor(x, listTop, x + w, listTop + listH);
         if (entries.isEmpty()) {
-            g.drawString(font, Component.translatable("screen.qihai.admin_panel.audit.empty"),
-                    x + 4, listTop + 4, MUTED, false);
+            drawFittedLeft(g, Component.translatable("screen.qihai.admin_panel.audit.empty"),
+                    x + 4, listTop + 4, textMaxW, MUTED, false, mouseX, mouseY, 10);
         } else {
             // 最新在底部：从最后一条向前画，配合 scroll
             int startIndex = Math.max(0, entries.size() - 1
@@ -3087,11 +3285,21 @@ public class AdminPanelScreen extends Screen {
                 AdminPanelAuditLog.Entry e = entries.get(i);
                 String time = LocalDateTime.ofInstant(Instant.ofEpochMilli(e.timeMs()), ZoneId.systemDefault())
                         .format(AUDIT_TIME);
-                g.drawString(font, time + " " + e.actor(), x + 3, lineY + 1, MUTED, false);
+                String headerFull = time + " " + e.actor();
+                Component headerShown = ellipsize(Component.literal(headerFull), textMaxW);
+                g.drawString(font, headerShown, x + 3, lineY + 1, MUTED, false);
                 Object[] args = e.args().toArray();
                 Component action = Component.translatable(e.actionKey(), args);
-                String actionStr = font.plainSubstrByWidth(action.getString(), w - 6);
-                g.drawString(font, actionStr, x + 3, lineY + 11, TEXT, false);
+                String actionFull = action.getString();
+                Component actionShown = ellipsize(action, textMaxW);
+                g.drawString(font, actionShown, x + 3, lineY + 11, TEXT, false);
+                boolean rowHover = mouseX >= x && mouseX < x + w - SCROLL_W
+                        && mouseY >= Math.max(listTop, lineY)
+                        && mouseY < Math.min(listTop + listH, lineY + AUDIT_LINE_H);
+                if (rowHover && (!headerShown.getString().equals(headerFull)
+                        || !actionShown.getString().equals(actionFull))) {
+                    hoveredTooltip = Component.literal(headerFull + " - " + actionFull);
+                }
             }
         }
         g.disableScissor();
@@ -3118,15 +3326,6 @@ public class AdminPanelScreen extends Screen {
                 && (pickingModifier
                 ? AdminPanelPrebookClient.getBookedModifierId(selectedPlayerName) != null
                 : AdminPanelPrebookClient.getBookedRoleId(selectedPlayerName) != null);
-        int sideW = Math.min(72, contentW / 6);
-        int applyW = Math.min(prebook ? 100 : 120, contentW / 3);
-        int clearW = prebook ? Math.min(88, contentW / 5) : 0;
-        int totalBtnW = sideW + GAP + applyW + GAP + sideW + (prebook ? GAP + clearW : 0);
-        int startX = contentX + Math.max(0, (contentW - totalBtnW) / 2);
-        int undoX = startX;
-        int applyX = undoX + sideW + GAP;
-        int reapplyX = applyX + applyW + GAP;
-        int clearX = reapplyX + sideW + GAP;
         String applyKey = prebook
                 ? (pickingModifier
                 ? "screen.qihai.admin_panel.prebook.modifier_apply"
@@ -3137,7 +3336,26 @@ public class AdminPanelScreen extends Screen {
         String clearKey = pickingModifier
                 ? "screen.qihai.admin_panel.prebook.modifier_clear"
                 : "screen.qihai.admin_panel.prebook.clear";
-        return new ActionBarLayout(btnY, undoX, applyX, reapplyX, clearX, sideW, applyW, clearW,
+        int undoIdeal = Math.max(48, font.width(Component.translatable("screen.qihai.admin_panel.history.undo")) + 14);
+        int applyIdeal = Math.max(72, font.width(Component.translatable(applyKey)) + 16);
+        int reapplyIdeal = Math.max(58, font.width(Component.translatable("screen.qihai.admin_panel.history.reapply")) + 14);
+        int clearIdeal = prebook ? Math.max(56, font.width(Component.translatable(clearKey)) + 14) : 0;
+        int gap = contentW < 240 ? 4 : GAP;
+        int[] ideals = prebook
+                ? new int[]{undoIdeal, applyIdeal, reapplyIdeal, clearIdeal}
+                : new int[]{undoIdeal, applyIdeal, reapplyIdeal};
+        int[] widths = AdminPanelLayout.distributeWidths(contentW, gap, ideals, false);
+        int undoW = widths[0];
+        int applyW = widths[1];
+        int reapplyW = widths[2];
+        int clearW = prebook ? widths[3] : 0;
+        int totalBtnW = undoW + gap + applyW + gap + reapplyW + (prebook ? gap + clearW : 0);
+        int startX = contentX + Math.max(0, (contentW - totalBtnW) / 2);
+        int undoX = startX;
+        int applyX = undoX + undoW + gap;
+        int reapplyX = applyX + applyW + gap;
+        int clearX = reapplyX + reapplyW + gap;
+        return new ActionBarLayout(btnY, undoX, applyX, reapplyX, clearX, undoW, applyW, reapplyW, clearW,
                 canApply, canClear, prebook, pickingModifier, pickedId, applyKey, clearKey);
     }
 
@@ -3147,12 +3365,65 @@ public class AdminPanelScreen extends Screen {
         int bg = !enabled ? 0x66443322 : (hover ? hoverBg : idleBg);
         g.fill(x, y, x + w, y + APPLY_H, bg);
         g.renderOutline(x, y, w, APPLY_H, enabled ? (hover ? GOLD : accent) : MUTED);
-        g.drawCenteredString(font, Component.translatable(labelKey),
-                x + w / 2, y + 7, enabled ? TEXT : MUTED);
+        drawFittedCentered(g, Component.translatable(labelKey),
+                x, y, w, APPLY_H, enabled ? TEXT : MUTED, mouseX, mouseY);
     }
 
     private static boolean hitActionButton(double mouseX, double mouseY, int x, int y, int w) {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + APPLY_H;
+    }
+
+    private void drawFittedCentered(GuiGraphics g, Component text, int boxX, int boxY, int boxW, int boxH,
+                                    int color, int mouseX, int mouseY) {
+        int pad = boxW <= 26 ? 2 : 6;
+        int avail = Math.max(4, boxW - pad);
+        int tw = font.width(text);
+        boolean hover = mouseX >= boxX && mouseX < boxX + boxW && mouseY >= boxY && mouseY < boxY + boxH;
+        if (tw <= avail) {
+            g.drawCenteredString(font, text, boxX + boxW / 2, boxY + Math.max(1, (boxH - font.lineHeight) / 2), color);
+            return;
+        }
+        float minScale = boxW <= 26 ? 0.55F : 0.70F;
+        float scale = Math.max(minScale, (float) avail / tw);
+        int maxUnscaled = Math.max(4, (int) (avail / scale));
+        Component shown = tw > maxUnscaled ? ellipsize(text, maxUnscaled) : text;
+        int shownW = font.width(shown);
+        g.pose().pushPose();
+        g.pose().translate(boxX + boxW / 2.0F, boxY + boxH / 2.0F, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(font, shown, -shownW / 2, -font.lineHeight / 2, color, true);
+        g.pose().popPose();
+        if (hover && (tw > maxUnscaled || scale < 0.85F)) {
+            hoveredTooltip = text;
+        }
+    }
+
+    private void drawFittedLeft(GuiGraphics g, Component text, int x, int y, int maxW,
+                                int color, boolean shadow, int mouseX, int mouseY, int hoverH) {
+        int avail = Math.max(4, maxW);
+        int tw = font.width(text);
+        if (tw <= avail) {
+            g.drawString(font, text, x, y, color, shadow);
+            return;
+        }
+        Component shown = ellipsize(text, avail);
+        g.drawString(font, shown, x, y, color, shadow);
+        if (mouseX >= x && mouseX < x + avail && mouseY >= y - 1 && mouseY < y + hoverH) {
+            hoveredTooltip = text;
+        }
+    }
+
+    private Component ellipsize(Component text, int maxW) {
+        if (font.width(text) <= maxW) {
+            return text;
+        }
+        String ellipsis = "...";
+        int ellW = font.width(ellipsis);
+        if (maxW <= ellW) {
+            return Component.literal(ellipsis).withStyle(text.getStyle());
+        }
+        String trimmed = font.plainSubstrByWidth(text.getString(), maxW - ellW);
+        return Component.literal(trimmed + ellipsis).withStyle(text.getStyle());
     }
 
     private record ActionBarLayout(
@@ -3161,8 +3432,9 @@ public class AdminPanelScreen extends Screen {
             int applyX,
             int reapplyX,
             int clearX,
-            int sideW,
+            int undoW,
             int applyW,
+            int reapplyW,
             int clearW,
             boolean canApply,
             boolean canClear,

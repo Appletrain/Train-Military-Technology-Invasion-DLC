@@ -1,11 +1,13 @@
 package io.qihai.client;
 
+import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.lasthope.LastHopeSkillImmunityHandler;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.Entity;
@@ -23,6 +25,19 @@ import java.util.UUID;
 public final class LastHopeSkillImmunityClient {
 
     private LastHopeSkillImmunityClient() {
+    }
+
+    public static void register() {
+        if (FabricLoader.getInstance().isModLoaded("habitrain_core")) {
+            CoreTargetGuardClientBridge.registerClient();
+        }
+    }
+
+    private static final class CoreTargetGuardClientBridge {
+        private static void registerClient() {
+            SkillTargetGuardApi.registerClientUuidGuard(LastHopeSkillImmunityClient::isAliveLastHopeUuid);
+            SkillTargetGuardApi.registerClientEntityGuard(LastHopeSkillImmunityClient::isAliveLastHopeEntity);
+        }
     }
 
     public static boolean isAliveLastHopeUuid(@Nullable UUID uuid) {

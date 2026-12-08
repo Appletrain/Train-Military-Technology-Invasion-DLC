@@ -70,14 +70,15 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                         .build())
                 .faction(RoleFactionProfile.builder().neutral().build())
                 // 自然刷新：EggRole 彩蛋池 + enableChance 10000（万分之 10000 = 100%）；人数门槛见 SpawnHandler。
-                // 自选卡由 RoleForce mixin 拦截。
-                // canBeRandomed 由 AndersonEmployeeRole 硬锁 false（防 applyCommonProfiles 盖回 true）。
+                // 通过 Habitrain Core 2.1+ 原生 canBeSelfSelected(false) 禁止自选卡选择。
                 .spawn(RoleSpawnProfile.builder()
                         .defaultMax(1)
                         .enableChance(10000)
                         .build())
                 .compatibility(RoleCompatibilityProfile.builder()
                         .canSeeCoin()
+                        .canBeRandomed(false)
+                        .canBeSelfSelected(false)
                         .build())
                 .visibility(RoleVisibilityProfile.builder()
                         .canSeeTeammateKiller(false)
@@ -187,6 +188,7 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                         .build())
                 .compatibility(RoleCompatibilityProfile.builder()
                         .canSeeCoin()
+                        .canBeSelfSelected(false)
                         .build())
                 .visibility(RoleVisibilityProfile.builder()
                         .canSeeTeammateKiller(false)

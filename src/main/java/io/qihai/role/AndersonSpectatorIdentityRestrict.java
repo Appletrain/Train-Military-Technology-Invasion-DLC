@@ -154,8 +154,8 @@ public final class AndersonSpectatorIdentityRestrict {
             if (!GameUtils.isPlayerSpectator(spectator)) {
                 continue;
             }
-            DeathPenaltyComponent penalty = ModComponents.DEATH_PENALTY.get(spectator);
-            if (!penalty.hasPenalty()) {
+            DeathPenaltyComponent penalty = ModComponents.DEATH_PENALTY.getNullable(spectator);
+            if (penalty == null || !penalty.hasPenalty()) {
                 continue;
             }
             if (penalty.limitCameraUUID != null || penalty.limitPos != null) {

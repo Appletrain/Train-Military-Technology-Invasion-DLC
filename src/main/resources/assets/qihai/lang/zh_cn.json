@@ -454,5 +454,7 @@
   "screen.qihai.admin_panel.history.reapply": "再次应用",
   "screen.qihai.admin_panel.history.undone": "已撤销上一步操作",
   "screen.qihai.admin_panel.history.undo_fail": "撤销失败（目标不可用或状态已变）",
-  "screen.qihai.admin_panel.history.reapply_fail": "再次应用失败（目标不可用或状态已变）"
+  "screen.qihai.admin_panel.history.reapply_fail": "再次应用失败（目标不可用或状态已变）",
+  "category.qihai": "启海",
+  "key.qihai.reload": "枪械换弹"
 }

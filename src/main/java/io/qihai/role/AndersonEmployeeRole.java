@@ -15,7 +15,7 @@ import java.awt.Color;
  * 且 {@code enableChance=10000}（万分之 10000 = 100%）。
  * 另有 {@link #NATURAL_SPAWN_MIN_PLAYERS} 人数兜底（见 {@link AndersonEmployeeSpawnHandler}）。
  * <p>
- * 禁止角色自选卡选择（见 {@code RoleForceServiceAndersonBlockMixin}）；
+ * 禁止角色自选卡选择（见 {@code QihaiRoleExtensionProvider} 的 {@code canBeSelfSelected(false)}）；
  * {@code /forceRole} / 控制面板预定不受影响。
  * 本局出现时：其他中立改为随机平民身份，并额外刷新 1 杀手 + 1 警长阵营职业。
  * <p>

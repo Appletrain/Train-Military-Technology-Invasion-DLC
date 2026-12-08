@@ -26,13 +26,13 @@ public abstract class LastHopeConspiratorScreenMixin {
     @Shadow
     private List<AbstractClientPlayer> players;
 
-    /** 角色列表 removeIf 之后、创建控件之前再排除 last_hope。 */
+    /** 角色列表 removeIf 之后、创建控件之前再排除 last_hope（SRE 5.0.0 共 2 次 removeIf，末次为 ordinal = 1）。 */
     @Inject(
             method = "initRoleSelection",
             at = @At(
                     value = "INVOKE",
                     target = "Ljava/util/List;removeIf(Ljava/util/function/Predicate;)Z",
-                    ordinal = 2,
+                    ordinal = 1,
                     shift = At.Shift.AFTER),
             remap = false)
     private void qihai$filterLastHopeRoles(CallbackInfo ci) {

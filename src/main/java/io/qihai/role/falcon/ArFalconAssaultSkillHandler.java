@@ -20,7 +20,7 @@ public final class ArFalconAssaultSkillHandler {
     }
 
     public static void register() {
-        RoleSkill.register(QihaiRoles.AR_FALCON_ASSAULT,
+        RoleSkill.register(QihaiRoles.AR_FALCON_ASSAULT_ID,
                 RoleSkill.skill(SKILL_ID, "skill.qihai.falcon_protocol", ArFalconAssaultSkillHandler::activate)
                         .cooldownSeconds(120)
                         .showOnHud(true)

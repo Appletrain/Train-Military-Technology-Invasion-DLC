@@ -22,7 +22,7 @@ public final class ArFalconDeadshotSkillHandler {
     }
 
     public static void register() {
-        RoleSkill.register(QihaiRoles.AR_FALCON_DEADSHOT,
+        RoleSkill.register(QihaiRoles.AR_FALCON_DEADSHOT_ID,
                 RoleSkill.skill(SKILL_ID, "skill.qihai.deadshot_focus", ArFalconDeadshotSkillHandler::activate)
                         .cooldownSeconds(120)
                         .showOnHud(true)

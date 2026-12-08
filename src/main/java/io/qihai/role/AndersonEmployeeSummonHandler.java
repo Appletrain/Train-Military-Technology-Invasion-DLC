@@ -69,14 +69,14 @@ public final class AndersonEmployeeSummonHandler {
             }
         });
 
-        RoleSkill.register(QihaiRoles.ANDERSON_EMPLOYEE,
+        RoleSkill.register(QihaiRoles.ANDERSON_EMPLOYEE_ID,
                 RoleSkill.skill(SKILL_ID, "skill.qihai.summon_falcon_squad", AndersonEmployeeSummonHandler::tryStartChannel)
                         .noAnnouncement()
                         .showOnHud(true)
                         .build(),
                 AndersonEmployeeGroupOverloadHandler.definition());
 
-        RoleSkill.register(QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT,
+        RoleSkill.register(QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT_ID,
                 RoleSkill.skill(ROBOT_SKILL_ID, "skill.qihai.summon_falcon_squad",
                                 AndersonEmployeeSummonHandler::tryStartChannelAsRobot)
                         .noAnnouncement()
