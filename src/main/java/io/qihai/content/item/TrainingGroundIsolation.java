@@ -1,20 +1,19 @@
 package io.qihai.content.item;
 
-import io.qihai.QihaiMod;
+import io.wifi.starrailexpress.event.AllowPlayerControlled;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
+import io.wifi.starrailexpress.event.AllowPlayerDevoured;
+import io.wifi.starrailexpress.event.AllowPlayerMarked;
 import io.wifi.starrailexpress.event.OnKillPlayerTriggered;
 import io.wifi.starrailexpress.util.TrueFalseResult;
-import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
@@ -23,9 +22,6 @@ import java.util.Deque;
  * <p>
  * 伤害/击杀走事件拦截；技能 AoE 依赖 {@link #pushActor}/{@link #currentActor}
  * 配合 {@code ServerLevel.players}/{@code getEntities} mixin 按施法者过滤目标。
- * <p>
- * {@code AllowPlayerMarked}/{@code AllowPlayerDevoured}/{@code AllowPlayerControlled}
- * 在旧版 StarRailExpress 可能不存在，用反射注册以免 {@link NoClassDefFoundError}。
  */
 public final class TrainingGroundIsolation {
 
@@ -44,10 +40,9 @@ public final class TrainingGroundIsolation {
         });
         AllowPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) ->
                 TrainingGroundZone.canAffect(killer, victim));
-        // 旧版主模组可能没有这些事件类，硬引用会在入口初始化时 NoClassDefFoundError
-        registerPairVetoEvent("io.wifi.starrailexpress.event.AllowPlayerControlled", "allowControlled");
-        registerPairVetoEvent("io.wifi.starrailexpress.event.AllowPlayerMarked", "allowMarked");
-        registerPairVetoEvent("io.wifi.starrailexpress.event.AllowPlayerDevoured", "allowDevoured");
+        AllowPlayerControlled.EVENT.register(TrainingGroundZone::canAffect);
+        AllowPlayerMarked.EVENT.register(TrainingGroundZone::canAffect);
+        AllowPlayerDevoured.EVENT.register(TrainingGroundZone::canAffect);
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(TrainingGroundIsolation::allowDamage);
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
             if (!TrainingGroundZone.canAffect(player, entity)) {
@@ -55,48 +50,6 @@ public final class TrainingGroundIsolation {
             }
             return InteractionResult.PASS;
         });
-    }
-
-    /**
-     * 注册 (source, target) -> boolean 的拦截事件；类不存在时跳过。
-     */
-    private static void registerPairVetoEvent(String eventClassName, String methodName) {
-        try {
-            Class<?> eventType = Class.forName(eventClassName);
-            Object event = eventType.getField("EVENT").get(null);
-            Object listener = Proxy.newProxyInstance(
-                    eventType.getClassLoader(),
-                    new Class<?>[]{eventType},
-                    (proxy, method, args) -> {
-                        if (method.getDeclaringClass() == Object.class) {
-                            return switch (method.getName()) {
-                                case "toString" -> eventClassName + " training-ground listener";
-                                case "hashCode" -> System.identityHashCode(proxy);
-                                case "equals" -> proxy == (args == null ? null : args[0]);
-                                default -> null;
-                            };
-                        }
-                        if (methodName.equals(method.getName()) && args != null && args.length >= 2
-                                && args[0] instanceof Entity source
-                                && args[1] instanceof Entity target) {
-                            return TrainingGroundZone.canAffect(source, target);
-                        }
-                        return true;
-                    });
-            if (event instanceof Event<?> fabricEvent) {
-                @SuppressWarnings("unchecked")
-                Event<Object> typed = (Event<Object>) fabricEvent;
-                typed.register(listener);
-                return;
-            }
-            QihaiMod.LOGGER.warn("QiHai: {} EVENT is not a Fabric Event", eventClassName);
-        } catch (ClassNotFoundException e) {
-            QihaiMod.LOGGER.warn(
-                    "QiHai: {} is absent in this StarRailExpress build; training-ground veto skipped",
-                    eventClassName);
-        } catch (Throwable e) {
-            QihaiMod.LOGGER.warn("QiHai: failed to register {}", eventClassName, e);
-        }
     }
 
     /** 技能/物品逻辑期间压入施法者，供实体查询过滤。 */
@@ -110,22 +63,37 @@ public final class TrainingGroundIsolation {
     public static void popActor(@Nullable Entity actor) {
         Deque<Entity> stack = ACTOR_STACK.get();
         if (stack.isEmpty()) {
+            ACTOR_STACK.remove();
             return;
         }
         if (actor == null || stack.peek() == actor) {
             stack.pop();
+        } else {
+            stack.removeFirstOccurrence(actor);
         }
+        if (stack.isEmpty()) {
+            ACTOR_STACK.remove();
+        }
+    }
+
+    public static void clearCurrentThread() {
+        ACTOR_STACK.remove();
     }
 
     @Nullable
     public static Entity currentActor() {
         Deque<Entity> stack = ACTOR_STACK.get();
-        return stack.isEmpty() ? null : stack.peek();
+        if (stack.isEmpty()) {
+            ACTOR_STACK.remove();
+            return null;
+        }
+        return stack.peek();
     }
 
     /** 当前是否应过滤跨训练场目标。 */
     public static boolean shouldFilterTargets() {
-        return currentActor() != null && TrainingGroundZone.getServerActive() != null;
+        Entity actor = currentActor();
+        return actor != null && TrainingGroundZone.get(actor.level()) != null;
     }
 
     public static boolean canCurrentActorAffect(@Nullable Entity target) {
@@ -150,3 +118,4 @@ public final class TrainingGroundIsolation {
         return TrainingGroundZone.canAffect(attacker, entity);
     }
 }
+

@@ -32,11 +32,12 @@ public record AdminPanelInfoAdjustC2SPayload(
     public static final StreamCodec<FriendlyByteBuf, AdminPanelInfoAdjustC2SPayload> CODEC =
             StreamCodec.of(
                     (buf, payload) -> {
-                        buf.writeUtf(payload.playerName() == null ? "" : payload.playerName());
+                        QihaiNetCodecs.writeUtfBounded(buf, payload.playerName(), QihaiNetCodecs.MAX_NAME_LEN);
                         buf.writeBoolean(payload.coins());
                         buf.writeFloat(payload.delta());
                     },
-                    buf -> new AdminPanelInfoAdjustC2SPayload(buf.readUtf(), buf.readBoolean(), buf.readFloat()));
+                    buf -> new AdminPanelInfoAdjustC2SPayload(
+                            buf.readUtf(QihaiNetCodecs.MAX_NAME_LEN), buf.readBoolean(), buf.readFloat()));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -51,7 +52,9 @@ public record AdminPanelInfoAdjustC2SPayload(
     private static void receive(@NotNull AdminPanelInfoAdjustC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !Float.isFinite(payload.delta())
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_info_adjust", 50L)) {
             return;
         }
         if (payload.playerName() == null || payload.playerName().isBlank()) {

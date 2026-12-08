@@ -31,6 +31,10 @@ public final class ArFalconReconVisionTracker {
         OnGameEnd.EVENT.register((level, game) -> clearAndSync(level));
     }
 
+    public static void clearRaw() {
+        hackEndGameTime = 0;
+    }
+
     public static void clearAndSync(ServerLevel level) {
         hackEndGameTime = 0;
         if (level == null || level.getServer() == null) {

@@ -8,6 +8,15 @@ import com.habitrain.core.api.role.v2.client.RoleInstinctRule;
 import com.habitrain.core.api.role.v2.client.RoleNameRenderRule;
 import com.habitrain.core.api.role.v2.client.RoleRenderPhase;
 import io.qihai.QihaiMod;
+import io.qihai.role.falcon.ArFalconAssaultRole;
+import io.qihai.role.falcon.ArFalconBlitzRole;
+import io.qihai.role.falcon.ArFalconDeadshotRole;
+import io.qihai.role.falcon.ArFalconReconRole;
+import io.qihai.role.falcon.ArFalconThunderRole;
+import io.qihai.role.goc.GocAgentRole;
+import io.qihai.role.lasthope.LastHopeRole;
+import io.qihai.role.merchant.ElevenMerchantRole;
+import io.qihai.role.oldertrapper.OlderTrapperRole;
 
 /**
  * Habitrain 角色扩展 API v2 客户端入口：直觉 / 名牌颜色。
@@ -37,17 +46,17 @@ public final class QihaiRoleClientExtensionProvider implements RoleClientExtensi
                 .color(0xFF4A6FA5)
                 .build());
 
-        namePlate(registrar, employee, 0xFF4A6FA5);
-        namePlate(registrar, lurking, 0xFF5A6B7A);
-        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_ASSAULT, 0xFFC45C26);
-        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_DEADSHOT, 0xFF8B3A3A);
-        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_THUNDER, 0xFF3A6A8B);
-        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_BLITZ, 0xFF6A3A8B);
-        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_RECON, 0xFF3A8B6A);
-        namePlate(registrar, QihaiRoleExtensionProvider.GOC_AGENT, 0xFFCC0000);
-        namePlate(registrar, QihaiRoleExtensionProvider.ELEVEN_MERCHANT, 0xFFD4A017);
-        namePlate(registrar, QihaiRoleExtensionProvider.LAST_HOPE, 0xFFF600E6);
-        namePlate(registrar, QihaiRoleExtensionProvider.OLDER_TRAPPER, 0xFF8C140A);
+        namePlate(registrar, employee, AndersonEmployeeRole.COLOR);
+        namePlate(registrar, lurking, AndersonLurkingDisguiseRobotRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_ASSAULT, ArFalconAssaultRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_DEADSHOT, ArFalconDeadshotRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_THUNDER, ArFalconThunderRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_BLITZ, ArFalconBlitzRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.AR_FALCON_RECON, ArFalconReconRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.GOC_AGENT, GocAgentRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.ELEVEN_MERCHANT, ElevenMerchantRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.LAST_HOPE, LastHopeRole.COLOR);
+        namePlate(registrar, QihaiRoleExtensionProvider.OLDER_TRAPPER, OlderTrapperRole.COLOR);
 
         QihaiMod.LOGGER.info("Registered QiHai role client extensions via Habitrain v2");
     }

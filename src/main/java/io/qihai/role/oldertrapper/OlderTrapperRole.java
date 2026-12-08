@@ -6,7 +6,6 @@ import io.wifi.starrailexpress.game.ShopContent;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.resources.ResourceLocation;
 
-import java.awt.Color;
 import java.util.List;
 
 /**
@@ -17,11 +16,13 @@ import java.util.List;
  */
 public class OlderTrapperRole extends NormalRole {
 
+    /** 比原版设陷者略暗的深红 ARGB */
+    public static final int COLOR = 0xFF8C140A;
+
     public OlderTrapperRole(ResourceLocation id) {
         super(
                 id,
-                // 比原版设陷者略暗的深红
-                new Color(140, 20, 10).getRGB(),
+                COLOR,
                 false,
                 true,
                 MoodType.FAKE,

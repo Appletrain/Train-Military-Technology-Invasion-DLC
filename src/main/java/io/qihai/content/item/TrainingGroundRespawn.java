@@ -133,4 +133,8 @@ public final class TrainingGroundRespawn {
             PENDING.remove(playerId);
         }
     }
+
+    public static void clearAll() {
+        PENDING.clear();
+    }
 }

@@ -32,6 +32,9 @@ public record MechanicalRifleReloadPayload() implements CustomPacketPayload {
 
     private static void receive(@NotNull MechanicalRifleReloadPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
+        if (!QihaiNetCodecs.allowRateLimited(context.player(), "mech_rifle_reload", 150L)) {
+            return;
+        }
         MechanicalRifleReloadHandler.tryStart(context.player());
     }
 }

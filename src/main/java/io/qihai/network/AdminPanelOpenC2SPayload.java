@@ -1,22 +1,23 @@
 package io.qihai.network;
 
 import io.qihai.QihaiMod;
+import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.content.admin.AdminPanelAuditLog;
-import io.qihai.content.admin.AdminPanelAuthSavedData;
 import io.qihai.content.admin.DarkRoomTracker;
-import io.qihai.register.QihaiItems;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 客户端请求打开管理面板；服务端校验授权后回传名单并打开界面。
+ * 客户端请求打开管理面板（通过手持物品或客户端指令 {@code /qihai panel} 触发）；
+ * 服务端严格按 {@link AdminPanelAccess#canUse} 鉴权后回传名单并打开界面。
  */
 public record AdminPanelOpenC2SPayload() implements CustomPacketPayload {
 
@@ -38,17 +39,19 @@ public record AdminPanelOpenC2SPayload() implements CustomPacketPayload {
     private static void receive(@NotNull AdminPanelOpenC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
-        if (!holdingAdminPanel(player)) {
+        if (!QihaiNetCodecs.allowRateLimited(player, "admin_open", 150L)) {
             return;
         }
         openIfAuthorized(player);
     }
 
-    /** 已通过手持或指令密钥校验后，按授权名单打开管理面板。 */
     public static void openIfAuthorized(ServerPlayer player) {
-        AdminPanelAuthSavedData data = AdminPanelAuthSavedData.get(player.server);
-        if (!data.isAuthorized(player.getGameProfile().getName())) {
+        if (!AdminPanelAccess.canUse(player)) {
             AdminPanelAuthSyncS2CPayload.sendTo(player, false, false);
+            player.displayClientMessage(
+                    Component.translatable("screen.qihai.admin_panel.status.denied")
+                            .withStyle(ChatFormatting.RED),
+                    true);
             return;
         }
         AdminPanelAuthSyncS2CPayload.sendTo(player, true, true);
@@ -57,13 +60,7 @@ public record AdminPanelOpenC2SPayload() implements CustomPacketPayload {
         AdminPanelHistorySyncS2CPayload.sendTo(player);
         DarkRoomTracker.syncTo(player);
         AdminPanelAuditLog.log(player.server, player, "screen.qihai.admin_panel.audit.open");
-        // 所有者打开时额外确保拿到完整日志（log 已会广播，此处兜底）
         AdminPanelAuditLog.syncIfViewer(player);
     }
-
-    private static boolean holdingAdminPanel(ServerPlayer player) {
-        ItemStack main = player.getMainHandItem();
-        ItemStack off = player.getOffhandItem();
-        return main.is(QihaiItems.ADMIN_PANEL) || off.is(QihaiItems.ADMIN_PANEL);
-    }
 }
+

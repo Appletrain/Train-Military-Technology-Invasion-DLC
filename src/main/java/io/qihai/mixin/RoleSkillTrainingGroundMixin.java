@@ -1,48 +1,37 @@
 package io.qihai.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import io.qihai.content.item.TrainingGroundIsolation;
 import io.wifi.starrailexpress.api.RoleSkill;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.UUID;
 
 /**
- * 统一技能入口期间标记施法者，供训练场目标过滤。
+ * 统一技能入口期间通过 {@code try / finally} 标记施法者，异常抛出时亦保证出栈清零，杜绝 ThreadLocal 污染。
  */
 @Mixin(value = RoleSkill.class, remap = false)
 public abstract class RoleSkillTrainingGroundMixin {
 
-    @Inject(
+    @WrapMethod(
             method = "beginUse(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/UUID;ILio/wifi/starrailexpress/api/RoleSkill$Phase;ZZ)Z",
-            at = @At("HEAD"),
             remap = false)
-    private static void qihai$pushSkillActor(
+    private static boolean qihai$wrapSkillActor(
             ServerPlayer player,
             UUID target,
             int requestedSlot,
             RoleSkill.Phase phase,
             boolean shifted,
             boolean possessed,
-            CallbackInfoReturnable<Boolean> cir) {
+            Operation<Boolean> original) {
         TrainingGroundIsolation.pushActor(player);
-    }
-
-    @Inject(
-            method = "beginUse(Lnet/minecraft/server/level/ServerPlayer;Ljava/util/UUID;ILio/wifi/starrailexpress/api/RoleSkill$Phase;ZZ)Z",
-            at = @At("RETURN"),
-            remap = false)
-    private static void qihai$popSkillActor(
-            ServerPlayer player,
-            UUID target,
-            int requestedSlot,
-            RoleSkill.Phase phase,
-            boolean shifted,
-            boolean possessed,
-            CallbackInfoReturnable<Boolean> cir) {
-        TrainingGroundIsolation.popActor(player);
+        try {
+            return original.call(player, target, requestedSlot, phase, shifted, possessed);
+        } finally {
+            TrainingGroundIsolation.popActor(player);
+        }
     }
 }
+

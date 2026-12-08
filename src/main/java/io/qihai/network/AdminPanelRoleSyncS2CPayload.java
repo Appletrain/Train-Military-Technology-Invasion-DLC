@@ -34,19 +34,20 @@ public record AdminPanelRoleSyncS2CPayload(
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeBoolean(payload.gameRunning());
-                        buf.writeVarInt(payload.entries().size());
-                        for (Entry e : payload.entries()) {
-                            buf.writeUtf(e.playerName());
-                            buf.writeUtf(e.roleId());
-                        }
+                        QihaiNetCodecs.writeBoundedList(
+                                buf, payload.entries(), QihaiNetCodecs.MAX_PLAYER_LIST,
+                                (b, e) -> {
+                                    QihaiNetCodecs.writeUtfBounded(b, e.playerName(), QihaiNetCodecs.MAX_NAME_LEN);
+                                    QihaiNetCodecs.writeUtfBounded(b, e.roleId(), QihaiNetCodecs.MAX_ID_LEN);
+                                });
                     },
                     buf -> {
                         boolean running = buf.readBoolean();
-                        int size = buf.readVarInt();
-                        List<Entry> list = new ArrayList<>(size);
-                        for (int i = 0; i < size; i++) {
-                            list.add(new Entry(buf.readUtf(), buf.readUtf()));
-                        }
+                        List<Entry> list = QihaiNetCodecs.readBoundedList(
+                                buf, QihaiNetCodecs.MAX_PLAYER_LIST,
+                                b -> new Entry(
+                                        b.readUtf(QihaiNetCodecs.MAX_NAME_LEN),
+                                        b.readUtf(QihaiNetCodecs.MAX_ID_LEN)));
                         return new AdminPanelRoleSyncS2CPayload(running, list);
                     });
 

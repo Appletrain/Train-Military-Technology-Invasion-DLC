@@ -35,6 +35,10 @@ public final class AndersonLurkingActivationFeedback {
     private AndersonLurkingActivationFeedback() {
     }
 
+    public static void clearAll() {
+        AFTERMATH_SCHEDULED.clear();
+    }
+
     public static void register() {
         InfiniteConductorKey.register();
         OnKillPlayerTriggered.EVENT.register((victim, spawnBody, killer, deathReason, forceDeath) -> {

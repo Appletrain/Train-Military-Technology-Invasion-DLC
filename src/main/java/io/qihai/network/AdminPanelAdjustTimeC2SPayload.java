@@ -43,7 +43,8 @@ public record AdminPanelAdjustTimeC2SPayload(int deltaSeconds) implements Custom
     private static void receive(@NotNull AdminPanelAdjustTimeC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_adjust_time", 60L)) {
             return;
         }
         if (!isAllowed(payload.deltaSeconds())) {

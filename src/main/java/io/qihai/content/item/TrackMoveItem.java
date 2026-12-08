@@ -1,10 +1,12 @@
 package io.qihai.content.item;
 
+import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.content.entity.TrainingDummyFakePlayer;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -45,7 +47,13 @@ public class TrackMoveItem extends Item {
         }
         // 手持轨道移动右键假人：只绑定/解绑，绝不把物品交给假人或打开其物品栏
         if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
+            return AdminPanelItem.isAuthorized(player, level)
+                    ? InteractionResult.SUCCESS
+                    : InteractionResult.FAIL;
+        }
+        if (!(player instanceof ServerPlayer serverPlayer) || !AdminPanelAccess.canUse(serverPlayer)) {
+            AdminPanelItem.notifyDenied(player);
+            return InteractionResult.FAIL;
         }
         if (!player.isShiftKeyDown()) {
             return InteractionResult.SUCCESS;
@@ -78,7 +86,13 @@ public class TrackMoveItem extends Item {
         }
         Level level = context.getLevel();
         if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
+            return AdminPanelItem.isAuthorized(player, level)
+                    ? InteractionResult.SUCCESS
+                    : InteractionResult.FAIL;
+        }
+        if (!(player instanceof ServerPlayer serverPlayer) || !AdminPanelAccess.canUse(serverPlayer)) {
+            AdminPanelItem.notifyDenied(player);
+            return InteractionResult.FAIL;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResult.PASS;

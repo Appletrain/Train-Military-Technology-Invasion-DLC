@@ -31,7 +31,7 @@ public final class LastHopeWinBlockHandler {
     }
 
     public static void endAllowStopGame() {
-        ALLOW_STOP_GAME.set(false);
+        ALLOW_STOP_GAME.remove();
     }
 
     public static boolean isStopGameAllowed() {

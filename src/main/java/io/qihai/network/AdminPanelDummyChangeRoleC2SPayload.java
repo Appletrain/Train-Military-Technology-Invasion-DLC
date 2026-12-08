@@ -28,9 +28,10 @@ public record AdminPanelDummyChangeRoleC2SPayload(UUID dummyId, String roleId) i
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeUUID(payload.dummyId() == null ? new UUID(0L, 0L) : payload.dummyId());
-                        buf.writeUtf(payload.roleId() == null ? "" : payload.roleId());
+                        QihaiNetCodecs.writeUtfBounded(buf, payload.roleId(), QihaiNetCodecs.MAX_ID_LEN);
                     },
-                    buf -> new AdminPanelDummyChangeRoleC2SPayload(buf.readUUID(), buf.readUtf()));
+                    buf -> new AdminPanelDummyChangeRoleC2SPayload(
+                            buf.readUUID(), buf.readUtf(QihaiNetCodecs.MAX_ID_LEN)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -45,7 +46,9 @@ public record AdminPanelDummyChangeRoleC2SPayload(UUID dummyId, String roleId) i
     private static void receive(@NotNull AdminPanelDummyChangeRoleC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null || payload.roleId() == null
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_role", 80L)
+                || payload.dummyId() == null || payload.roleId() == null
                 || payload.roleId().isBlank()) {
             return;
         }

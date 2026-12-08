@@ -1,17 +1,15 @@
 package io.qihai.role.falcon;
 
-import io.qihai.QihaiMod;
 import io.qihai.role.AndersonLurkingDisguiseTracker;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.AllowPlayerDevoured;
+import io.wifi.starrailexpress.event.AllowPlayerMarked;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
-
-import net.fabricmc.fabric.api.event.Event;
-import java.lang.reflect.Proxy;
 
 /**
  * 猎鹰小队与安德森潜伏伪装机器人相关免疫：
@@ -26,9 +24,8 @@ public final class FalconAllyStatusImmunityHandler {
     }
 
     public static void register() {
-        // 旧版主模组没有这两个事件类，直接引用会在入口初始化时 NoClassDefFoundError。
-        registerVetoEvent("io.wifi.starrailexpress.event.AllowPlayerMarked", "allowMarked");
-        registerVetoEvent("io.wifi.starrailexpress.event.AllowPlayerDevoured", "allowDevoured");
+        AllowPlayerMarked.EVENT.register((marker, target) -> allowSkillOnTarget(target));
+        AllowPlayerDevoured.EVENT.register((devourer, target) -> allowSkillOnTarget(target));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (!GameUtils.isPlayerAliveAndSurvival(player)) {
@@ -46,45 +43,6 @@ public final class FalconAllyStatusImmunityHandler {
                 }
             }
         });
-    }
-
-    /**
-     * 主模组里有对应事件才注册。没有该类时跳过，避免旧版 StarRailExpress 启动崩溃。
-     */
-    private static void registerVetoEvent(String eventClassName, String methodName) {
-        try {
-            Class<?> eventType = Class.forName(eventClassName);
-            Object event = eventType.getField("EVENT").get(null);
-            Object listener = Proxy.newProxyInstance(
-                    eventType.getClassLoader(),
-                    new Class<?>[]{eventType},
-                    (proxy, method, args) -> {
-                        if (method.getDeclaringClass() == Object.class) {
-                            return switch (method.getName()) {
-                                case "toString" -> eventClassName + " listener";
-                                case "hashCode" -> System.identityHashCode(proxy);
-                                case "equals" -> proxy == (args == null ? null : args[0]);
-                                default -> null;
-                            };
-                        }
-                        if (methodName.equals(method.getName()) && args != null && args.length >= 2
-                                && args[1] instanceof Player target) {
-                            return allowSkillOnTarget(target);
-                        }
-                        return true;
-                    });
-            if (event instanceof Event<?> fabricEvent) {
-                @SuppressWarnings("unchecked")
-                Event<Object> typed = (Event<Object>) fabricEvent;
-                typed.register(listener);
-                return;
-            }
-            QihaiMod.LOGGER.warn("QiHai: {} EVENT is not a Fabric Event", eventClassName);
-        } catch (ClassNotFoundException e) {
-            QihaiMod.LOGGER.warn("QiHai: {} is absent in this StarRailExpress build; mark/devour immunity skipped", eventClassName);
-        } catch (Throwable e) {
-            QihaiMod.LOGGER.warn("QiHai: failed to register {}", eventClassName, e);
-        }
     }
 
     /** @return {@code false} 阻止技能 */

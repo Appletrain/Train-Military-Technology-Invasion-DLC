@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.falcon.ArFalconAssaultRoleData;
 import io.qihai.role.falcon.ArFalconBlitzRoleData;
@@ -43,6 +44,7 @@ public final class AndersonFactionStatusCleanup {
                     || hadFactionRoleData(player)
                     || AndersonGroupOverloadBuff.isActive(player);
             clearRoleDatas(player);
+            stripThunderRoot(player);
             if (glowWasActive || faction) {
                 stripFactionEffects(player);
             }
@@ -93,15 +95,32 @@ public final class AndersonFactionStatusCleanup {
         }
     }
 
+    private static void stripThunderRoot(ServerPlayer player) {
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, ModEffects.MOVE_BANED, ArFalconThunderRoleData.ROOT_EFFECT_OWNER);
+    }
+
     private static void stripFactionEffects(ServerPlayer player) {
-        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        player.removeEffect(MobEffects.MOVEMENT_SPEED);
-        player.removeEffect(MobEffects.INVISIBILITY);
-        player.removeEffect(ModEffects.MOVE_BANED);
-        player.removeEffect(ModEffects.USED_BANED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.MOVEMENT_SPEED, ArFalconAssaultRoleData.EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.MOVEMENT_SPEED, ArFalconBlitzRoleData.EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.MOVEMENT_SLOWDOWN, ArFalconBlitzRoleData.EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.INVISIBILITY, ArFalconDeadshotRoleData.EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.MOVEMENT_SLOWDOWN, ArFalconDeadshotRoleData.EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, ModEffects.USED_BANED, ArFalconThunderRoleData.CASTER_EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.MOVEMENT_SLOWDOWN, ArFalconThunderRoleData.CASTER_EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, ModEffects.MOVE_BANED, AndersonEmployeeSummonHandler.CHANNEL_EFFECT_OWNER);
         if (player.hasGlowingTag()) {
             player.setGlowingTag(false);
         }
-        player.removeEffect(MobEffects.GLOWING);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                player, MobEffects.GLOWING, AndersonAllyGlowHandler.EFFECT_OWNER);
     }
 }

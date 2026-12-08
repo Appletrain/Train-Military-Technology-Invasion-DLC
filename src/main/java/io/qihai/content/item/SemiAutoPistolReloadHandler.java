@@ -111,6 +111,18 @@ public final class SemiAutoPistolReloadHandler {
         return RELOAD_REMAINING.containsKey(id) || SWAP_REMAINING.containsKey(id);
     }
 
+    public static void clearPlayer(UUID playerId) {
+        if (playerId != null) {
+            RELOAD_REMAINING.remove(playerId);
+            SWAP_REMAINING.remove(playerId);
+        }
+    }
+
+    public static void clearAll() {
+        RELOAD_REMAINING.clear();
+        SWAP_REMAINING.clear();
+    }
+
     /** 可走 5 秒直接换弹的枪（普通半自动手枪、QH2）。 */
     private static boolean isTimedReloadPistol(ItemStack stack) {
         return SemiAutoPistolItem.isSemiAutoPistol(stack) && !SemiAutoPistolItem.isQh3(stack);

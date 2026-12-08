@@ -2,6 +2,7 @@ package io.qihai.role;
 
 import com.mojang.math.Transformation;
 import io.qihai.QihaiMod;
+import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
@@ -11,6 +12,8 @@ import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -19,9 +22,11 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -41,10 +46,12 @@ public final class AndersonActivationBeaconHandler {
     private static final float DISPLAY_SCALE = 0.2f;
     private static final float INTERACTION_SIZE = 0.8f;
 
+    @Nullable
+    private static ResourceKey<Level> activeDimension;
+    @Nullable
     private static UUID displayUuid;
+    @Nullable
     private static UUID interactionUuid;
-    private static Entity displayEntity;
-    private static Entity interactionEntity;
 
     private AndersonActivationBeaconHandler() {
     }
@@ -125,16 +132,13 @@ public final class AndersonActivationBeaconHandler {
         interaction.setInvulnerable(true);
         level.addFreshEntity(interaction);
 
+        activeDimension = level.dimension();
         displayUuid = display.getUUID();
         interactionUuid = interaction.getUUID();
-        displayEntity = display;
-        interactionEntity = interaction;
     }
 
     public static void destroy() {
         ServerLevel level = resolveLevel();
-        removeEntity(displayEntity);
-        removeEntity(interactionEntity);
         if (level != null) {
             if (displayUuid != null) {
                 removeEntity(level.getEntity(displayUuid));
@@ -152,20 +156,22 @@ public final class AndersonActivationBeaconHandler {
                 removeEntity(entity);
             }
         }
-        displayEntity = null;
-        interactionEntity = null;
+        clearRefs();
+    }
+
+    public static void clearRefs() {
+        activeDimension = null;
         displayUuid = null;
         interactionUuid = null;
     }
 
+    @Nullable
     private static ServerLevel resolveLevel() {
-        if (displayEntity != null && displayEntity.level() instanceof ServerLevel level) {
-            return level;
+        MinecraftServer server = SRE.SERVER;
+        if (server == null || activeDimension == null) {
+            return null;
         }
-        if (interactionEntity != null && interactionEntity.level() instanceof ServerLevel level) {
-            return level;
-        }
-        return null;
+        return server.getLevel(activeDimension);
     }
 
     private static void removeEntity(Entity entity) {

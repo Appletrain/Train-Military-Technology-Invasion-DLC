@@ -147,6 +147,20 @@ public final class MechanicalRifleReloadHandler {
         return RELOAD_REMAINING.containsKey(id) || SWAP_REMAINING.containsKey(id);
     }
 
+    public static void clearPlayer(UUID playerId) {
+        if (playerId != null) {
+            RELOAD_REMAINING.remove(playerId);
+            SWAP_REMAINING.remove(playerId);
+            SEMI_SWAP.remove(playerId);
+        }
+    }
+
+    public static void clearAll() {
+        RELOAD_REMAINING.clear();
+        SWAP_REMAINING.clear();
+        SEMI_SWAP.clear();
+    }
+
     /** @return true 若已处理（计时换弹开始 / QH2 弹夹切换开始） */
     public static boolean tryStart(ServerPlayer player) {
         if (WeaponUseRestrictions.isBlocked(player)) {

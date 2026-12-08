@@ -1,21 +1,27 @@
 package io.qihai.content.item;
 
+import io.wifi.starrailexpress.SRE;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 轨道移动放下的铁块外观（BlockDisplay，不改方块）。 */
+/** 轨道移动放下的铁块外观（BlockDisplay，不改方块，仅保存维度键避免强引用 ServerLevel）。 */
 final class TrackMoveVisuals {
 
-    private static final Map<UUID, ServerLevel> DISPLAY_LEVELS = new ConcurrentHashMap<>();
+    private static final Map<UUID, ResourceKey<Level>> DISPLAY_DIMENSIONS = new ConcurrentHashMap<>();
 
     private TrackMoveVisuals() {
     }
@@ -27,15 +33,23 @@ final class TrackMoveVisuals {
         display.addTag(TrackMoveBinding.DISPLAY_TAG);
         display.setInvulnerable(true);
         level.addFreshEntity(display);
-        DISPLAY_LEVELS.put(display.getUUID(), level);
+        DISPLAY_DIMENSIONS.put(display.getUUID(), level.dimension());
         return display.getUUID();
     }
 
     static void discard(@Nullable UUID displayId) {
+        discard(SRE.SERVER, displayId);
+    }
+
+    static void discard(@Nullable MinecraftServer server, @Nullable UUID displayId) {
         if (displayId == null) {
             return;
         }
-        ServerLevel level = DISPLAY_LEVELS.remove(displayId);
+        ResourceKey<Level> dimension = DISPLAY_DIMENSIONS.remove(displayId);
+        if (server == null || dimension == null) {
+            return;
+        }
+        ServerLevel level = server.getLevel(dimension);
         if (level == null) {
             return;
         }
@@ -43,5 +57,31 @@ final class TrackMoveVisuals {
         if (entity != null) {
             entity.discard();
         }
+    }
+
+    static void clearAll(@Nullable MinecraftServer server) {
+        if (server != null) {
+            for (Map.Entry<UUID, ResourceKey<Level>> entry : new ArrayList<>(DISPLAY_DIMENSIONS.entrySet())) {
+                ServerLevel level = server.getLevel(entry.getValue());
+                if (level != null) {
+                    Entity entity = level.getEntity(entry.getKey());
+                    if (entity != null) {
+                        entity.discard();
+                    }
+                }
+            }
+            for (ServerLevel level : server.getAllLevels()) {
+                List<Entity> tagged = new ArrayList<>();
+                for (Entity entity : level.getAllEntities()) {
+                    if (entity != null && entity.getTags().contains(TrackMoveBinding.DISPLAY_TAG)) {
+                        tagged.add(entity);
+                    }
+                }
+                for (Entity entity : tagged) {
+                    entity.discard();
+                }
+            }
+        }
+        DISPLAY_DIMENSIONS.clear();
     }
 }

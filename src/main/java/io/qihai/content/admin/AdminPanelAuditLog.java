@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 管理面板操作审计日志：仅所有者 {@link AdminPanelAuthSavedData#OWNER} 可查看。
+ * 管理面板操作审计日志：仅最高管理员（OP 等级 4 / 单机房主）可查看。
  */
 public final class AdminPanelAuditLog {
 
@@ -30,12 +30,11 @@ public final class AdminPanelAuditLog {
     }
 
     public static boolean canView(@Nullable ServerPlayer player) {
-        return player != null
-                && AdminPanelAuthSavedData.OWNER.equals(player.getGameProfile().getName());
+        return AdminPanelAccess.isSuperAdmin(player);
     }
 
-    public static boolean canViewName(@Nullable String name) {
-        return AdminPanelAuthSavedData.OWNER.equals(name);
+    public static void clear() {
+        ENTRIES.clear();
     }
 
     public static List<Entry> snapshot() {
@@ -79,3 +78,4 @@ public final class AdminPanelAuditLog {
         }
     }
 }
+

@@ -65,6 +65,10 @@ public final class AndersonLurkingDisguiseHandler {
     private AndersonLurkingDisguiseHandler() {
     }
 
+    public static void clearAll() {
+        APPLYING.clear();
+    }
+
     public static void register() {
         OnGameEnd.EVENT.register((level, game) -> {
             revealTrueIdentityForGameEnd(level, game);

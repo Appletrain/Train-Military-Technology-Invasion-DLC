@@ -96,7 +96,8 @@ public record MechanicalRifleShootPayload(int target, float hitX, float hitY, fl
         if (!MechanicalRifleItem.isMechanicalRifle(stack)) {
             return;
         }
-        if (!MechanicalRifleItem.canShoot(stack, player)) {
+        if (!MechanicalRifleItem.canShoot(stack, player)
+                || !io.qihai.content.combat.ServerFirearmValidator.canFire(player, "mech_rifle_shoot", 45L)) {
             return;
         }
         MechanicalRifleReloadHandler.cancel(player, true);
@@ -115,11 +116,8 @@ public record MechanicalRifleShootPayload(int target, float hitX, float hitY, fl
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
                 TMMSounds.ITEM_REVOLVER_SHOOT, SoundSource.PLAYERS, SHOOT_VOLUME, pitch);
 
-        double rangeSqr = MechanicalRifleItem.SHOOT_RANGE * MechanicalRifleItem.SHOOT_RANGE;
-        Entity hit = payload.target() >= 0 ? player.serverLevel().getEntity(payload.target()) : null;
-        if (hit != null && hit.distanceToSqr(player) > rangeSqr) {
-            hit = null;
-        }
+        Entity hit = io.qihai.content.combat.ServerFirearmValidator.validateHitTarget(
+                player, payload.target(), MechanicalRifleItem.SHOOT_RANGE, false);
         GunTracers.broadcast(player, hit, MechanicalRifleItem.SHOOT_RANGE);
 
         ShootMuzzleS2CPayload muzzle = new ShootMuzzleS2CPayload(player.getId());
@@ -135,19 +133,13 @@ public record MechanicalRifleShootPayload(int target, float hitX, float hitY, fl
             if (role != null && !role.onGunHit(player, target)) {
                 return;
             }
-            WeaponHitZone zone = WeaponHitZone.resolve(
-                    player, target, hitPoint(payload), payload.hitHeightRatio(), MechanicalRifleItem.SHOOT_RANGE);
+            WeaponHitZone zone = WeaponHitZone.resolveAuthoritative(
+                    player, target, MechanicalRifleItem.SHOOT_RANGE);
             int damage = MechanicalRifleZoneDamage.damageOf(zone);
             WeaponHealthTracker.applyHit(player, target, GameConstants.DeathReasons.GUN_SHOT, damage);
         } else {
             HorseDamageUtil.tryDamageHorse(hit, player, 8.0F, MechanicalRifleItem.SHOOT_RANGE);
         }
     }
-
-    private static net.minecraft.world.phys.Vec3 hitPoint(MechanicalRifleShootPayload payload) {
-        if (Float.isNaN(payload.hitX()) || Float.isNaN(payload.hitY()) || Float.isNaN(payload.hitZ())) {
-            return null;
-        }
-        return new net.minecraft.world.phys.Vec3(payload.hitX(), payload.hitY(), payload.hitZ());
-    }
 }
+

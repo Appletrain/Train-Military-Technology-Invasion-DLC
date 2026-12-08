@@ -21,35 +21,26 @@ public record AdminPanelAuditSyncS2CPayload(List<AdminPanelAuditLog.Entry> entri
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_audit_sync"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelAuditSyncS2CPayload> CODEC =
             StreamCodec.of(
-                    (buf, payload) -> {
-                        List<AdminPanelAuditLog.Entry> list = payload.entries();
-                        buf.writeVarInt(list.size());
-                        for (AdminPanelAuditLog.Entry e : list) {
-                            buf.writeLong(e.timeMs());
-                            buf.writeUtf(e.actor());
-                            buf.writeUtf(e.actionKey());
-                            buf.writeVarInt(e.args().size());
-                            for (String arg : e.args()) {
-                                buf.writeUtf(arg == null ? "" : arg, 256);
-                            }
-                        }
-                    },
-                    buf -> {
-                        int size = Math.min(buf.readVarInt(), AdminPanelAuditLog.MAX_ENTRIES);
-                        List<AdminPanelAuditLog.Entry> list = new ArrayList<>(size);
-                        for (int i = 0; i < size; i++) {
-                            long time = buf.readLong();
-                            String actor = buf.readUtf();
-                            String key = buf.readUtf();
-                            int argN = Math.min(buf.readVarInt(), 8);
-                            List<String> args = new ArrayList<>(argN);
-                            for (int j = 0; j < argN; j++) {
-                                args.add(buf.readUtf(256));
-                            }
-                            list.add(new AdminPanelAuditLog.Entry(time, actor, key, args));
-                        }
-                        return new AdminPanelAuditSyncS2CPayload(list);
-                    });
+                    (buf, payload) -> QihaiNetCodecs.writeBoundedList(
+                            buf, payload.entries(), AdminPanelAuditLog.MAX_ENTRIES,
+                            (b, e) -> {
+                                b.writeLong(e.timeMs());
+                                QihaiNetCodecs.writeUtfBounded(b, e.actor(), QihaiNetCodecs.MAX_NAME_LEN);
+                                QihaiNetCodecs.writeUtfBounded(b, e.actionKey(), QihaiNetCodecs.MAX_ID_LEN);
+                                QihaiNetCodecs.writeBoundedList(
+                                        b, e.args(), QihaiNetCodecs.MAX_AUDIT_ARGS,
+                                        (ab, arg) -> QihaiNetCodecs.writeUtfBounded(ab, arg, QihaiNetCodecs.MAX_TEXT_LEN));
+                            }),
+                    buf -> new AdminPanelAuditSyncS2CPayload(
+                            QihaiNetCodecs.readBoundedList(buf, AdminPanelAuditLog.MAX_ENTRIES, b -> {
+                                long time = b.readLong();
+                                String actor = b.readUtf(QihaiNetCodecs.MAX_NAME_LEN);
+                                String key = b.readUtf(QihaiNetCodecs.MAX_ID_LEN);
+                                List<String> args = QihaiNetCodecs.readBoundedList(
+                                        b, QihaiNetCodecs.MAX_AUDIT_ARGS,
+                                        ab -> ab.readUtf(QihaiNetCodecs.MAX_TEXT_LEN));
+                                return new AdminPanelAuditLog.Entry(time, actor, key, args);
+                            })));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

@@ -7,22 +7,17 @@
   "mixins": [
     "MechanicalRifleSprintMixin",
     "AdminPanelPrebookForceMixin",
-    "DeathPenaltyAndersonSustainMixin",
     "EmployeeOnlyCardItemEntityMixin",
     "EmployeeOnlyCardVisibilityMixin",
     "AndersonCandleTrackingMixin",
     "ConnectionChannelAccess",
     "CommonListenerConnectionAccess",
     "PlayerListTrainingDummyMixin",
-    "PlayerJoinUtilsTrainingDummyMixin",
     "GameUtilsTrainingGroundMixin",
     "LastHopeWinBlockMixin",
     "LastHopeStopGameBlockMixin",
-    "LastHopeConspiratorGuessMixin",
-    "LastHopeAmonPossessMixin",
     "LastHopeEffectSuppressMixin",
     "RoleSkillTrainingGroundMixin",
-    "ServerPlayerTrainingGroundActorMixin",
     "ServerLevelTrainingGroundPlayersMixin",
     "LevelTrainingGroundEntitiesMixin"
   ],
@@ -34,17 +29,10 @@
     "client.AbstractClientPlayerTrainingDummySkinMixin",
     "client.PlayerInfoTrainingDummySkinMixin",
     "client.SREGameWorldComponentTrainingGroundMixin",
-    "client.LastHopeConspiratorScreenMixin",
-    "client.HopeBladeChargeSuppressMixin",
-    "client.LastHopeRoleScreenHelperMixin",
-    "client.LastHopeAvatarSelectScreenMixin$GuessRole",
-    "client.LastHopeAvatarSelectScreenMixin$Mercenary",
-    "client.LastHopeAvatarSelectScreenMixin$Courier",
-    "client.LastHopeAvatarSelectScreenMixin$Recorder",
-    "client.LastHopeAvatarSelectScreenMixin$ConspiratorSelect",
     "client.OlderTrapHotbarLockMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   }
 }
+

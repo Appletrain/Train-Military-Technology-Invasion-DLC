@@ -33,6 +33,7 @@ public final class AndersonSpectatorIdentityRestrict {
     }
 
     public static void register() {
+        DeathPenaltyComponent.registerSustainRule(AndersonSpectatorIdentityRestrict::shouldSustainPenalty);
         OnGameEnd.EVENT.register((level, game) -> clearAndersonPenalties(level));
         OnGamePlayerRolesConfirm.EVENT.register(AndersonSpectatorIdentityRestrict::onRolesConfirm);
         ModdedRoleAssigned.EVENT.register(AndersonSpectatorIdentityRestrict::onRoleAssigned);
@@ -53,9 +54,10 @@ public final class AndersonSpectatorIdentityRestrict {
         recompute(level);
     }
 
-    /** 猎鹰小队召唤成功后解除安德森旁观惩罚。 */
+    /** 猎鹰小队召唤成功后解除安德森旁观惩罚，并刷新旁观者可见的潜伏状态。 */
     public static void onSquadSummoned(ServerLevel level) {
         recompute(level);
+        io.qihai.network.AndersonLurkingDisguiseSyncS2CPayload.syncAll();
     }
 
     /**

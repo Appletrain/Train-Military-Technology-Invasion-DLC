@@ -26,19 +26,14 @@ public record AndersonSheriffScanGlowS2CPayload(long highlightEndGameTime, List<
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeVarLong(payload.highlightEndGameTime());
-                        List<UUID> ids = payload.playerIds();
-                        buf.writeVarInt(ids.size());
-                        for (UUID id : ids) {
-                            UUIDUtil.STREAM_CODEC.encode(buf, id);
-                        }
+                        QihaiNetCodecs.writeBoundedList(
+                                buf, payload.playerIds(), QihaiNetCodecs.MAX_PLAYER_LIST,
+                                UUIDUtil.STREAM_CODEC::encode);
                     },
                     buf -> {
                         long end = buf.readVarLong();
-                        int size = buf.readVarInt();
-                        List<UUID> ids = new ArrayList<>(size);
-                        for (int i = 0; i < size; i++) {
-                            ids.add(UUIDUtil.STREAM_CODEC.decode(buf));
-                        }
+                        List<UUID> ids = QihaiNetCodecs.readBoundedList(
+                                buf, QihaiNetCodecs.MAX_PLAYER_LIST, UUIDUtil.STREAM_CODEC::decode);
                         return new AndersonSheriffScanGlowS2CPayload(end, ids);
                     });
 

@@ -42,7 +42,9 @@ public record AdminPanelDummyLockC2SPayload(UUID dummyId, boolean locked) implem
     private static void receive(@NotNull AdminPanelDummyLockC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_lock", 80L)
+                || payload.dummyId() == null) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());

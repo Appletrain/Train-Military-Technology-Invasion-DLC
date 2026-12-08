@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.QihaiMod;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.register.QihaiRoles;
@@ -33,6 +34,7 @@ public final class AndersonEmployeeSummonHandler {
     /** 潜伏机器人共用显示名，独立 id 避免全局技能表互相覆盖。 */
     public static final ResourceLocation ROBOT_SKILL_ID =
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "summon_falcon_squad_robot");
+    public static final String CHANNEL_EFFECT_OWNER = "qihai:falcon_summon_channel";
 
     public static final int CARD_LEVEL_REQUIRED = 4;
     public static final double SPAWN_RANGE = 3.0;
@@ -125,6 +127,7 @@ public final class AndersonEmployeeSummonHandler {
         int channelTicks = channelTicksForWave(wave);
         data.beginSummonChannel(channelTicks);
         player.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, channelTicks + 5, 0, false, false, true));
+        EffectOwnershipApi.claim(player, ModEffects.MOVE_BANED, CHANNEL_EFFECT_OWNER);
         beginWaveChannel(player);
 
         player.displayClientMessage(
@@ -181,6 +184,7 @@ public final class AndersonEmployeeSummonHandler {
         int channelTicks = channelTicksForWave(wave);
         data.beginSummonChannel(channelTicks);
         player.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, channelTicks + 5, 0, false, false, true));
+        EffectOwnershipApi.claim(player, ModEffects.MOVE_BANED, CHANNEL_EFFECT_OWNER);
         beginWaveChannel(player);
         player.displayClientMessage(
                 Component.translatable("message.qihai.anderson.summon.channel_start",

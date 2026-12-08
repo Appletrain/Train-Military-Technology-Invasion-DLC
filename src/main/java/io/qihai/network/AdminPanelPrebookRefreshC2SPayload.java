@@ -32,7 +32,8 @@ public record AdminPanelPrebookRefreshC2SPayload() implements CustomPacketPayloa
     private static void receive(@NotNull AdminPanelPrebookRefreshC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
-        if (!AdminPanelAccess.canUse(player)) {
+        if (!AdminPanelAccess.canUse(player)
+                || !QihaiNetCodecs.allowRateLimited(player, "admin_prebook_refresh", 80L)) {
             return;
         }
         AdminPanelPrebookSyncS2CPayload.sendTo(player);

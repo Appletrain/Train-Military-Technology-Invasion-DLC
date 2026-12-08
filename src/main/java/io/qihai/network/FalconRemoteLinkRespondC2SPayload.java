@@ -37,6 +37,9 @@ public record FalconRemoteLinkRespondC2SPayload() implements CustomPacketPayload
     private static void receive(@NotNull FalconRemoteLinkRespondC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
+        if (!QihaiNetCodecs.allowRateLimited(player, "falcon_remote_link", 150L)) {
+            return;
+        }
         // 未开放员工猎鹰链接时静默（场上无员工 / 未在召唤时旁观按 G 不应提示）
         if (!FalconRemoteLinkTracker.isAndersonEmployeeLinkOpen()) {
             return;

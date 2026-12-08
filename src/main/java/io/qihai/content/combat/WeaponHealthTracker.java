@@ -11,6 +11,7 @@ import io.wifi.starrailexpress.network.PacketTracker;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -30,6 +31,9 @@ public final class WeaponHealthTracker {
     private static final Map<UUID, State> STATES = new ConcurrentHashMap<>();
 
     private record State(int baseHealth, long lastHurtGameTime) {
+    }
+
+    public record Snapshot(boolean present, int baseHealth, long lastHurtGameTime) {
     }
 
     private WeaponHealthTracker() {
@@ -104,6 +108,33 @@ public final class WeaponHealthTracker {
     /** 清除该玩家的武器虚拟血条（训练场离开等）。 */
     public static void clearFor(ServerPlayer player) {
         clearPlayer(player);
+    }
+
+    public static Snapshot capture(UUID playerId) {
+        if (playerId == null) {
+            return new Snapshot(false, WeaponHealth.MAX, 0L);
+        }
+        State state = STATES.get(playerId);
+        if (state == null) {
+            return new Snapshot(false, WeaponHealth.MAX, 0L);
+        }
+        return new Snapshot(true, state.baseHealth(), state.lastHurtGameTime());
+    }
+
+    public static void restore(ServerPlayer player, @Nullable Snapshot snapshot) {
+        if (player == null) {
+            return;
+        }
+        if (snapshot == null || !snapshot.present()) {
+            clearPlayer(player);
+            return;
+        }
+        STATES.put(player.getUUID(), new State(snapshot.baseHealth(), snapshot.lastHurtGameTime()));
+        sync(player, snapshot.baseHealth(), snapshot.lastHurtGameTime());
+    }
+
+    public static void clearRaw() {
+        STATES.clear();
     }
 
     private static void clearPlayer(ServerPlayer player) {

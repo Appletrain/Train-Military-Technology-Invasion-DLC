@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -23,6 +24,7 @@ import java.util.Set;
  */
 public class LastHopeRoleData extends SimpleRoleData {
 
+    public static final String GLOW_EFFECT_OWNER = "qihai:last_hope_glow";
     /** 登场发光时长：与救赎时刻同为 150 秒。 */
     public static final int GLOW_DURATION_TICKS = LastHopeRedemptionHandler.DURATION_TICKS;
 
@@ -48,13 +50,14 @@ public class LastHopeRoleData extends SimpleRoleData {
         }
         serverPlayer.addEffect(new MobEffectInstance(
                 MobEffects.GLOWING, GLOW_DURATION_TICKS, 0, false, false, true));
+        EffectOwnershipApi.claim(serverPlayer, MobEffects.GLOWING, GLOW_EFFECT_OWNER);
     }
 
     /** 停止发光（死亡、回溯、获胜时调用）。 */
     public void stopGlowPulse() {
         if (player instanceof ServerPlayer serverPlayer) {
             serverPlayer.setGlowingTag(false);
-            serverPlayer.removeEffect(MobEffects.GLOWING);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.GLOWING, GLOW_EFFECT_OWNER);
         }
     }
 

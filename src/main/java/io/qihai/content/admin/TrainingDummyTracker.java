@@ -4,6 +4,7 @@ import io.qihai.content.entity.TrainingDummyFakePlayer;
 import io.qihai.network.AdminPanelDummySyncS2CPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,38 @@ public final class TrainingDummyTracker {
         if (id != null) {
             NAMES.remove(id);
         }
+    }
+
+    public static int count() {
+        return NAMES.size();
+    }
+
+    public static boolean hasName(String candidate) {
+        if (candidate == null || candidate.isBlank()) {
+            return false;
+        }
+        for (String existing : NAMES.values()) {
+            if (candidate.equalsIgnoreCase(existing)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void clear() {
+        NAMES.clear();
+    }
+
+    public static void clearAndRemoveAll(@Nullable MinecraftServer server) {
+        if (server != null) {
+            for (UUID id : new ArrayList<>(NAMES.keySet())) {
+                ServerPlayer player = find(server, id);
+                if (player instanceof TrainingDummyFakePlayer dummy) {
+                    dummy.removeDummy();
+                }
+            }
+        }
+        NAMES.clear();
     }
 
     public static List<DummyEntry> entries() {

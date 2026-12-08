@@ -10,5 +10,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ConnectionChannelAccess {
 
     @Accessor("channel")
+    Channel qihai$getChannel();
+
+    @Accessor("channel")
     void qihai$setChannel(Channel channel);
 }

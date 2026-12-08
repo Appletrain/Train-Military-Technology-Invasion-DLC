@@ -66,4 +66,15 @@ public final class OlderTrapTriggerTracker {
     public static int getCount(UUID victimId) {
         return victimId == null ? 0 : COUNTS.getOrDefault(victimId, 0);
     }
+
+    public static void restoreCount(UUID victimId, int count) {
+        if (victimId == null) {
+            return;
+        }
+        if (count <= 0) {
+            COUNTS.remove(victimId);
+        } else {
+            COUNTS.put(victimId, count);
+        }
+    }
 }

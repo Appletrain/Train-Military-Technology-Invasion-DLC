@@ -32,6 +32,9 @@ public record SemiAutoPistolReloadPayload() implements CustomPacketPayload {
 
     private static void receive(@NotNull SemiAutoPistolReloadPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
+        if (!QihaiNetCodecs.allowRateLimited(context.player(), "pistol_reload", 150L)) {
+            return;
+        }
         SemiAutoPistolReloadHandler.tryStart(context.player());
     }
 }

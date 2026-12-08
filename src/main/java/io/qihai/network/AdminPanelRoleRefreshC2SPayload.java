@@ -32,7 +32,8 @@ public record AdminPanelRoleRefreshC2SPayload() implements CustomPacketPayload {
     private static void receive(@NotNull AdminPanelRoleRefreshC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
-        if (!AdminPanelAccess.canUse(player)) {
+        if (!AdminPanelAccess.canUse(player)
+                || !QihaiNetCodecs.allowRateLimited(player, "admin_role_refresh", 80L)) {
             return;
         }
         AdminPanelRoleSyncS2CPayload.sendTo(player);

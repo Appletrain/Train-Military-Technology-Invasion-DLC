@@ -1,5 +1,6 @@
 package io.qihai.role.falcon;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public class ArFalconAssaultRoleData extends SimpleRoleData {
 
+    public static final String EFFECT_OWNER = "qihai:falcon_assault";
     public static final int SKILL_DURATION_TICKS = GameConstants.getInTicks(0, 20);
     public static final double SEE_RANGE = 25.0;
     /** 换弹时间减少 5 秒 */
@@ -90,11 +92,12 @@ public class ArFalconAssaultRoleData extends SimpleRoleData {
         // 速度 I → amplifier 0；短时刷新以覆盖技能窗口
         player.addEffect(new MobEffectInstance(
                 MobEffects.MOVEMENT_SPEED, 40, 0, false, false, true));
+        EffectOwnershipApi.claim(player, MobEffects.MOVEMENT_SPEED, EFFECT_OWNER);
     }
 
     private void endSkill(ServerPlayer serverPlayer, boolean announce) {
         skillEndGameTime = 0;
-        serverPlayer.removeEffect(MobEffects.MOVEMENT_SPEED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SPEED, EFFECT_OWNER);
         if (announce) {
             serverPlayer.displayClientMessage(
                     Component.translatable("message.qihai.assault.ended")
@@ -118,7 +121,7 @@ public class ArFalconAssaultRoleData extends SimpleRoleData {
     public void clear() {
         skillEndGameTime = 0;
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.removeEffect(MobEffects.MOVEMENT_SPEED);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SPEED, EFFECT_OWNER);
         }
     }
 }

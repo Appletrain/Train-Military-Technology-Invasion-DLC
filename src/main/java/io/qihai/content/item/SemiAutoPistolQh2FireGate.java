@@ -30,6 +30,10 @@ public final class SemiAutoPistolQh2FireGate {
         });
     }
 
+    public static void clearAll() {
+        clear();
+    }
+
     private static void clear() {
         NEEDS_RELEASE.clear();
         SHOT_THIS_TICK.clear();

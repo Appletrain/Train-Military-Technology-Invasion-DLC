@@ -1,5 +1,6 @@
 package io.qihai.register;
 
+import io.qihai.QihaiFeatureFlags;
 import io.qihai.QihaiMod;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.content.item.HopeJetpackItem;
@@ -61,9 +62,10 @@ public final class QihaiItemGroups {
                     accept(output, QihaiItems.ADMIN_PANEL);
                     accept(output, QihaiItems.TRAINING_GROUND_EDIT);
                     accept(output, QihaiItems.TRACK_MOVE);
-                    // RPG / 希望物品：全部空值保护，避免单项 null 导致整页在 track_move 后截断
-                    accept(output, QihaiItems.LIGHT_INFANTRY_RPG);
-                    accept(output, QihaiItems.HEAVY_INFANTRY_RPG);
+                    if (QihaiFeatureFlags.isExperimentalEnabled()) {
+                        accept(output, QihaiItems.LIGHT_INFANTRY_RPG);
+                        accept(output, QihaiItems.HEAVY_INFANTRY_RPG);
+                    }
                     accept(output, QihaiItems.HOPE_BLADE);
                     accept(output, QihaiItems.HOPE_CROWBAR);
                     if (QihaiItems.LIGHT_END_STAY != null) {

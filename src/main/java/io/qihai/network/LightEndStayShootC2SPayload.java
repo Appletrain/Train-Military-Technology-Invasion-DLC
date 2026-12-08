@@ -51,20 +51,23 @@ public record LightEndStayShootC2SPayload(int target) implements CustomPacketPay
         if (QihaiItems.LIGHT_END_STAY == null || !main.is(QihaiItems.LIGHT_END_STAY)) {
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (player.getCooldowns().isOnCooldown(main.getItem())) {
+            return;
+        }
+        if (!io.qihai.content.combat.ServerFirearmValidator.canFire(player, "light_end_stay_shoot", 200L)) {
             return;
         }
 
-        // 无弹不可开；创世模式不耗弹
+        // 无弹不可开；创造模式不耗弹
         if (!player.isCreative()) {
             if (!LightEndStayItem.consumeAmmo(main)) {
                 return;
             }
-            // 写回主手，同步 AMMO_COUNT
             player.setItemInHand(InteractionHand.MAIN_HAND, main);
         } else if (!LightEndStayItem.hasAmmo(main)) {
             return;
         }
+        player.getCooldowns().addCooldown(main.getItem(), LightEndStayItem.SHOT_COOLDOWN_TICKS);
 
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
                 TMMSounds.ITEM_REVOLVER_CLICK, SoundSource.PLAYERS, 0.5f,
@@ -78,12 +81,14 @@ public record LightEndStayShootC2SPayload(int target) implements CustomPacketPay
         }
         PacketTracker.sendToClient(player, new ShootMuzzleS2CPayload(player.getId()));
 
-        Entity hit = player.serverLevel().getEntity(payload.target());
-        if (hit instanceof ServerPlayer target
-                && GameUtils.isPlayerAliveAndSurvival(target)
-                && target.distanceToSqr(player) < 30 * 30) {
-            // killPlayer 内会触发 OnPlayerKilledPlayerIdentifier → loadOneBullet
-            GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.DERRINGER);
+        Entity hit = io.qihai.content.combat.ServerFirearmValidator.validateHitTarget(
+                player, payload.target(), 30.0, true);
+        if (hit instanceof ServerPlayer target) {
+            var game = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.getNullable(player.level());
+            var role = game != null ? game.getRole(player) : null;
+            if (role == null || role.onGunHit(player, target)) {
+                GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.DERRINGER);
+            }
         }
     }
 }

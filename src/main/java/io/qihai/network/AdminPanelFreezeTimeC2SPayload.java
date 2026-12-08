@@ -37,7 +37,8 @@ public record AdminPanelFreezeTimeC2SPayload(boolean frozen) implements CustomPa
     private static void receive(@NotNull AdminPanelFreezeTimeC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_freeze_time", 80L)) {
             return;
         }
         if (!GameUtils.isGameRunning(actor.level())) {

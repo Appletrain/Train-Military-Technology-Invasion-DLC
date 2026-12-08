@@ -32,6 +32,9 @@ public record AdminPanelReapplyC2SPayload() implements CustomPacketPayload {
     private static void receive(@NotNull AdminPanelReapplyC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
+        if (!QihaiNetCodecs.allowRateLimited(actor, "admin_reapply", 80L)) {
+            return;
+        }
         AdminPanelActionHistory.reapply(actor);
     }
 }

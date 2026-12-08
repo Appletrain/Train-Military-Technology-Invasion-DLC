@@ -44,6 +44,10 @@ public final class AdminPanelPrebookHandler {
         OnGamePlayerRolesConfirm.EVENT.register(AdminPanelPrebookHandler::onRolesConfirm);
     }
 
+    public static void clearPending() {
+        PENDING.clear();
+    }
+
     /**
      * 在 {@code assignRolesToPlayers} 读取强制表之前调用（由 mixin 注入）。
      * 仅处理本局实际参赛玩家。
@@ -64,7 +68,7 @@ public final class AdminPanelPrebookHandler {
                 continue;
             }
             String name = player.getGameProfile().getName();
-            ResourceLocation bookedId = data.get(name);
+            ResourceLocation bookedId = data.get(player);
             if (bookedId == null) {
                 continue;
             }
@@ -76,12 +80,12 @@ public final class AdminPanelPrebookHandler {
             // 同一身份不可重复注入（历史脏数据兜底）
             if (!usedRoles.add(bookedId)) {
                 QihaiMod.LOGGER.warn("Duplicate prebook role {} for {}, skipped", bookedId, name);
-                data.clear(name);
+                data.clear(player);
                 continue;
             }
             Harpymodloader.addToForcedRoles(role, player);
             PENDING.add(new PendingPrebook(player.getUUID(), name, role));
-            data.clear(name);
+            data.clear(player);
             QihaiMod.LOGGER.info("Injected admin prebook as forced: {} -> {}", name, bookedId);
         }
     }
@@ -373,13 +377,13 @@ public final class AdminPanelPrebookHandler {
         if (data.modifiers().isEmpty()) {
             return;
         }
-        List<String> applied = new ArrayList<>();
+        List<Player> applied = new ArrayList<>();
         for (Player player : roleAssignments.keySet()) {
             if (player == null) {
                 continue;
             }
             String name = player.getGameProfile().getName();
-            ResourceLocation modId = data.getModifier(name);
+            ResourceLocation modId = data.getModifier(player);
             if (modId == null) {
                 continue;
             }
@@ -389,11 +393,11 @@ public final class AdminPanelPrebookHandler {
                 continue;
             }
             Harpymodloader.addToForcedModifiers(modifier, player);
-            applied.add(name);
+            applied.add(player);
             QihaiMod.LOGGER.info("Applied admin modifier prebook: {} -> {}", name, modId);
         }
-        for (String name : applied) {
-            data.clearModifier(name);
+        for (Player p : applied) {
+            data.clearModifier(p);
         }
     }
 

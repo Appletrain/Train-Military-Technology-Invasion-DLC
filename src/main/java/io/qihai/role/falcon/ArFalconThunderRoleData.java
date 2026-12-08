@@ -1,5 +1,6 @@
 package io.qihai.role.falcon;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.item.TrainingGroundZone;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
@@ -24,6 +25,8 @@ import org.agmas.noellesroles.init.ModEffects;
  */
 public class ArFalconThunderRoleData extends SimpleRoleData {
 
+    public static final String CASTER_EFFECT_OWNER = "qihai:falcon_thunder";
+    public static final String ROOT_EFFECT_OWNER = "qihai:falcon_thunder_root";
     public static final int CHARGE_TICKS = GameConstants.getInTicks(0, 5);
     public static final int ROOT_TICKS = GameConstants.getInTicks(0, 5);
     public static final double ROOT_RANGE = 10.0;
@@ -128,8 +131,8 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
         rootTicksLeft--;
         if (rootTicksLeft <= 0) {
             rootTicksLeft = 0;
-            serverPlayer.removeEffect(ModEffects.USED_BANED);
-            serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, ModEffects.USED_BANED, CASTER_EFFECT_OWNER);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, CASTER_EFFECT_OWNER);
             serverPlayer.displayClientMessage(
                     Component.translatable("message.qihai.thunder.ended")
                             .withStyle(ChatFormatting.GRAY),
@@ -157,6 +160,7 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
             // 含安德森员工、猎鹰小队等其他存活玩家
             other.addEffect(new MobEffectInstance(
                     ModEffects.MOVE_BANED, ROOT_TICKS, 0, false, true, true));
+            EffectOwnershipApi.claim(other, ModEffects.MOVE_BANED, ROOT_EFFECT_OWNER);
             other.displayClientMessage(
                     Component.translatable("message.qihai.thunder.rooted", ROOT_TICKS / 20)
                             .withStyle(ChatFormatting.RED),
@@ -170,11 +174,13 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
     private static void applyChargeSlowdown(ServerPlayer caster, int ticks) {
         caster.addEffect(new MobEffectInstance(
                 MobEffects.MOVEMENT_SLOWDOWN, ticks, 1, false, false, true));
+        EffectOwnershipApi.claim(caster, MobEffects.MOVEMENT_SLOWDOWN, CASTER_EFFECT_OWNER);
     }
 
     private static void applyCasterRestriction(ServerPlayer caster, int ticks) {
         caster.addEffect(new MobEffectInstance(
                 ModEffects.USED_BANED, ticks, 0, false, false, true));
+        EffectOwnershipApi.claim(caster, ModEffects.USED_BANED, CASTER_EFFECT_OWNER);
         // 缓慢 II → amplifier 1
         applyChargeSlowdown(caster, ticks);
     }
@@ -182,8 +188,8 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
     private void cancel(ServerPlayer serverPlayer) {
         chargeTicksLeft = 0;
         rootTicksLeft = 0;
-        serverPlayer.removeEffect(ModEffects.USED_BANED);
-        serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, ModEffects.USED_BANED, CASTER_EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, CASTER_EFFECT_OWNER);
         sync();
     }
 
@@ -204,8 +210,8 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
         chargeTicksLeft = 0;
         rootTicksLeft = 0;
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.removeEffect(ModEffects.USED_BANED);
-            serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, ModEffects.USED_BANED, CASTER_EFFECT_OWNER);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, CASTER_EFFECT_OWNER);
         }
     }
 }

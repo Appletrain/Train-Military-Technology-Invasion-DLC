@@ -30,6 +30,10 @@ public final class DummyShopAvatarSelect {
     private DummyShopAvatarSelect() {
     }
 
+    public static void clearAll() {
+        SWAPPER_PENDING.clear();
+    }
+
     public static boolean select(ServerPlayer dummy, UUID targetId) {
         if (dummy == null || targetId == null || dummy.getUUID().equals(targetId)) {
             return false;

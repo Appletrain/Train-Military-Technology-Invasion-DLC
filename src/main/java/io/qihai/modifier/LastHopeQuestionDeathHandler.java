@@ -1,5 +1,6 @@
 package io.qihai.modifier;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.item.LightEndStayItem;
 import io.qihai.network.LastHopeArriveS2CPayload;
 import io.qihai.network.LastHopeCountdownS2CPayload;
@@ -59,6 +60,7 @@ public final class LastHopeQuestionDeathHandler {
     public static final int REVIVE_BLACKOUT_TICKS = 10 * 20;
     /** 检查点时刻：复活前 1 秒。 */
     public static final int CHECKPOINT_BEFORE_REVIVE_TICKS = 20;
+    public static final String WEAVING_EFFECT_OWNER = "qihai:redemption_weaving";
 
     private static final Map<UUID, Long> PENDING_END = new ConcurrentHashMap<>();
     /** 已在复活前 1 秒拍过检查点的玩家。 */
@@ -193,6 +195,7 @@ public final class LastHopeQuestionDeathHandler {
         int redemptionTicks = LastHopeRedemptionHandler.DURATION_TICKS;
         for (ServerPlayer p : player.serverLevel().players()) {
             p.addEffect(new MobEffectInstance(MobEffects.WEAVING, redemptionTicks, 0, false, false));
+            EffectOwnershipApi.claim(p, MobEffects.WEAVING, WEAVING_EFFECT_OWNER);
         }
         // 登场自身增益：速度等级 +3、海豚的恩惠 I、水下呼吸 III、无限体力
         MobEffectInstance existingSpeed = player.getEffect(MobEffects.MOVEMENT_SPEED);
@@ -325,11 +328,16 @@ public final class LastHopeQuestionDeathHandler {
             return;
         }
         for (UUID uuid : PENDING_END.keySet()) {
-            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            ServerPlayer player = server != null ? server.getPlayerList().getPlayer(uuid) : null;
             if (player != null) {
                 PacketTracker.sendToClient(player, new LastHopeCountdownS2CPayload(0L));
             }
         }
+        PENDING_END.clear();
+    }
+
+    public static void clearServerStop() {
+        CHECKPOINT_CAPTURED.clear();
         PENDING_END.clear();
     }
 }

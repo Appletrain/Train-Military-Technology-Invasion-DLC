@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.content.item.PistolMagazineItem;
 import io.qihai.network.AndersonSheriffScanGlowS2CPayload;
@@ -18,6 +19,9 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -173,6 +177,38 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
     }
 
     @Override
+    public void writeServerSnapshot(CompoundTag tag, Provider registryLookup) {
+        writeToSyncNbt(tag, registryLookup);
+        tag.putDouble("ChannelX", channelX);
+        tag.putDouble("ChannelY", channelY);
+        tag.putDouble("ChannelZ", channelZ);
+        ListTag harvested = new ListTag();
+        for (UUID id : harvestedTargets) {
+            harvested.add(StringTag.valueOf(id.toString()));
+        }
+        tag.put("HarvestedTargets", harvested);
+    }
+
+    @Override
+    public void readServerSnapshot(CompoundTag tag, Provider registryLookup) {
+        readFromSyncNbt(tag, registryLookup);
+        channelX = tag.getDouble("ChannelX");
+        channelY = tag.getDouble("ChannelY");
+        channelZ = tag.getDouble("ChannelZ");
+        harvestedTargets.clear();
+        if (tag.contains("HarvestedTargets", Tag.TAG_LIST)) {
+            ListTag harvested = tag.getList("HarvestedTargets", Tag.TAG_STRING);
+            for (int i = 0; i < harvested.size(); i++) {
+                try {
+                    harvestedTargets.add(UUID.fromString(harvested.getString(i)));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        resetLook();
+    }
+
+    @Override
     public void clientTick() {
         // 与服务端一致：召唤引导中 / 非存活时不推进倒计时；平时本地递减，避免每 tick 同步。
         if (isSummonChanneling()) {
@@ -244,7 +280,8 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
     }
 
     private void completeSummon(ServerPlayer serverPlayer) {
-        serverPlayer.removeEffect(ModEffects.MOVE_BANED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                serverPlayer, ModEffects.MOVE_BANED, AndersonEmployeeSummonHandler.CHANNEL_EFFECT_OWNER);
         boolean firstWave = FalconSummonProgress.nextWave() <= 1;
         AndersonEmployeeSummonHandler.onChannelComplete(serverPlayer, true);
         setSquadSummoned(true);
@@ -273,7 +310,8 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
     private void cancelSummonChannel(ServerPlayer serverPlayer) {
         summonChannelTicks = 0;
         FalconRemoteLinkTracker.clear();
-        serverPlayer.removeEffect(ModEffects.MOVE_BANED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                serverPlayer, ModEffects.MOVE_BANED, AndersonEmployeeSummonHandler.CHANNEL_EFFECT_OWNER);
         serverPlayer.displayClientMessage(
                 Component.translatable("message.qihai.anderson.summon.channel_cancel")
                         .withStyle(ChatFormatting.RED),

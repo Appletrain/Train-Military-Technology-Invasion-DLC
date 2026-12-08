@@ -55,7 +55,9 @@ public record AdminPanelDummyClickC2SPayload(UUID dummyId, boolean right, byte a
     private static void receive(@NotNull AdminPanelDummyClickC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_click", 60L)
+                || payload.dummyId() == null) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());

@@ -37,7 +37,8 @@ public record AdminPanelDummyInfoRefreshC2SPayload(UUID dummyId) implements Cust
     private static void receive(@NotNull AdminPanelDummyInfoRefreshC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
-        if (!AdminPanelAccess.canUse(player)) {
+        if (!AdminPanelAccess.canUse(player)
+                || !QihaiNetCodecs.allowRateLimited(player, "admin_dummy_info_refresh", 80L)) {
             return;
         }
         AdminPanelDummyInfoSyncS2CPayload.sendTo(player, payload.dummyId());

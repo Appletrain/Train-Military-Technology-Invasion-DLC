@@ -1,6 +1,10 @@
 package io.qihai.content.item;
 
+import io.qihai.network.TrainingGroundEditSyncS2CPayload;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.OnGameEnd;
+import io.wifi.starrailexpress.event.OnGameStarted;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -10,7 +14,8 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 训练场框选激活区：区内模拟「已开局」（技能可用 + 对局中判定）。
+ * 训练场框选激活区：仅在非真实对局期间模拟「已开局」（技能可用 + 对局中判定）。
+ * 真实对局开局/结束/关服时自动停用并同步清空，绝不覆盖正式对局的保护时间与技能开关。
  */
 public final class TrainingGroundZone {
 
@@ -42,8 +47,30 @@ public final class TrainingGroundZone {
     /** 是否因训练场临时打开了技能开关。 */
     private static boolean serverBoostedSkills;
     private static boolean serverPrevSkillAvailable;
+    private static boolean lifecycleRegistered;
 
     private TrainingGroundZone() {
+    }
+
+    public static void registerLifecycle() {
+        if (lifecycleRegistered) {
+            return;
+        }
+        lifecycleRegistered = true;
+        OnGameStarted.EVENT.register(level -> deactivateForRoundTransition(level));
+        OnGameEnd.EVENT.register((level, game) -> deactivateForRoundTransition(level));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearServerRaw());
+    }
+
+    private static void deactivateForRoundTransition(ServerLevel level) {
+        boolean hadZone = serverActive != null || TrainingGroundEditSelection.getSharedServer() != null;
+        serverActive = null;
+        serverBoostedSkills = false;
+        serverPrevSkillAvailable = false;
+        TrainingGroundEditSelection.clearServer();
+        if (hadZone && level != null && level.getServer() != null) {
+            TrainingGroundEditSyncS2CPayload.broadcast(level.getServer());
+        }
     }
 
     @Nullable
@@ -51,7 +78,15 @@ public final class TrainingGroundZone {
         if (level == null) {
             return null;
         }
-        return level.isClientSide ? clientActive : serverActive;
+        if (level.isClientSide) {
+            return clientActive;
+        }
+        // 服务端权威检查：真实对局运行中绝不启用训练场模拟区（注意：不在客户端调用 game.isRunning() 以免与客户端 Mixin 递归）
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(level);
+        if (game != null && game.isRunning()) {
+            return null;
+        }
+        return serverActive;
     }
 
     @Nullable
@@ -67,7 +102,6 @@ public final class TrainingGroundZone {
         if (entity == null) {
             return false;
         }
-        // 创造模式不参与训练场模拟（对局判定 / 复活 / 离场清理等）
         if (entity instanceof Player player && player.isCreative()) {
             return false;
         }
@@ -79,7 +113,7 @@ public final class TrainingGroundZone {
         return isInsideSimulatedGame((Entity) player);
     }
 
-    /** 几何判定：是否在激活框内（含创造；无框则 false）。 */
+    /** 几何判定：是否在激活框内（含创造；无框或真实对局中则 false）。 */
     public static boolean isSpatiallyInside(@Nullable Entity entity) {
         if (entity == null) {
             return false;
@@ -90,7 +124,7 @@ public final class TrainingGroundZone {
 
     /**
      * 训练场隔离：源与目标分处框内/框外时不可互相影响。
-     * 无激活区、或缺一方时放行。
+     * 无激活区、真实对局运行中、或缺一方时放行。
      */
     public static boolean canAffect(@Nullable Entity source, @Nullable Entity target) {
         if (source == null || target == null || source == target) {
@@ -106,10 +140,16 @@ public final class TrainingGroundZone {
         return active.contains(source) == active.contains(target);
     }
 
-    /** 用完整两点框选激活；未完成则忽略。 */
+    /** 用完整两点框选激活；未完成或真实对局进行中则忽略。 */
     public static boolean activateFromSelection(Level level, TrainingGroundEditSelection.State state) {
         if (level == null || state == null || state.pos1() == null || state.pos2() == null) {
             return false;
+        }
+        if (!level.isClientSide) {
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(level);
+            if (game != null && game.isRunning()) {
+                return false;
+            }
         }
         AABB box = state.toAabb();
         if (box == null) {
@@ -137,13 +177,19 @@ public final class TrainingGroundZone {
         restoreSkillsIfBoosted((ServerLevel) level);
     }
 
+    public static void clearServerRaw() {
+        serverActive = null;
+        serverBoostedSkills = false;
+        serverPrevSkillAvailable = false;
+    }
+
     public static void clearClient() {
         clientActive = null;
     }
 
     private static void boostSkillsIfNeeded(ServerLevel level) {
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-        if (game == null) {
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(level);
+        if (game == null || game.isRunning()) {
             return;
         }
         if (!serverBoostedSkills) {
@@ -159,16 +205,16 @@ public final class TrainingGroundZone {
         if (!serverBoostedSkills) {
             return;
         }
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(level);
         serverBoostedSkills = false;
-        if (game == null) {
+        if (game == null || game.isRunning()) {
             return;
         }
         if (serverPrevSkillAvailable) {
             game.enableSkillsAndSync();
-        } else if (!game.isRunning()) {
-            // 真实对局未开时，关掉训练场临时打开的技能
+        } else {
             game.disableSkillsAndSync();
         }
     }
 }
+

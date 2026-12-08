@@ -1,5 +1,6 @@
 package io.qihai.role.falcon;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.item.MechanicalRifleReloadHandler;
 import io.qihai.content.item.SemiAutoRifleItem;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -26,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class ArFalconDeadshotRoleData extends SimpleRoleData {
 
+    public static final String EFFECT_OWNER = "qihai:falcon_deadshot";
     /** 技能持续时间 15 秒 */
     public static final int SKILL_DURATION_TICKS = GameConstants.getInTicks(0, 15);
     /** 技能期间仅此一发 */
@@ -124,9 +126,7 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
         }
         stillTicks = 0;
         lastPos = serverPlayer.position();
-        if (serverPlayer.hasEffect(MobEffects.INVISIBILITY)) {
-            serverPlayer.removeEffect(MobEffects.INVISIBILITY);
-        }
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.INVISIBILITY, EFFECT_OWNER);
     }
 
     public static void breakStealthIfActive(Player player) {
@@ -164,6 +164,7 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
         int remaining = (int) Math.max(1, skillEndGameTime - serverPlayer.level().getGameTime());
         serverPlayer.addEffect(new MobEffectInstance(
                 MobEffects.MOVEMENT_SLOWDOWN, remaining, 0, false, true, true));
+        EffectOwnershipApi.claim(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
     }
 
     private void tickStealth(ServerPlayer serverPlayer) {
@@ -181,6 +182,7 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
         if (stillTicks >= STEALTH_ENTER_TICKS) {
             serverPlayer.addEffect(new MobEffectInstance(
                     MobEffects.INVISIBILITY, 10, 0, false, false, true));
+            EffectOwnershipApi.claim(serverPlayer, MobEffects.INVISIBILITY, EFFECT_OWNER);
         }
     }
 
@@ -188,8 +190,8 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
         skillEndGameTime = 0;
         stillTicks = 0;
         lastPos = null;
-        serverPlayer.removeEffect(MobEffects.INVISIBILITY);
-        serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.INVISIBILITY, EFFECT_OWNER);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
         // 无论是否打出，结束时确保空膛（未打出的必杀弹也清除）
         clearExecuteRound(serverPlayer);
         executeRoundSpent = false;
@@ -247,8 +249,8 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
     @Override
     public void clear() {
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.removeEffect(MobEffects.INVISIBILITY);
-            serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.INVISIBILITY, EFFECT_OWNER);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
             if (skillEndGameTime > 0) {
                 clearExecuteRound(serverPlayer);
             }

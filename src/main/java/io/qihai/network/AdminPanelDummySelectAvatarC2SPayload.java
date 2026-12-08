@@ -43,7 +43,9 @@ public record AdminPanelDummySelectAvatarC2SPayload(UUID dummyId, UUID targetId)
     private static void receive(@NotNull AdminPanelDummySelectAvatarC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null || payload.targetId() == null) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_avatar", 80L)
+                || payload.dummyId() == null || payload.targetId() == null) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());

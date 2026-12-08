@@ -7,7 +7,9 @@ import io.qihai.content.item.TrackMoveBinding;
 import io.qihai.content.item.TrackMoveItem;
 import io.qihai.content.item.TrainingGroundRespawn;
 import io.qihai.content.item.TrainingGroundZone;
+import io.qihai.mixin.CommonListenerConnectionAccess;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -110,16 +112,22 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
         super.teleportTo(level, x, y, z, yRot, xRot);
     }
 
+    /** GameProfile 名字最大长度（与原版 ByteBufCodecs.GAME_PROFILE 16 字符上限对齐）。 */
+    private static final int MAX_PROFILE_NAME_LEN = 16;
+
     public static boolean spawnAt(ServerPlayer actor, String rawName) {
         if (actor == null || actor.server == null) {
             return false;
         }
-        String name = TrainingDummyEntity.sanitizeName(rawName);
-        if (name.isEmpty()) {
-            name = TrainingDummySkin.DEFAULT_NAME;
+        if (TrainingDummyTracker.count() >= TrainingDummyEntity.MAX_ACTIVE_DUMMIES) {
+            return false;
         }
         MinecraftServer server = actor.server;
-        // 同名可重复生成：每次使用新 UUID，不按名字查重。
+        String baseName = TrainingDummyEntity.sanitizeName(rawName);
+        if (baseName.isEmpty()) {
+            baseName = TrainingDummySkin.DEFAULT_NAME;
+        }
+        String name = uniqueProfileName(server, baseName);
         GameProfile profile = new GameProfile(UUID.randomUUID(), name);
         TrainingDummySkin.markProfile(profile);
         ServerLevel level = actor.serverLevel();
@@ -133,9 +141,10 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
         TrainingDummyFakePlayer dummy = new TrainingDummyFakePlayer(
                 server, level, profile, ClientInformation.createDefault());
         dummy.fixStartingPosition = () -> dummy.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
+        DummyClientConnection dummyConnection = new DummyClientConnection(PacketFlow.CLIENTBOUND);
         try {
             server.getPlayerList().placeNewPlayer(
-                    new DummyClientConnection(PacketFlow.CLIENTBOUND),
+                    dummyConnection,
                     dummy,
                     new CommonListenerCookie(profile, 0, dummy.clientInformation(), false));
             DummyPlayPacketListener.installAfterJoin(dummy);
@@ -163,6 +172,8 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
                 }
             } catch (Exception cleanup) {
                 QihaiMod.LOGGER.warn("Failed to clean up dummy '{}'", name, cleanup);
+            } finally {
+                dummyConnection.closeChannel();
             }
             return false;
         }
@@ -171,7 +182,34 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
         return true;
     }
 
+    private static String uniqueProfileName(MinecraftServer server, String desired) {
+        String trimmed = desired.length() > MAX_PROFILE_NAME_LEN
+                ? desired.substring(0, MAX_PROFILE_NAME_LEN)
+                : desired;
+        if (!isNameTaken(server, trimmed)) {
+            return trimmed;
+        }
+        for (int idx = 2; idx <= 999; idx++) {
+            String suffix = "_" + idx;
+            int maxBase = Math.max(1, MAX_PROFILE_NAME_LEN - suffix.length());
+            String base = trimmed.length() > maxBase ? trimmed.substring(0, maxBase) : trimmed;
+            String candidate = base + suffix;
+            if (!isNameTaken(server, candidate)) {
+                return candidate;
+            }
+        }
+        return "Dummy_" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    private static boolean isNameTaken(MinecraftServer server, String candidate) {
+        return server.getPlayerList().getPlayerByName(candidate) != null
+                || TrainingDummyTracker.hasName(candidate);
+    }
+
     public void removeDummy() {
+        Connection rawConnection = this.connection != null
+                ? ((CommonListenerConnectionAccess) this.connection).qihai$getConnection()
+                : null;
         TrackMoveBinding.clearDummy(getUUID());
         TrainingGroundRespawn.clear(getUUID());
         stopAllClickRepeats();
@@ -179,11 +217,17 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
         MinecraftServer server = serverLevel().getServer();
         TrainingDummyTracker.remove(id);
         ParticipationComponent.KEY.get(serverLevel()).setParticipating(id, true);
-        if (server != null) {
-            server.getPlayerList().remove(this);
-            TrainingDummyTracker.syncAuthorized(server);
-        } else {
-            discard();
+        try {
+            if (server != null) {
+                server.getPlayerList().remove(this);
+                TrainingDummyTracker.syncAuthorized(server);
+            } else {
+                discard();
+            }
+        } finally {
+            if (rawConnection instanceof DummyClientConnection dummyConn) {
+                dummyConn.closeChannel();
+            }
         }
     }
 

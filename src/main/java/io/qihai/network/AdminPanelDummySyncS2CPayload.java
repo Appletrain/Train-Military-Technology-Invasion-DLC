@@ -24,21 +24,16 @@ public record AdminPanelDummySyncS2CPayload(List<Entry> entries) implements Cust
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_dummy_sync"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelDummySyncS2CPayload> CODEC =
             StreamCodec.of(
-                    (buf, payload) -> {
-                        buf.writeVarInt(payload.entries().size());
-                        for (Entry entry : payload.entries()) {
-                            buf.writeUUID(entry.id());
-                            buf.writeUtf(entry.name() == null ? "" : entry.name());
-                        }
-                    },
-                    buf -> {
-                        int size = buf.readVarInt();
-                        List<Entry> entries = new ArrayList<>(size);
-                        for (int i = 0; i < size; i++) {
-                            entries.add(new Entry(buf.readUUID(), buf.readUtf()));
-                        }
-                        return new AdminPanelDummySyncS2CPayload(entries);
-                    });
+                    (buf, payload) -> QihaiNetCodecs.writeBoundedList(
+                            buf, payload.entries(), QihaiNetCodecs.MAX_SMALL_LIST,
+                            (b, entry) -> {
+                                b.writeUUID(entry.id());
+                                QihaiNetCodecs.writeUtfBounded(b, entry.name(), QihaiNetCodecs.MAX_NAME_LEN);
+                            }),
+                    buf -> new AdminPanelDummySyncS2CPayload(
+                            QihaiNetCodecs.readBoundedList(
+                                    buf, QihaiNetCodecs.MAX_SMALL_LIST,
+                                    b -> new Entry(b.readUUID(), b.readUtf(QihaiNetCodecs.MAX_NAME_LEN)))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

@@ -2,8 +2,6 @@ package io.qihai.register;
 
 import io.qihai.QihaiMod;
 import io.qihai.content.entity.OlderTrapEntity;
-import io.qihai.content.entity.TrainingDummyEntity;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,7 +15,6 @@ import net.minecraft.world.entity.MobCategory;
  */
 public final class QihaiEntities {
 
-    public static EntityType<TrainingDummyEntity> TRAINING_DUMMY;
     /** 「更老的设陷者」地面陷阱。 */
     public static EntityType<OlderTrapEntity> OLDER_TRAP;
 
@@ -26,18 +23,6 @@ public final class QihaiEntities {
 
     @SuppressWarnings("deprecation")
     public static void register() {
-        TRAINING_DUMMY = Registry.register(
-                BuiltInRegistries.ENTITY_TYPE,
-                ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "training_dummy"),
-                FabricEntityTypeBuilder
-                        .<TrainingDummyEntity>create(MobCategory.MISC, TrainingDummyEntity::new)
-                        .dimensions(EntityDimensions.scalable(0.6F, 1.8F).withEyeHeight(1.62F))
-                        .trackRangeBlocks(64)
-                        .trackedUpdateRate(2)
-                        .build());
-        FabricDefaultAttributeRegistry.register(TRAINING_DUMMY, TrainingDummyEntity.createAttributes());
-        QihaiMod.LOGGER.info("Registered entity: qihai:training_dummy");
-
         OLDER_TRAP = Registry.register(
                 BuiltInRegistries.ENTITY_TYPE,
                 ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "older_trap"),
@@ -50,3 +35,4 @@ public final class QihaiEntities {
         QihaiMod.LOGGER.info("Registered entity: qihai:older_trap");
     }
 }
+

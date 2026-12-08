@@ -1,38 +1,38 @@
 package io.qihai.role.merchant;
 
+import io.qihai.QihaiFeatureFlags;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.resources.ResourceLocation;
 
-import java.awt.Color;
-
 /**
- * 11商人 — 中立阵营。
- * <p>
- * 技能与刷出细节待设计补充；默认不自然刷新，可用控制面板 / {@code /forceRole} 指派。
+ * 11商人 — 中立阵营骨架：未完成机制前默认锁定不自然刷新、不入自选与配置池。
  */
 public class ElevenMerchantRole extends NormalRole {
+
+    public static final int COLOR = 0xFFD4A017;
 
     public ElevenMerchantRole(ResourceLocation id) {
         super(
                 id,
-                new Color(0xD4, 0xA0, 0x17).getRGB(),
+                COLOR,
                 false,
                 false,
                 MoodType.FAKE,
                 TMMRoles.CIVILIAN_MAX_SPRINT_TICKS,
                 true
         );
-        this.setDefaultMax(0)
-                .setDefaultEnableChance(100)
+        boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
+        this.setDefaultMax(experimental ? 0 : -1)
+                .setDefaultEnableChance(experimental ? 100 : 0)
                 .setCanSeeCoin(true)
                 .setNeutrals(true)
                 .setCanSeeTeammateKillerRole(false)
                 .setCanUseInstinctAndNightVision(false)
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setCanBeRandomedByOtherRoles(false)
-                .setCanSetSpawnInfoInConfig(true)
+                .setCanSetSpawnInfoInConfig(experimental)
                 .setRoleData(ElevenMerchantRoleData::new);
     }
 }

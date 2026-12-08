@@ -18,8 +18,9 @@ public record AdminPanelInfoRefreshC2SPayload(String playerName) implements Cust
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_info_refresh"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelInfoRefreshC2SPayload> CODEC =
             StreamCodec.of(
-                    (buf, payload) -> buf.writeUtf(payload.playerName() == null ? "" : payload.playerName()),
-                    buf -> new AdminPanelInfoRefreshC2SPayload(buf.readUtf()));
+                    (buf, payload) -> QihaiNetCodecs.writeUtfBounded(
+                            buf, payload.playerName(), QihaiNetCodecs.MAX_NAME_LEN),
+                    buf -> new AdminPanelInfoRefreshC2SPayload(buf.readUtf(QihaiNetCodecs.MAX_NAME_LEN)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -34,7 +35,8 @@ public record AdminPanelInfoRefreshC2SPayload(String playerName) implements Cust
     private static void receive(@NotNull AdminPanelInfoRefreshC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
-        if (!AdminPanelAccess.canUse(player)) {
+        if (!AdminPanelAccess.canUse(player)
+                || !QihaiNetCodecs.allowRateLimited(player, "admin_info_refresh", 80L)) {
             return;
         }
         AdminPanelInfoSyncS2CPayload.sendTo(player, payload.playerName());

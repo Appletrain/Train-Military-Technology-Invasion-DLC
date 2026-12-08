@@ -40,7 +40,9 @@ public record AdminPanelDummyRemoveC2SPayload(UUID dummyId) implements CustomPac
     private static void receive(@NotNull AdminPanelDummyRemoveC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_remove", 100L)
+                || payload.dummyId() == null) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());

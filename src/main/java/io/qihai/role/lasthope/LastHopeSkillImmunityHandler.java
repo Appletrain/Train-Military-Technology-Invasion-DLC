@@ -1,10 +1,13 @@
 package io.qihai.role.lasthope;
 
 import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
-import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.TargetSelectionFilter;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.AllowPlayerControlled;
+import io.wifi.starrailexpress.event.AllowPlayerDevoured;
+import io.wifi.starrailexpress.event.AllowPlayerMarked;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
@@ -14,12 +17,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.fabric.api.event.Event;
-import java.lang.reflect.Proxy;
 import java.util.UUID;
 
 /**
- * 「最后的希望」技能交互规则（服务端权威拦截 + 公共判定）。
+ * 「最后的希望」技能交互规则（通过上游 {@link TargetSelectionFilter} 与 {@link SkillTargetGuardApi} 服务端权威拦截，零反射代理、零脆弱 UI Mixin）。
  * 客户端头像/准星过滤见 {@link io.qihai.client.LastHopeSkillImmunityClient}。
  */
 public final class LastHopeSkillImmunityHandler {
@@ -28,9 +29,11 @@ public final class LastHopeSkillImmunityHandler {
     }
 
     public static void register() {
-        registerTargetVetoEvent("io.wifi.starrailexpress.event.AllowPlayerMarked", "allowMarked");
-        registerTargetVetoEvent("io.wifi.starrailexpress.event.AllowPlayerDevoured", "allowDevoured");
-        registerTargetVetoEvent("io.wifi.starrailexpress.event.AllowPlayerControlled", "allowControlled");
+        AllowPlayerMarked.EVENT.register((marker, target) -> !isAliveLastHope(target));
+        AllowPlayerDevoured.EVENT.register((devourer, target) -> !isAliveLastHope(target));
+        AllowPlayerControlled.EVENT.register((controller, target) -> !isAliveLastHope(target));
+        TargetSelectionFilter.registerServerTargetBlocker(LastHopeSkillImmunityHandler::shouldBlockSkillTarget);
+        TargetSelectionFilter.registerProtectedRolePredicate(LastHopeSkillImmunityHandler::isLastHopeRoleId);
         if (FabricLoader.getInstance().isModLoaded("habitrain_core")) {
             CoreTargetGuardBridge.registerServer();
         }
@@ -39,44 +42,6 @@ public final class LastHopeSkillImmunityHandler {
     private static final class CoreTargetGuardBridge {
         private static void registerServer() {
             SkillTargetGuardApi.registerServerGuard(LastHopeSkillImmunityHandler::shouldBlockSkillTarget);
-        }
-    }
-
-    private static void registerTargetVetoEvent(String eventClassName, String methodName) {
-        try {
-            Class<?> eventType = Class.forName(eventClassName);
-            Object event = eventType.getField("EVENT").get(null);
-            Object listener = Proxy.newProxyInstance(
-                    eventType.getClassLoader(),
-                    new Class<?>[]{eventType},
-                    (proxy, method, args) -> {
-                        if (method.getDeclaringClass() == Object.class) {
-                            return switch (method.getName()) {
-                                case "toString" -> eventClassName + " last-hope listener";
-                                case "hashCode" -> System.identityHashCode(proxy);
-                                case "equals" -> proxy == (args == null ? null : args[0]);
-                                default -> null;
-                            };
-                        }
-                        if (methodName.equals(method.getName()) && args != null && args.length >= 2
-                                && args[1] instanceof Player target) {
-                            return !isAliveLastHope(target);
-                        }
-                        return true;
-                    });
-            if (event instanceof Event<?> fabricEvent) {
-                @SuppressWarnings("unchecked")
-                Event<Object> typed = (Event<Object>) fabricEvent;
-                typed.register(listener);
-                return;
-            }
-            QihaiMod.LOGGER.warn("QiHai: {} EVENT is not a Fabric Event", eventClassName);
-        } catch (ClassNotFoundException e) {
-            QihaiMod.LOGGER.warn(
-                    "QiHai: {} is absent in this StarRailExpress build; last-hope veto skipped",
-                    eventClassName);
-        } catch (Throwable e) {
-            QihaiMod.LOGGER.warn("QiHai: failed to register {}", eventClassName, e);
         }
     }
 

@@ -6,14 +6,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
 /**
  * 血条武器专用命中碰撞箱（不改变玩家实体碰撞箱）。
  * <p>
- * 以脚底中心为原点、面朝 +Z 为前方，随身体水平朝向旋转；蹲下时按当前身高相对 1.8 缩放。
- * 头部、躯干、左右臂、左右腿分开求交，取最近的一块。
+ * 以脚底中心为原点、面朝 +Z 为前方；头部随 {@code yHeadRot} 旋转，躯干与四肢随 {@code yBodyRot} 旋转；
+ * 蹲下时按当前身高相对 1.8 缩放。头部、躯干、左右臂、左右腿分开求交，取最近的一块。
  */
 public final class WeaponHitbox {
 
@@ -44,7 +45,8 @@ public final class WeaponHitbox {
             return vanilla;
         }
         Vec3 eye = shooter.getEyePosition();
-        Vec3 end = eye.add(shooter.getLookAngle().scale(range));
+        Vec3 rayVec = shooter.getLookAngle().scale(range);
+        Vec3 end = eye.add(rayVec);
         double vanillaDist = vanilla.getLocation().distanceTo(eye);
         Player vanillaPlayer = vanilla instanceof EntityHitResult entityHit
                 && entityHit.getEntity() instanceof Player player ? player : null;
@@ -52,7 +54,7 @@ public final class WeaponHitbox {
         Player bestPlayer = null;
         PartHit best = null;
         double bestDist = Double.MAX_VALUE;
-        AABB search = shooter.getBoundingBox().inflate(range);
+        AABB search = shooter.getBoundingBox().expandTowards(rayVec).inflate(1.5);
         for (Player candidate : shooter.level().getEntitiesOfClass(Player.class, search, player ->
                 player != shooter && GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(player))) {
             PartHit hit = clipRay(candidate, eye, end);
@@ -77,6 +79,7 @@ public final class WeaponHitbox {
     }
 
     /** 射手视线与目标分区盒的最近交点；不相交则 null。 */
+    @Nullable
     public static PartHit clip(Player shooter, Player target, double range) {
         if (shooter == null || target == null || shooter == target) {
             return null;
@@ -93,34 +96,74 @@ public final class WeaponHitbox {
         return hit;
     }
 
-    /** 命中点落在哪一块分区盒上（含少量外扩）；不在任何盒内则 null。 */
+    /** 命中点落在哪一块分区盒上（按 HEAD -> BODY -> LIMBS 严格优先级首次命中即返回）；不在任何盒内则 null。 */
+    @Nullable
     public static WeaponHitZone zoneAt(Player target, Vec3 world) {
         if (target == null || world == null) {
             return null;
         }
-        Frame frame = frame(target);
-        Vec3 local = frame.toLocal(world);
-        WeaponHitZone found = null;
-        for (Part part : PARTS) {
-            if (part.box.inflate(0.08).contains(local)) {
-                found = part.zone;
-            }
-        }
-        return found;
+        return zoneAt(target.position(), target.getBbHeight(), target.yBodyRot, target.getYHeadRot(), world);
     }
 
+    @Nullable
+    public static WeaponHitZone zoneAt(
+            Vec3 targetFeet, double bbHeight, float bodyYawDeg, float headYawDeg, Vec3 world) {
+        if (targetFeet == null || world == null) {
+            return null;
+        }
+        Frame headFrame = frame(targetFeet, bbHeight, headYawDeg);
+        Frame bodyFrame = frame(targetFeet, bbHeight, bodyYawDeg);
+        Vec3 localHead = headFrame.toLocal(world);
+        Vec3 localBody = bodyFrame.toLocal(world);
+        for (Part part : PARTS) {
+            Vec3 local = part.zone == WeaponHitZone.HEAD ? localHead : localBody;
+            if (part.box.inflate(0.08).contains(local)) {
+                return part.zone;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
     private static PartHit clipRay(Player target, Vec3 worldStart, Vec3 worldEnd) {
-        Frame frame = frame(target);
-        Vec3 start = frame.toLocal(worldStart);
-        Vec3 end = frame.toLocal(worldEnd);
+        return clipRay(
+                target.position(),
+                target.getBbHeight(),
+                target.yBodyRot,
+                target.getYHeadRot(),
+                worldStart,
+                worldEnd);
+    }
+
+    @Nullable
+    public static PartHit clipRay(
+            Vec3 targetFeet,
+            double bbHeight,
+            float bodyYawDeg,
+            float headYawDeg,
+            Vec3 worldStart,
+            Vec3 worldEnd) {
+        if (targetFeet == null || worldStart == null || worldEnd == null) {
+            return null;
+        }
+        Frame headFrame = frame(targetFeet, bbHeight, headYawDeg);
+        Frame bodyFrame = frame(targetFeet, bbHeight, bodyYawDeg);
+        Vec3 headStart = headFrame.toLocal(worldStart);
+        Vec3 headEnd = headFrame.toLocal(worldEnd);
+        Vec3 bodyStart = bodyFrame.toLocal(worldStart);
+        Vec3 bodyEnd = bodyFrame.toLocal(worldEnd);
+
         PartHit best = null;
         double bestDist = Double.MAX_VALUE;
         for (Part part : PARTS) {
+            Frame activeFrame = part.zone == WeaponHitZone.HEAD ? headFrame : bodyFrame;
+            Vec3 start = part.zone == WeaponHitZone.HEAD ? headStart : bodyStart;
+            Vec3 end = part.zone == WeaponHitZone.HEAD ? headEnd : bodyEnd;
             Optional<Vec3> clip = part.box.clip(start, end);
             if (clip.isEmpty()) {
                 continue;
             }
-            Vec3 world = frame.toWorld(clip.get());
+            Vec3 world = activeFrame.toWorld(clip.get());
             double dist = world.distanceToSqr(worldStart);
             if (dist < bestDist) {
                 bestDist = dist;
@@ -130,12 +173,12 @@ public final class WeaponHitbox {
         return best;
     }
 
-    private static Frame frame(Player target) {
-        double scaleY = Math.max(0.2, target.getBbHeight() / STANDING_HEIGHT);
-        double yawRad = Math.toRadians(target.getYRot());
+    private static Frame frame(Vec3 feet, double bbHeight, float yawDeg) {
+        double scaleY = Math.max(0.2, bbHeight / STANDING_HEIGHT);
+        double yawRad = Math.toRadians(yawDeg);
         Vec3 forward = new Vec3(-Math.sin(yawRad), 0.0, Math.cos(yawRad));
         Vec3 right = new Vec3(-Math.cos(yawRad), 0.0, -Math.sin(yawRad));
-        return new Frame(target.position(), right, forward, scaleY);
+        return new Frame(feet, right, forward, scaleY);
     }
 
     private static AABB box(double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -156,3 +199,4 @@ public final class WeaponHitbox {
         }
     }
 }
+

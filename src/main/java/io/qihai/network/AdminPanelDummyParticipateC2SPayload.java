@@ -43,7 +43,9 @@ public record AdminPanelDummyParticipateC2SPayload(UUID dummyId, boolean partici
     private static void receive(@NotNull AdminPanelDummyParticipateC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_part", 80L)
+                || payload.dummyId() == null) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());

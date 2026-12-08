@@ -48,7 +48,9 @@ public record AdminPanelDummySelectSlotC2SPayload(UUID dummyId, int slot) implem
     private static void receive(@NotNull AdminPanelDummySelectSlotC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_slot", 50L)
+                || payload.dummyId() == null) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());
@@ -62,7 +64,7 @@ public record AdminPanelDummySelectSlotC2SPayload(UUID dummyId, int slot) implem
         } else {
             dummy.getInventory().selected = slot;
         }
-        // 假人无真实客户端；1.21 detectEquipmentUpdates 为 private，须主动同步主手给观者。
+        // 假人无真实客户端；1.21 detectEquipmentUpdates 为 private，主动向同维度真实玩家单次下发主副手包。
         syncHeldEquipment(dummy);
         dummy.inventoryMenu.broadcastChanges();
         AdminPanelDummyInfoSyncS2CPayload.sendTo(actor, dummy.getUUID());
@@ -76,12 +78,10 @@ public record AdminPanelDummySelectSlotC2SPayload(UUID dummyId, int slot) implem
                 List.of(
                         Pair.of(EquipmentSlot.MAINHAND, main),
                         Pair.of(EquipmentSlot.OFFHAND, off)));
-        // 追踪列表可能尚未就绪；同维度真实玩家一律下发，避免手持物不刷新。
         for (ServerPlayer viewer : dummy.server.getPlayerList().getPlayers()) {
-            if (viewer != dummy && viewer.level() == dummy.level()) {
+            if (viewer != dummy && !(viewer instanceof TrainingDummyFakePlayer) && viewer.level() == dummy.level()) {
                 viewer.connection.send(packet);
             }
         }
-        dummy.serverLevel().getChunkSource().broadcast(dummy, packet);
     }
 }

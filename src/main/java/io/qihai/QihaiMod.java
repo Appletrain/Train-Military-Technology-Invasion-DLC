@@ -1,14 +1,16 @@
 package io.qihai;
 
 import io.qihai.content.combat.WeaponHealthTracker;
+import io.qihai.content.entity.TrainingDummyFakePlayer;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.content.item.LightEndStayItem;
-import io.qihai.content.item.TrackMoveBinding;
 import io.qihai.content.item.TrackMoveItem;
 import io.qihai.content.item.TrainingGroundEditItem;
 import io.qihai.content.item.TrainingGroundExitCleanup;
 import io.qihai.content.item.TrainingGroundIsolation;
 import io.qihai.content.item.TrainingGroundRespawn;
+import io.qihai.content.item.TrainingGroundZone;
+import io.qihai.lifecycle.QihaiServerLifecycle;
 import io.qihai.network.TrainingGroundEditSyncS2CPayload;
 import io.qihai.content.item.MagazineRefillHandler;
 import io.qihai.content.item.PistolMagazineRefillHandler;
@@ -20,7 +22,6 @@ import io.qihai.network.BlitzCameraS2CPayload;
 import io.qihai.network.AdminPanelAuthSyncS2CPayload;
 import io.qihai.network.AdminPanelAuthToggleC2SPayload;
 import io.qihai.network.AdminPanelChangeRoleC2SPayload;
-import io.qihai.network.AdminPanelCommandOpenC2SPayload;
 import io.qihai.network.AdminPanelGiveModifierC2SPayload;
 import io.qihai.network.AdminPanelHistorySyncS2CPayload;
 import io.qihai.network.AdminPanelAuditSyncS2CPayload;
@@ -37,7 +38,6 @@ import io.qihai.network.AdminPanelReapplyC2SPayload;
 import io.qihai.network.AdminPanelRoleRefreshC2SPayload;
 import io.qihai.network.AdminPanelRoleSyncS2CPayload;
 import io.qihai.network.AdminPanelUndoC2SPayload;
-import io.qihai.content.admin.AdminPanelActionHistory;
 import io.qihai.content.admin.DarkRoomTracker;
 import io.qihai.network.AdminPanelDarkRoomSyncS2CPayload;
 import io.qihai.network.AdminPanelDarkRoomToggleC2SPayload;
@@ -78,6 +78,7 @@ import io.qihai.register.QihaiItems;
 import io.qihai.register.QihaiModifiers;
 import io.qihai.register.QihaiRoles;
 import io.qihai.register.QihaiSounds;
+import io.wifi.starrailexpress.PlayerJoinUtils;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import org.slf4j.Logger;
@@ -97,16 +98,9 @@ public class QihaiMod implements ModInitializer {
     @Override
     public void onInitialize() {
         LOGGER.info("QiHai (StarRailExpress addon) initializing...");
-        try {
-            QihaiItems.register();
-        } catch (Throwable t) {
-            LOGGER.error("QihaiItems.register() aborted; continuing with remaining init", t);
-        }
-        try {
-            QihaiItemGroups.register();
-        } catch (Throwable t) {
-            LOGGER.error("QihaiItemGroups.register() failed", t);
-        }
+        PlayerJoinUtils.registerSkipPredicate(player -> player instanceof TrainingDummyFakePlayer);
+        QihaiItems.register();
+        QihaiItemGroups.register();
         QihaiEntities.register();
         QihaiSounds.register();
         QihaiModifiers.register();
@@ -133,7 +127,6 @@ public class QihaiMod implements ModInitializer {
         LastHopeRedemptionS2CPayload.register();
         BlitzCameraS2CPayload.register();
         AdminPanelOpenC2SPayload.register();
-        AdminPanelCommandOpenC2SPayload.register();
         AdminPanelAuthToggleC2SPayload.register();
         AdminPanelAuthSyncS2CPayload.register();
         AdminPanelRoleSyncS2CPayload.register();
@@ -181,16 +174,14 @@ public class QihaiMod implements ModInitializer {
             AndersonLurkingDisguiseSyncS2CPayload.sendTo(handler.player);
             TrainingGroundEditSyncS2CPayload.sendTo(handler.player);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            AdminPanelActionHistory.clear(handler.player.getUUID());
-            TrackMoveBinding.unbind(handler.player.getUUID());
-        });
         EmployeeCardItem.registerEvents();
+        TrainingGroundZone.registerLifecycle();
         TrainingGroundEditItem.registerEvents();
         TrackMoveItem.registerEvents();
         TrainingGroundRespawn.register();
         TrainingGroundExitCleanup.register();
         TrainingGroundIsolation.register();
+        QihaiServerLifecycle.register();
         LOGGER.info("QiHai initialized.");
     }
 }

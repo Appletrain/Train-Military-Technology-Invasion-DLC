@@ -35,6 +35,9 @@ public class DawnRayItem extends RevolverItem implements DropWhenDead {
     @Override
     public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (io.qihai.content.combat.WeaponUseRestrictions.isBlocked(user)) {
+            return InteractionResultHolder.fail(stack);
+        }
         if (world.isClientSide) {
             // 不用 SREClient：避免专用服务端加载本类时拉到 client-only 类导致后续物品注册中断
             var role = SREGameWorldComponent.KEY.get(world).getRole(user);

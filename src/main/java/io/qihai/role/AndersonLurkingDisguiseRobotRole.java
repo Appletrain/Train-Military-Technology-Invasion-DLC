@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import java.awt.Color;
 import java.util.function.Predicate;
 
 /**
@@ -29,10 +28,12 @@ import java.util.function.Predicate;
  */
 public class AndersonLurkingDisguiseRobotRole extends NormalRole {
 
+    public static final int COLOR = 0xFF5A6B7A;
+
     public AndersonLurkingDisguiseRobotRole(ResourceLocation id) {
         super(
                 id,
-                new Color(0x5A, 0x6B, 0x7A).getRGB(),
+                COLOR,
                 false,
                 false,
                 MoodType.FAKE,

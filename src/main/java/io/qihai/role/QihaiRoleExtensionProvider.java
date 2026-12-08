@@ -9,6 +9,7 @@ import com.habitrain.core.api.role.v2.definition.RoleFactionProfile;
 import com.habitrain.core.api.role.v2.definition.RolePresentation;
 import com.habitrain.core.api.role.v2.definition.RoleSpawnProfile;
 import com.habitrain.core.api.role.v2.definition.RoleVisibilityProfile;
+import io.qihai.QihaiFeatureFlags;
 import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.falcon.ArFalconAssaultRole;
@@ -124,9 +125,10 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
         QihaiRoles.AR_FALCON_RECON = addFalcon(registrar, AR_FALCON_RECON,
                 d -> new ArFalconReconRole(d.key().location()));
 
+        boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
         QihaiRoles.GOC_AGENT = registrar.add(RoleDefinition.builder(GOC_AGENT)
                 .presentation(RolePresentation.builder()
-                        .color(0xFFCC0000)
+                        .color(GocAgentRole.COLOR)
                         .moodType(SRERole.MoodType.FAKE)
                         .nameKey("announcement.star.role.goc_agent")
                         .descriptionKey("announcement.star.goals.goc_agent")
@@ -134,11 +136,13 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                         .build())
                 .faction(RoleFactionProfile.builder().neutral().build())
                 .spawn(RoleSpawnProfile.builder()
-                        .defaultMax(0)
-                        .enableChance(100)
+                        .defaultMax(experimental ? 0 : -1)
+                        .enableChance(experimental ? 100 : 0)
                         .build())
                 .compatibility(RoleCompatibilityProfile.builder()
                         .canSeeCoin()
+                        .canBeRandomed(false)
+                        .canBeSelfSelected(experimental)
                         .build())
                 .visibility(RoleVisibilityProfile.builder()
                         .canSeeTeammateKiller(false)
@@ -150,7 +154,7 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
 
         QihaiRoles.ELEVEN_MERCHANT = registrar.add(RoleDefinition.builder(ELEVEN_MERCHANT)
                 .presentation(RolePresentation.builder()
-                        .color(0xFFD4A017)
+                        .color(ElevenMerchantRole.COLOR)
                         .moodType(SRERole.MoodType.FAKE)
                         .nameKey("announcement.star.role.eleven_merchant")
                         .descriptionKey("announcement.star.goals.eleven_merchant")
@@ -158,11 +162,13 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                         .build())
                 .faction(RoleFactionProfile.builder().neutral().build())
                 .spawn(RoleSpawnProfile.builder()
-                        .defaultMax(0)
-                        .enableChance(100)
+                        .defaultMax(experimental ? 0 : -1)
+                        .enableChance(experimental ? 100 : 0)
                         .build())
                 .compatibility(RoleCompatibilityProfile.builder()
                         .canSeeCoin()
+                        .canBeRandomed(false)
+                        .canBeSelfSelected(experimental)
                         .build())
                 .visibility(RoleVisibilityProfile.builder()
                         .canSeeTeammateKiller(false)
@@ -230,13 +236,12 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
 
     private static SRERole addFalcon(RoleExtensionRegistrar registrar, RoleKey key,
                                      RoleDefinition.RoleFactory factory) {
-        // 颜色由各猎鹰子类构造函数决定；此处给 catalog 一个占位色，applyCommonProfiles 不覆盖 color
         int catalogColor = switch (key.path()) {
-            case "ar_falcon_assault" -> 0xFFC45C26;
-            case "ar_falcon_deadshot" -> 0xFF8B3A3A;
-            case "ar_falcon_thunder" -> 0xFF3A6A8B;
-            case "ar_falcon_blitz" -> 0xFF6A3A8B;
-            case "ar_falcon_recon" -> 0xFF3A8B6A;
+            case "ar_falcon_assault" -> ArFalconAssaultRole.COLOR;
+            case "ar_falcon_deadshot" -> ArFalconDeadshotRole.COLOR;
+            case "ar_falcon_thunder" -> ArFalconThunderRole.COLOR;
+            case "ar_falcon_blitz" -> ArFalconBlitzRole.COLOR;
+            case "ar_falcon_recon" -> ArFalconReconRole.COLOR;
             default -> 0xFF888888;
         };
         String path = key.path();

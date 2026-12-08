@@ -22,8 +22,8 @@ public record AdminPanelChangeRoleC2SPayload(String playerName, String roleId) i
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_change_role"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelChangeRoleC2SPayload> CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, AdminPanelChangeRoleC2SPayload::playerName,
-                    ByteBufCodecs.STRING_UTF8, AdminPanelChangeRoleC2SPayload::roleId,
+                    QihaiNetCodecs.NAME_UTF, AdminPanelChangeRoleC2SPayload::playerName,
+                    QihaiNetCodecs.ID_UTF, AdminPanelChangeRoleC2SPayload::roleId,
                     AdminPanelChangeRoleC2SPayload::new);
 
     @Override
@@ -39,7 +39,8 @@ public record AdminPanelChangeRoleC2SPayload(String playerName, String roleId) i
     private static void receive(@NotNull AdminPanelChangeRoleC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_change_role", 80L)) {
             return;
         }
         AdminPanelActionHistory.applyChangeRole(actor, payload.playerName(), payload.roleId());

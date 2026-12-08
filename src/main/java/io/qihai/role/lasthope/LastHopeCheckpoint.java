@@ -1,8 +1,10 @@
 package io.qihai.role.lasthope;
 
+import com.habitrain.core.api.EffectOwnershipApi;
+import io.qihai.content.combat.WeaponHealthTracker;
+import io.qihai.modifier.LastHopeQuestionDeathHandler;
 import io.qihai.register.QihaiModifiers;
-import io.qihai.register.QihaiRoles;
-import io.wifi.starrailexpress.api.RoleSkill;
+import io.qihai.role.oldertrapper.OlderTrapTriggerTracker;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
@@ -12,6 +14,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
+import io.wifi.starrailexpress.cca.SRERoleDataPlayerComponent;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.Holder;
@@ -68,6 +71,9 @@ public final class LastHopeCheckpoint {
     private final ListTag inventory;
     private final CompoundTag tasksNbt;
     private final CompoundTag abilityNbt;
+    private final CompoundTag roleDataSnapshot;
+    private final WeaponHealthTracker.Snapshot weaponHealthSnapshot;
+    private final int olderTrapCount;
     private final Map<ResourceLocation, Integer> itemCooldownRemaining;
     private final long grenadeLastPurchaseTime;
     private final List<CompoundTag> effects;
@@ -84,6 +90,9 @@ public final class LastHopeCheckpoint {
             ListTag inventory,
             CompoundTag tasksNbt,
             CompoundTag abilityNbt,
+            CompoundTag roleDataSnapshot,
+            WeaponHealthTracker.Snapshot weaponHealthSnapshot,
+            int olderTrapCount,
             Map<ResourceLocation, Integer> itemCooldownRemaining,
             long grenadeLastPurchaseTime,
             List<CompoundTag> effects,
@@ -98,6 +107,9 @@ public final class LastHopeCheckpoint {
         this.inventory = inventory;
         this.tasksNbt = tasksNbt;
         this.abilityNbt = abilityNbt;
+        this.roleDataSnapshot = roleDataSnapshot;
+        this.weaponHealthSnapshot = weaponHealthSnapshot;
+        this.olderTrapCount = olderTrapCount;
         this.itemCooldownRemaining = itemCooldownRemaining;
         this.grenadeLastPurchaseTime = grenadeLastPurchaseTime;
         this.effects = effects;
@@ -155,12 +167,8 @@ public final class LastHopeCheckpoint {
         }
 
         for (ServerPlayer p : serverLevel.players()) {
-            if (p.hasEffect(MobEffects.WEAVING)) {
-                p.removeEffect(MobEffects.WEAVING);
-            }
-        }
-        if (QihaiRoles.LAST_HOPE != null) {
-            RoleSkill.unregister(QihaiRoles.LAST_HOPE.identifier());
+            EffectOwnershipApi.releaseAndRemoveIfOwned(
+                    p, MobEffects.WEAVING, LastHopeQuestionDeathHandler.WEAVING_EFFECT_OWNER);
         }
 
         UUID hopeId = hopePlayer.getUUID();
@@ -217,6 +225,13 @@ public final class LastHopeCheckpoint {
         CompoundTag abilityNbt = new CompoundTag();
         SREAbilityPlayerComponent.KEY.get(player).writeToSyncNbt(abilityNbt, lookup);
 
+        SRERoleDataPlayerComponent roleDataComp = SRERoleDataPlayerComponent.KEY.get(player);
+        CompoundTag roleDataSnapshot = roleDataComp != null
+                ? roleDataComp.captureServerSnapshot(lookup)
+                : new CompoundTag();
+        WeaponHealthTracker.Snapshot weaponHealthSnapshot = WeaponHealthTracker.capture(player.getUUID());
+        int olderTrapCount = OlderTrapTriggerTracker.getCount(player.getUUID());
+
         Map<ResourceLocation, Integer> itemCds = new HashMap<>();
         ItemCooldowns cooldowns = player.getCooldowns();
         for (Item item : new HashSet<>(cooldowns.cooldowns.keySet())) {
@@ -272,6 +287,9 @@ public final class LastHopeCheckpoint {
                 inv.copy(),
                 tasksNbt,
                 abilityNbt,
+                roleDataSnapshot,
+                weaponHealthSnapshot,
+                olderTrapCount,
                 itemCds,
                 shop != null ? shop.grenadeLastPurchaseTime : 0L,
                 effects,
@@ -328,6 +346,12 @@ public final class LastHopeCheckpoint {
         if (role != null) {
             RoleUtils.changeRole(player, role, false, false, false, true);
         }
+        SRERoleDataPlayerComponent roleDataComp = SRERoleDataPlayerComponent.KEY.get(player);
+        if (roleDataComp != null && cp.roleDataSnapshot != null) {
+            roleDataComp.restoreServerSnapshot(cp.roleDataSnapshot.copy(), lookup);
+        }
+        WeaponHealthTracker.restore(player, cp.weaponHealthSnapshot);
+        OlderTrapTriggerTracker.restoreCount(player.getUUID(), cp.olderTrapCount);
 
         player.removeAllEffects();
         player.getInventory().clearContent();

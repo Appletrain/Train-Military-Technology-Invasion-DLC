@@ -1,5 +1,6 @@
 package io.qihai.role.falcon;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.QihaiMod;
 import io.qihai.network.BlitzCameraS2CPayload;
 import io.wifi.starrailexpress.api.data.RoleData;
@@ -31,6 +32,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
  */
 public class ArFalconBlitzRoleData extends SimpleRoleData {
 
+    public static final String EFFECT_OWNER = "qihai:falcon_blitz";
     /** 未指定时长时与死射/突击对齐为 20 秒 */
     public static final int SKILL_DURATION_TICKS = GameConstants.getInTicks(0, 20);
     /** 技能自然结束后的缓慢 I 时长 */
@@ -167,6 +169,7 @@ public class ArFalconBlitzRoleData extends SimpleRoleData {
     private static void applySpeed(ServerPlayer player) {
         player.addEffect(new MobEffectInstance(
                 MobEffects.MOVEMENT_SPEED, 40, 0, false, false, true));
+        EffectOwnershipApi.claim(player, MobEffects.MOVEMENT_SPEED, EFFECT_OWNER);
     }
 
     private static void grantSword(ServerPlayer player) {
@@ -196,7 +199,7 @@ public class ArFalconBlitzRoleData extends SimpleRoleData {
 
     private void endSkill(ServerPlayer serverPlayer, boolean announce) {
         skillEndGameTime = 0;
-        serverPlayer.removeEffect(MobEffects.MOVEMENT_SPEED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SPEED, EFFECT_OWNER);
         clearBlitzSwords(serverPlayer);
         ArFalconBlitzSwordHandler.resetShooter(serverPlayer.getUUID());
         BlitzCameraS2CPayload.send(serverPlayer, false);
@@ -216,23 +219,26 @@ public class ArFalconBlitzRoleData extends SimpleRoleData {
         slowPenaltyEndGameTime = serverPlayer.level().getGameTime() + END_SLOW_TICKS;
         serverPlayer.addEffect(new MobEffectInstance(
                 MobEffects.MOVEMENT_SLOWDOWN, END_SLOW_TICKS, 0, false, true, true));
+        EffectOwnershipApi.claim(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
     }
 
     private void tickEndSkillSlow(ServerPlayer serverPlayer) {
         if (!hasEndSkillSlowPenalty()) {
             if (slowPenaltyEndGameTime > 0) {
                 slowPenaltyEndGameTime = 0;
+                EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
             }
             return;
         }
         int remaining = (int) Math.max(1, slowPenaltyEndGameTime - serverPlayer.level().getGameTime());
         serverPlayer.addEffect(new MobEffectInstance(
                 MobEffects.MOVEMENT_SLOWDOWN, remaining, 0, false, true, true));
+        EffectOwnershipApi.claim(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
     }
 
     private void clearEndSkillSlow(ServerPlayer serverPlayer) {
         slowPenaltyEndGameTime = 0;
-        serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(serverPlayer, MobEffects.MOVEMENT_SLOWDOWN, EFFECT_OWNER);
     }
 
     @Override

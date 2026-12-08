@@ -34,16 +34,18 @@ import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.qihai.network.TrainingGroundEditSyncS2CPayload;
 import io.qihai.network.WeaponHealthSyncS2CPayload;
 import io.qihai.client.renderer.OlderTrapEntityRenderer;
-import io.qihai.client.renderer.TrainingDummyRenderer;
 import io.qihai.register.QihaiEntities;
 import io.qihai.register.QihaiItems;
+import io.wifi.starrailexpress.api.ChargeableItemRegistry;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import org.slf4j.Logger;
@@ -55,16 +57,18 @@ import org.slf4j.LoggerFactory;
 public class QihaiClient implements ClientModInitializer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("qihai-client");
+    @Nullable
+    private static CameraType blitzSavedCamera;
 
     @Override
     public void onInitializeClient() {
-        EntityRendererRegistry.register(QihaiEntities.TRAINING_DUMMY, TrainingDummyRenderer::new);
+        QihaiClientNetGuard.register();
+        ChargeableItemRegistry.exclude(QihaiItems.HOPE_BLADE);
         EntityRendererRegistry.register(QihaiEntities.OLDER_TRAP, OlderTrapEntityRenderer::new);
         AndersonEmployeeHud.register();
         AndersonInstinctRegister.register();
         AndersonAllyRoleNameClient.register();
         AndersonLurkingSpectatorHudClient.register();
-        AndersonSpectatorIdentityHide.register();
         ArFalconAssaultInstinctRegister.register();
         ArFalconReconInstinctRegister.register();
         LastHopeInstinctRegister.register();
@@ -77,28 +81,28 @@ public class QihaiClient implements ClientModInitializer {
         LastHopeAppearanceClient.register();
         LastHopeSkillImmunityClient.register();
         ClientPlayNetworking.registerGlobalReceiver(WeaponHealthSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() ->
+                QihaiClientNetGuard.execute(context, () ->
                         WeaponHealthClient.apply(
                                 payload.playerId(), payload.baseHealth(), payload.lastHurtGameTime())));
         ClientPlayNetworking.registerGlobalReceiver(TrainingGroundEditSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(payload::applyClient));
+                QihaiClientNetGuard.execute(context, payload::applyClient));
         ClientPlayNetworking.registerGlobalReceiver(FalconHackVisionS2CPayload.ID, (payload, context) ->
-                context.client().execute(() ->
+                QihaiClientNetGuard.execute(context, () ->
                         ArFalconReconClientVision.setHackEndGameTime(payload.endGameTime())));
         ClientPlayNetworking.registerGlobalReceiver(LastHopeCountdownS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> LastHopeCountdownHud.apply(payload.endGameTime())));
+                QihaiClientNetGuard.execute(context, () -> LastHopeCountdownHud.apply(payload.endGameTime())));
         ClientPlayNetworking.registerGlobalReceiver(LastHopeArriveS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> LastHopeArriveHud.show(payload.color())));
+                QihaiClientNetGuard.execute(context, () -> LastHopeArriveHud.show(payload.color())));
         ClientPlayNetworking.registerGlobalReceiver(LastHopeRedemptionS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> LastHopeRedemptionClient.apply(payload.endGameTime())));
+                QihaiClientNetGuard.execute(context, () -> LastHopeRedemptionClient.apply(payload.endGameTime())));
         ClientPlayNetworking.registerGlobalReceiver(FalconAndersonScanS2CPayload.ID, (payload, context) ->
-                context.client().execute(() ->
+                QihaiClientNetGuard.execute(context, () ->
                         FalconAndersonScanClient.setHighlightEndGameTime(payload.highlightEndGameTime())));
         ClientPlayNetworking.registerGlobalReceiver(AndersonSheriffScanGlowS2CPayload.ID, (payload, context) ->
-                context.client().execute(() ->
+                QihaiClientNetGuard.execute(context, () ->
                         AndersonSheriffScanGlowClient.apply(payload.highlightEndGameTime(), payload.playerIds())));
         ClientPlayNetworking.registerGlobalReceiver(AndersonLurkingDisguiseSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     ArrayList<AndersonLurkingDisguiseClient.State> states = new ArrayList<>();
                     for (AndersonLurkingDisguiseSyncS2CPayload.Entry entry : payload.entries()) {
                         states.add(new AndersonLurkingDisguiseClient.State(
@@ -107,12 +111,15 @@ public class QihaiClient implements ClientModInitializer {
                     AndersonLurkingDisguiseClient.apply(states);
                 }));
         ClientPlayNetworking.registerGlobalReceiver(BlitzCameraS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> context.client().options.setCameraType(
-                        payload.thirdPerson() ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON)));
+                QihaiClientNetGuard.execute(context, () -> applyBlitzCamera(context.client(), payload.thirdPerson())));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelAuthSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelAuthClient.applySync(
-                            payload.selfAuthorized(), payload.fullList(), payload.authorizedNames());
+                            payload.selfAuthorized(),
+                            payload.selfSuperAdmin(),
+                            payload.fullList(),
+                            payload.authorizedNames(),
+                            payload.superAdminNames());
                     if (payload.openScreen()) {
                         context.client().setScreen(new AdminPanelScreen());
                     } else if (context.client().screen instanceof AdminPanelScreen screen) {
@@ -120,14 +127,14 @@ public class QihaiClient implements ClientModInitializer {
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelRoleSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelRoleClient.applySync(payload.gameRunning(), payload.toRoleMap());
                     if (context.client().screen instanceof AdminPanelScreen screen) {
                         screen.onRoleSynced();
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelPrebookSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelPrebookClient.applySync(
                             payload.gameRunning(), payload.toBookingMap(), payload.toModifierMap());
                     if (context.client().screen instanceof AdminPanelScreen screen) {
@@ -135,10 +142,10 @@ public class QihaiClient implements ClientModInitializer {
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelHistorySyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() ->
+                QihaiClientNetGuard.execute(context, () ->
                         AdminPanelHistoryClient.applySync(payload.canUndo(), payload.canReapply())));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelInfoSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelInfoClient.applySync(payload);
                     if (context.client().level != null) {
                         AdminPanelInfoClient.markSynced(context.client().level.getGameTime());
@@ -148,29 +155,30 @@ public class QihaiClient implements ClientModInitializer {
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelAuditSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelAuditClient.applySync(payload.entries());
                     if (context.client().screen instanceof AdminPanelScreen screen) {
                         screen.onAuditSynced();
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelDarkRoomSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelDarkRoomClient.applySync(payload.memberNames());
                     if (context.client().screen instanceof AdminPanelScreen screen) {
                         screen.onDarkRoomSynced();
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelDummySyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> {
+                QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelDummyClient.applySync(payload.entries());
                     if (context.client().screen instanceof AdminPanelScreen screen) {
                         screen.onDummySynced();
                     }
                 }));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelDummyInfoSyncS2CPayload.ID, (payload, context) ->
-                context.client().execute(() -> AdminPanelDummyClient.applyInfo(payload)));
+                QihaiClientNetGuard.execute(context, () -> AdminPanelDummyClient.applyInfo(payload)));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            restoreBlitzCameraOnDisconnect(client);
             AdminPanelAuthClient.clear();
             AdminPanelRoleClient.clear();
             AdminPanelPrebookClient.clear();
@@ -180,6 +188,7 @@ public class QihaiClient implements ClientModInitializer {
             AdminPanelDarkRoomClient.clear();
             AdminPanelDummyClient.clear();
             WeaponHealthClient.clear();
+            ArFalconReconClientVision.clear();
             FalconAndersonScanClient.clear();
             AndersonSheriffScanGlowClient.clear();
             AndersonLurkingDisguiseClient.clear();
@@ -205,5 +214,29 @@ public class QihaiClient implements ClientModInitializer {
                 QihaiItems.EMPLOYEE_CARD,
                 ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "level"),
                 (stack, world, entity, seed) -> (float) EmployeeCardItem.getLevel(stack));
+    }
+
+    private static void applyBlitzCamera(Minecraft client, boolean thirdPerson) {
+        if (client == null || client.options == null) {
+            return;
+        }
+        if (thirdPerson) {
+            if (blitzSavedCamera == null) {
+                blitzSavedCamera = client.options.getCameraType();
+            }
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        } else {
+            CameraType restore = blitzSavedCamera != null ? blitzSavedCamera : CameraType.FIRST_PERSON;
+            blitzSavedCamera = null;
+            client.options.setCameraType(restore);
+        }
+    }
+
+    private static void restoreBlitzCameraOnDisconnect(Minecraft client) {
+        CameraType restore = blitzSavedCamera;
+        blitzSavedCamera = null;
+        if (restore != null && client != null && client.options != null) {
+            client.execute(() -> client.options.setCameraType(restore));
+        }
     }
 }

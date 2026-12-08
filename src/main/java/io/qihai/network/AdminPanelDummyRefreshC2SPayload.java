@@ -33,7 +33,8 @@ public record AdminPanelDummyRefreshC2SPayload() implements CustomPacketPayload 
     private static void receive(@NotNull AdminPanelDummyRefreshC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer player = context.player();
-        if (!AdminPanelAccess.canUse(player)) {
+        if (!AdminPanelAccess.canUse(player)
+                || !QihaiNetCodecs.allowRateLimited(player, "admin_dummy_refresh", 80L)) {
             return;
         }
         TrainingDummyTracker.syncTo(player);

@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +14,7 @@ import net.minecraft.world.effect.MobEffects;
  */
 public final class AndersonAllyGlowHandler {
 
+    public static final String EFFECT_OWNER = "qihai:anderson_ally_glow";
     private static final int GLOW_DURATION_TICKS = GameConstants.getInTicks(0, 3600);
 
     /** 本局是否已发放过员工/猎鹰发光（供结束时清理）。 */
@@ -65,6 +67,7 @@ public final class AndersonAllyGlowHandler {
         }
         player.addEffect(new MobEffectInstance(
                 MobEffects.GLOWING, GLOW_DURATION_TICKS, 0, false, false, true));
+        EffectOwnershipApi.claim(player, MobEffects.GLOWING, EFFECT_OWNER);
         grantedThisRound = true;
     }
 }

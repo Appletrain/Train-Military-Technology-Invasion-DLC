@@ -1,12 +1,14 @@
 package io.qihai.content.item;
 
 import io.qihai.client.admin.AdminPanelAuthClient;
-import io.qihai.content.admin.AdminPanelAuthSavedData;
+import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.network.AdminPanelOpenC2SPayload;
 import io.wifi.starrailexpress.util.AdventureUsable;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.Util;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -26,34 +28,34 @@ import org.jetbrains.annotations.NotNull;
  * 管理面板 — 外观为讲台，但是独立物品，不占用原版讲台的物品映射。
  * <p>
  * 授权玩家：右键打开管理界面；潜行对准方块右键放置讲台（自带书与笔）。
- * 未授权玩家：打开指定链接。
+ * 未授权玩家：物品栏上方提示无权限（绝不调用外部浏览器打开第三方网址）。
  */
 public class AdminPanelItem extends Item implements AdventureUsable {
-
-    private static final String DENIED_URL =
-            "https://www.bilibili.com/video/BV1GJ411x7h7/?spm_id_from=333.337.search-card.all.click&vd_source=7d8d7d9849699605c7a99ae24de014ce";
-
-    /** 未授权时打开的页面。仅客户端调用。 */
-    public static void openDeniedLink() {
-        Util.getPlatform().openUri(DENIED_URL);
-    }
 
     public AdminPanelItem(Properties properties) {
         super(properties.stacksTo(1));
     }
 
+    public static void notifyDenied(Player player) {
+        if (player != null) {
+            player.displayClientMessage(
+                    Component.translatable("screen.qihai.admin_panel.status.denied")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+        }
+    }
+
     public static boolean isAuthorized(Player player, Level level) {
-        String name = player.getGameProfile().getName();
-        if (AdminPanelAuthSavedData.OWNER.equals(name)) {
-            return true;
-        }
-        if (level.isClientSide) {
-            return AdminPanelAuthClient.isSelfAuthorized();
-        }
-        if (player.getServer() == null) {
+        if (player == null) {
             return false;
         }
-        return AdminPanelAuthSavedData.get(player.getServer()).isAuthorized(name);
+        if (level.isClientSide) {
+            return AdminPanelAuthClient.isSelfAuthorized() || player.hasPermissions(4);
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            return AdminPanelAccess.canUse(serverPlayer);
+        }
+        return false;
     }
 
     @Override
@@ -65,7 +67,7 @@ public class AdminPanelItem extends Item implements AdventureUsable {
         }
         if (!isAuthorized(player, level)) {
             if (level.isClientSide) {
-                openDeniedLink();
+                notifyDenied(player);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -84,7 +86,7 @@ public class AdminPanelItem extends Item implements AdventureUsable {
         ItemStack stack = player.getItemInHand(hand);
         if (!isAuthorized(player, level)) {
             if (level.isClientSide) {
-                openDeniedLink();
+                notifyDenied(player);
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
@@ -109,3 +111,4 @@ public class AdminPanelItem extends Item implements AdventureUsable {
         return placed;
     }
 }
+

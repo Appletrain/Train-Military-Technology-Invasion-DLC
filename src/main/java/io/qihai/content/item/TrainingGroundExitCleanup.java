@@ -39,6 +39,10 @@ public final class TrainingGroundExitCleanup {
         }
     }
 
+    public static void clearAll() {
+        INSIDE.clear();
+    }
+
     private static void tick(MinecraftServer server) {
         Set<UUID> seen = new HashSet<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

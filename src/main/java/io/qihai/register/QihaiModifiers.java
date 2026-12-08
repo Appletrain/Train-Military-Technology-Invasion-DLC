@@ -9,13 +9,12 @@ import net.minecraft.resources.ResourceLocation;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 
-import java.awt.Color;
-
 /**
  * QiHai 修饰符注册。
  */
 public final class QihaiModifiers {
 
+    public static final int LAST_HOPE_COLOR = 0xFFF600E6;
     public static final ResourceLocation LAST_HOPE_QUESTION_ID =
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "last_hope_question");
 
@@ -35,7 +34,7 @@ public final class QihaiModifiers {
         }
         LAST_HOPE_QUESTION = HMLModifiers.registerModifier(new SREModifier(
                 LAST_HOPE_QUESTION_ID,
-                new Color(0xF6, 0x00, 0xE6).getRGB(),
+                LAST_HOPE_COLOR,
                 null,
                 null,
                 false,

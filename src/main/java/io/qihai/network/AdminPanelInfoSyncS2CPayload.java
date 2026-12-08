@@ -47,38 +47,30 @@ public record AdminPanelInfoSyncS2CPayload(
     public static final StreamCodec<FriendlyByteBuf, AdminPanelInfoSyncS2CPayload> CODEC =
             StreamCodec.of(
                     (buf, payload) -> {
-                        buf.writeUtf(payload.playerName() == null ? "" : payload.playerName());
+                        QihaiNetCodecs.writeUtfBounded(buf, payload.playerName(), QihaiNetCodecs.MAX_NAME_LEN);
                         buf.writeVarInt(payload.coins());
                         buf.writeFloat(payload.sanity());
                         buf.writeBoolean(payload.moodEditable());
-                        List<InvSlot> inv = payload.inventory();
-                        buf.writeVarInt(inv.size());
-                        for (InvSlot slot : inv) {
-                            buf.writeUtf(slot.itemId() == null ? "" : slot.itemId());
-                            buf.writeVarInt(slot.count());
-                            buf.writeUtf(slot.displayName() == null ? "" : slot.displayName());
-                        }
-                        List<String> acts = payload.actions();
-                        buf.writeVarInt(acts.size());
-                        for (String line : acts) {
-                            buf.writeUtf(line == null ? "" : line, 512);
-                        }
+                        QihaiNetCodecs.writeBoundedList(buf, payload.inventory(), INV_SLOT_COUNT, (b, slot) -> {
+                            QihaiNetCodecs.writeUtfBounded(b, slot.itemId(), QihaiNetCodecs.MAX_ID_LEN);
+                            b.writeVarInt(slot.count());
+                            QihaiNetCodecs.writeUtfBounded(b, slot.displayName(), QihaiNetCodecs.MAX_TEXT_LEN);
+                        });
+                        QihaiNetCodecs.writeBoundedList(buf, payload.actions(), MAX_ACTIONS,
+                                (b, line) -> QihaiNetCodecs.writeUtfBounded(b, line, 512));
                     },
                     buf -> {
-                        String name = buf.readUtf();
+                        String name = buf.readUtf(QihaiNetCodecs.MAX_NAME_LEN);
                         int coins = buf.readVarInt();
                         float sanity = buf.readFloat();
                         boolean editable = buf.readBoolean();
-                        int invSize = Math.min(buf.readVarInt(), INV_SLOT_COUNT);
-                        List<InvSlot> inv = new ArrayList<>(invSize);
-                        for (int i = 0; i < invSize; i++) {
-                            inv.add(new InvSlot(buf.readUtf(), buf.readVarInt(), buf.readUtf()));
-                        }
-                        int actSize = Math.min(buf.readVarInt(), MAX_ACTIONS);
-                        List<String> acts = new ArrayList<>(actSize);
-                        for (int i = 0; i < actSize; i++) {
-                            acts.add(buf.readUtf(512));
-                        }
+                        List<InvSlot> inv = QihaiNetCodecs.readBoundedList(buf, INV_SLOT_COUNT, b ->
+                                new InvSlot(
+                                        b.readUtf(QihaiNetCodecs.MAX_ID_LEN),
+                                        b.readVarInt(),
+                                        b.readUtf(QihaiNetCodecs.MAX_TEXT_LEN)));
+                        List<String> acts = QihaiNetCodecs.readBoundedList(
+                                buf, MAX_ACTIONS, b -> b.readUtf(512));
                         return new AdminPanelInfoSyncS2CPayload(name, coins, sanity, editable, inv, acts);
                     });
 

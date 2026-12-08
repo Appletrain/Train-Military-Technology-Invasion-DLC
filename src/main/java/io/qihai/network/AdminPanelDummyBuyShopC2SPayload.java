@@ -49,7 +49,9 @@ public record AdminPanelDummyBuyShopC2SPayload(UUID dummyId, int index) implemen
     private static void receive(@NotNull AdminPanelDummyBuyShopC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor) || payload.dummyId() == null || payload.index() < 0) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dummy_buy", 80L)
+                || payload.dummyId() == null || payload.index() < 0) {
             return;
         }
         ServerPlayer dummy = TrainingDummyTracker.find(actor.server, payload.dummyId());

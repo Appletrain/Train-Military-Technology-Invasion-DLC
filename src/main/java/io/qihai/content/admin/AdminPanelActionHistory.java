@@ -59,6 +59,11 @@ public final class AdminPanelActionHistory {
         LAST_FORWARD.remove(actorId);
     }
 
+    public static void clearAll() {
+        LAST_UNDOABLE.clear();
+        LAST_FORWARD.clear();
+    }
+
     public static boolean canUndo(UUID actorId) {
         return LAST_UNDOABLE.containsKey(actorId);
     }

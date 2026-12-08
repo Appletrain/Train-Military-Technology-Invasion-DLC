@@ -24,8 +24,8 @@ public record AdminPanelPrebookSetC2SPayload(String playerName, String roleId, b
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_prebook_set"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelPrebookSetC2SPayload> CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, AdminPanelPrebookSetC2SPayload::playerName,
-                    ByteBufCodecs.STRING_UTF8, AdminPanelPrebookSetC2SPayload::roleId,
+                    QihaiNetCodecs.NAME_UTF, AdminPanelPrebookSetC2SPayload::playerName,
+                    QihaiNetCodecs.ID_UTF, AdminPanelPrebookSetC2SPayload::roleId,
                     ByteBufCodecs.BOOL, AdminPanelPrebookSetC2SPayload::modifier,
                     AdminPanelPrebookSetC2SPayload::new);
 
@@ -42,12 +42,15 @@ public record AdminPanelPrebookSetC2SPayload(String playerName, String roleId, b
     private static void receive(@NotNull AdminPanelPrebookSetC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_prebook_set", 80L)) {
             return;
         }
         if (payload.playerName() == null || payload.playerName().isBlank()) {
             return;
         }
+        io.qihai.content.admin.AdminPanelPrebookSavedData.get(actor.server)
+                .bindIdentity(actor.server, payload.playerName());
         boolean clear = payload.roleId() == null || payload.roleId().isBlank();
         if (clear) {
             AdminPanelActionHistory.applyPrebookClear(actor, payload.playerName(), payload.modifier());

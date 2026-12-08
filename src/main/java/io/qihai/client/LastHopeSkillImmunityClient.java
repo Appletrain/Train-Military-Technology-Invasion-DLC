@@ -3,6 +3,7 @@ package io.qihai.client;
 import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.lasthope.LastHopeSkillImmunityHandler;
+import io.wifi.starrailexpress.api.TargetSelectionFilter;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.api.EnvType;
@@ -28,6 +29,7 @@ public final class LastHopeSkillImmunityClient {
     }
 
     public static void register() {
+        TargetSelectionFilter.registerClientUuidBlocker(LastHopeSkillImmunityClient::isAliveLastHopeUuid);
         if (FabricLoader.getInstance().isModLoaded("habitrain_core")) {
             CoreTargetGuardClientBridge.registerClient();
         }

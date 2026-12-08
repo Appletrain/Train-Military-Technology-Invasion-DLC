@@ -2,8 +2,6 @@ package io.qihai.role.falcon;
 
 import net.minecraft.resources.ResourceLocation;
 
-import java.awt.Color;
-
 /**
  * AR猎鹰「急袭」— 猎鹰小队成员。
  * <p>
@@ -12,8 +10,10 @@ import java.awt.Color;
  */
 public class ArFalconBlitzRole extends ArFalconRole {
 
+    public static final int COLOR = 0xFFE08A00;
+
     public ArFalconBlitzRole(ResourceLocation id) {
-        super(id, new Color(0xE0, 0x8A, 0x00).getRGB());
+        super(id, COLOR);
         this.setRoleData(ArFalconBlitzRoleData::new);
     }
 }

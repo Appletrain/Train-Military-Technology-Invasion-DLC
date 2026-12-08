@@ -23,8 +23,8 @@ public record AdminPanelGiveModifierC2SPayload(String playerName, String modifie
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_give_modifier"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelGiveModifierC2SPayload> CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, AdminPanelGiveModifierC2SPayload::playerName,
-                    ByteBufCodecs.STRING_UTF8, AdminPanelGiveModifierC2SPayload::modifierId,
+                    QihaiNetCodecs.NAME_UTF, AdminPanelGiveModifierC2SPayload::playerName,
+                    QihaiNetCodecs.ID_UTF, AdminPanelGiveModifierC2SPayload::modifierId,
                     AdminPanelGiveModifierC2SPayload::new);
 
     @Override
@@ -40,7 +40,8 @@ public record AdminPanelGiveModifierC2SPayload(String playerName, String modifie
     private static void receive(@NotNull AdminPanelGiveModifierC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_give_mod", 80L)) {
             return;
         }
         AdminPanelActionHistory.applyGiveModifier(actor, payload.playerName(), payload.modifierId());

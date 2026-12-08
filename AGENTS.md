@@ -34,10 +34,11 @@ gradlew.bat clean
 
 交付约定：
 
-- `remapJar` 产物名当前为 `qihai3.3.5.jar`（见 `build.gradle` `archiveFileName`）
-- `stripModDepends`：最终 jar 内 `fabric.mod.json` **不得**含 `depends` / `suggests` / `recommends` / `breaks` / `conflicts`
+- `remapJar` 标准产物为 `build/libs/qihai-${mod_version}.jar`（当前 `qihai-2.3.jar`），并自动同步到工作区 `dist/qihai-${mod_version}.jar`
+- `fabric.mod.json` 显式声明 `depends`（`fabricloader >=0.16.0`、`minecraft ~1.21.1`、`java >=21`、`fabric-api`、`starrailexpress >=5.0.0`、`habitrain_core >=2.1.2`）
 - **不要擅自改** `gradle.properties` 中的 `mod_version`；版本号由人工改
-- 尽量不引入新依赖；若必须引入，用在线坐标下载，不要直接丢 JAR 进仓（`libs/` 已有本地依赖除外）
+- 未完工占位角色/道具（`GocAgentRole`、`ElevenMerchantRole`、`LIGHT_INFANTRY_RPG`、`HEAVY_INFANTRY_RPG`）保留注册 ID 以兼容旧存档，默认通过 `QihaiFeatureFlags` 移出自然刷新池、创造栏与图鉴（可通过 `-Dqihai.experimental=true` 或 `QIHAI_EXPERIMENTAL=true` 开启）
+- 尽量不引入新依赖；若必须引入，用在线坐标下载，不要直接丢 JAR 进仓（`shared-libs/` / `libs/` 已有本地依赖除外）
 
 首次准备：上级主仓先 `gradlew.bat build`，可选将 `../build/libs/star_rail_express-*.jar` 放到 `qihai/libs/`。
 
@@ -49,14 +50,15 @@ gradlew.bat clean
   - `habitrain:role_extensions` → `QihaiRoleExtensionProvider`
   - `habitrain:role_client_extensions` → `QihaiRoleClientExtensionProvider`
   - 处理器集中在 `register/QihaiRoles.register()`（事件、技能、胜负拦截等）
-- **包结构（概要）**：
-  - `role/` — 职业与胜负 / 刷新逻辑（`anderson*`、`lasthope/`、`oldertrapper/`、`falcon/`、`goc/`、`merchant/`）
-  - `modifier/` — 修饰符（如「最后的希望？」）
-  - `content/` — 物品、实体、管理面板、GUI
-  - `network/` — CustomPacketPayload（约 55 个）
-  - `client/` — HUD、按键、渲染、客户端命令
-  - `register/` — 物品 / 实体 / 声音 / 角色处理器入口
-  - `mixin/`、`mixin/client/` — 尽量少用；优先 Event / API
+  - **包结构（概要）**：
+    - `role/` — 职业与胜负 / 刷新逻辑（`anderson*`、`lasthope/`、`oldertrapper/`、`falcon/`、`goc/`、`merchant/`）
+    - `modifier/` — 修饰符（如「最后的希望？」）
+    - `content/` — 物品（含 `TimedMagazineRefillTracker`）、权威枪械校验（`combat/ServerFirearmValidator`、`WeaponHitbox`、`WeaponHitZone`）、管理面板（UUID 持久化授权 + OP4 超管校验）、训练假人（`TrainingDummyFakePlayer`）
+    - `lifecycle/` — `QihaiServerLifecycle`（世界停止/对局重置时统一清理全部服务端静态状态，杜绝 `ServerLevel` 驻留泄漏）
+    - `network/` — CustomPacketPayload（统一通过 `QihaiNetCodecs` 做有界列表/字符串编解码与 C2S 速率限制）
+    - `client/` — `QihaiClientNetGuard`（会话代际安全网包守卫）、HUD、按键、渲染、客户端命令及模块化管理面板（`screen/AdminPanelScreen` + `AdminPanel*Tab` / `AdminPanelAuditSidebar` / `AdminPanelRenderWidgets`）
+    - `register/` — 物品 / 声音 / 角色处理器入口
+    - `mixin/`、`mixin/client/` — 仅放带 `@Mixin` 注解的最小钩子；目标过滤、角色快照、充能豁免、死亡惩罚续命等优先走 SRE 5.0.0 / Habitrain Core 2.1.2 上游 API（如 `TargetSelectionFilter`、`EffectOwnershipApi`、`SkillTargetGuardApi`）
 - **职业数据**：优先 `SRERole.setRoleData(...)` + `RoleData` / `SimpleRoleData`  
   获取：`RoleData.getNullable(Class, player)` / `getOptional(...)`  
   **尽量不用 CCA**；冷却推荐 `level.getGameTime() + duration`，重大变更再同步（勿每 tick 狂 sync）
@@ -121,7 +123,7 @@ gradlew.bat clean
 ## Agent 行为摘要
 
 1. 先读 `ai_doc.md` / `CLAUDE.md` / 相关 `docs`，再写代码  
-2. RoleData 优先，CCA 慎用；语言先 `zh_cn`  
-3. 不擅自 bump 版本号；发布 jar 去 depends  
+2. RoleData 优先（含服务端专属字段时覆写 `writeServerSnapshot` / `readServerSnapshot`），状态效果用 `EffectOwnershipApi`，勿引入 `java.awt.*`  
+3. 不擅自 bump 版本号；保持 `fabric.mod.json` 完整 `depends` 与 `io.qihai.mixin` 包纯净度  
 4. 不发明未要求的机制；胜负/刷新以现有 Handler 与用户最新说明为准  
 5. 用户未要求则不 `git commit` / 不改无关文件  

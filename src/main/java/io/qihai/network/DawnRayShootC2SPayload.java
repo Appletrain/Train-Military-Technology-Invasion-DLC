@@ -49,9 +49,12 @@ public record DawnRayShootC2SPayload(int target) implements CustomPacketPayload 
         if (QihaiItems.DAWN_RAY == null || !main.is(QihaiItems.DAWN_RAY)) {
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!io.qihai.content.combat.ServerFirearmValidator.canFire(player, "dawn_ray_shoot", 100L)) {
             return;
         }
+
+        // 先销毁手中一缕曙光，防止击杀回调重入导致同帧二次消费
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
                 TMMSounds.ITEM_REVOLVER_CLICK, SoundSource.PLAYERS, 0.5f,
@@ -65,16 +68,14 @@ public record DawnRayShootC2SPayload(int target) implements CustomPacketPayload 
         }
         PacketTracker.sendToClient(player, new ShootMuzzleS2CPayload(player.getId()));
 
-        Entity hit = player.serverLevel().getEntity(payload.target());
-        if (hit instanceof ServerPlayer target
-                && GameUtils.isPlayerAliveAndSurvival(target)
-                && target.distanceToSqr(player) < 30 * 30) {
-            GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.REVOLVER);
-        }
-
-        // 发射后销毁（无冷却）
-        if (player.getMainHandItem().is(QihaiItems.DAWN_RAY)) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        Entity hit = io.qihai.content.combat.ServerFirearmValidator.validateHitTarget(
+                player, payload.target(), 30.0, true);
+        if (hit instanceof ServerPlayer target) {
+            var game = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.getNullable(player.level());
+            var role = game != null ? game.getRole(player) : null;
+            if (role == null || role.onGunHit(player, target)) {
+                GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.REVOLVER);
+            }
         }
     }
 }

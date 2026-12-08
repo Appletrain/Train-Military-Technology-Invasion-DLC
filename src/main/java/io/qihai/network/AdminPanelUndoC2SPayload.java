@@ -32,6 +32,9 @@ public record AdminPanelUndoC2SPayload() implements CustomPacketPayload {
     private static void receive(@NotNull AdminPanelUndoC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
+        if (!QihaiNetCodecs.allowRateLimited(actor, "admin_undo", 80L)) {
+            return;
+        }
         AdminPanelActionHistory.undo(actor);
     }
 }

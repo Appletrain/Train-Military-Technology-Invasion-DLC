@@ -1,14 +1,12 @@
 package io.qihai.client.admin;
 
 import io.qihai.content.admin.AdminPanelAuditLog;
-import io.qihai.content.admin.AdminPanelAuthSavedData;
-import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** 管理面板审计日志客户端缓存（仅所有者可见）。 */
+/** 管理面板审计日志客户端缓存（仅最高管理员可见，由服务端同步鉴权状态）。 */
 public final class AdminPanelAuditClient {
 
     private static final List<AdminPanelAuditLog.Entry> ENTRIES = new ArrayList<>();
@@ -31,12 +29,9 @@ public final class AdminPanelAuditClient {
         return Collections.unmodifiableList(ENTRIES);
     }
 
-    /** 本地玩家是否为所有者（可看审计栏）。 */
+    /** 本地玩家是否为最高管理员（可看审计栏）。 */
     public static boolean canView() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return false;
-        }
-        return AdminPanelAuthSavedData.OWNER.equals(mc.player.getGameProfile().getName());
+        return AdminPanelAuthClient.isSelfSuperAdmin();
     }
 }
+

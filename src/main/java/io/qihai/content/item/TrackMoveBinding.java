@@ -1,8 +1,8 @@
 package io.qihai.content.item;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -158,5 +158,17 @@ public final class TrackMoveBinding {
                 }
             }
         }
+    }
+
+    public static void clearAll(@Nullable MinecraftServer server) {
+        PLAYER_TO_DUMMY.clear();
+        for (PathState path : new ArrayList<>(BY_DUMMY.values())) {
+            for (TrackNode node : path.nodes) {
+                TrackMoveVisuals.discard(server, node.displayId());
+            }
+            path.nodes.clear();
+        }
+        BY_DUMMY.clear();
+        TrackMoveVisuals.clearAll(server);
     }
 }

@@ -53,6 +53,11 @@ public final class FalconAndersonScan {
         syncHighlight(level, 0L);
     }
 
+    public static void clearRaw() {
+        generation++;
+        highlightEndGameTime = 0L;
+    }
+
     /** 召唤登场提示全部播完后调用：延迟后开始扫描循环。 */
     public static void scheduleAfterAnnounce(ServerLevel level) {
         if (level == null) {

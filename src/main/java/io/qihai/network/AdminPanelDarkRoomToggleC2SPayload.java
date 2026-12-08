@@ -23,7 +23,7 @@ public record AdminPanelDarkRoomToggleC2SPayload(String playerName, boolean add)
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_dark_room_toggle"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelDarkRoomToggleC2SPayload> CODEC =
             StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, AdminPanelDarkRoomToggleC2SPayload::playerName,
+                    QihaiNetCodecs.NAME_UTF, AdminPanelDarkRoomToggleC2SPayload::playerName,
                     ByteBufCodecs.BOOL, AdminPanelDarkRoomToggleC2SPayload::add,
                     AdminPanelDarkRoomToggleC2SPayload::new);
 
@@ -40,14 +40,17 @@ public record AdminPanelDarkRoomToggleC2SPayload(String playerName, boolean add)
     private static void receive(@NotNull AdminPanelDarkRoomToggleC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_dark_room", 80L)) {
             return;
         }
         String name = payload.playerName();
         if (name == null || name.isBlank()) {
             return;
         }
-        boolean changed = payload.add() ? DarkRoomTracker.add(name) : DarkRoomTracker.remove(name);
+        boolean changed = payload.add()
+                ? DarkRoomTracker.add(actor.server, name)
+                : DarkRoomTracker.remove(actor.server, name);
         if (!changed) {
             DarkRoomTracker.syncTo(actor);
             return;

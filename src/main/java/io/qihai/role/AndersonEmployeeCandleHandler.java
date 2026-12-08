@@ -2,19 +2,24 @@ package io.qihai.role;
 
 import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
+import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +33,14 @@ public final class AndersonEmployeeCandleHandler {
 
     public static final String CANDLE_TAG = "qihai_anderson_employee_candle";
 
+    @Nullable
+    private static ResourceKey<Level> activeDimension;
+    @Nullable
     private static UUID candleUuid;
-    private static Entity candleEntity;
+    private static boolean hasCandlePos;
+    private static double candleX;
+    private static double candleY;
+    private static double candleZ;
 
     private AndersonEmployeeCandleHandler() {
     }
@@ -41,11 +52,12 @@ public final class AndersonEmployeeCandleHandler {
 
     /** 出生点写入后调用：蜡烛跟到该坐标，重复调用同一点不会重复生成。 */
     public static void ensure(ServerLevel level, double x, double y, double z) {
-        if (candleEntity != null && !candleEntity.isRemoved()
-                && candleEntity.level() == level
-                && nearly(candleEntity.getX(), x)
-                && nearly(candleEntity.getY(), y)
-                && nearly(candleEntity.getZ(), z)) {
+        Entity existing = candleUuid != null ? level.getEntity(candleUuid) : null;
+        if (existing != null && !existing.isRemoved()
+                && level.dimension().equals(activeDimension)
+                && nearly(existing.getX(), x)
+                && nearly(existing.getY(), y)
+                && nearly(existing.getZ(), z)) {
             return;
         }
         destroy();
@@ -58,14 +70,17 @@ public final class AndersonEmployeeCandleHandler {
         display.addTag(CANDLE_TAG);
         display.setInvulnerable(true);
         level.addFreshEntity(display);
-        candleEntity = display;
+        activeDimension = level.dimension();
         candleUuid = display.getUUID();
+        hasCandlePos = true;
+        candleX = x;
+        candleY = y;
+        candleZ = z;
         QihaiMod.LOGGER.info("Anderson employee candle spawned at {},{},{}", x, y, z);
     }
 
     public static void destroy() {
-        ServerLevel level = candleEntity != null && candleEntity.level() instanceof ServerLevel sl ? sl : null;
-        removeEntity(candleEntity);
+        ServerLevel level = resolveLevel();
         if (level != null) {
             if (candleUuid != null) {
                 removeEntity(level.getEntity(candleUuid));
@@ -80,8 +95,23 @@ public final class AndersonEmployeeCandleHandler {
                 removeEntity(entity);
             }
         }
-        candleEntity = null;
+        clearRefs();
+    }
+
+    public static void clearRefs() {
+        activeDimension = null;
         candleUuid = null;
+        hasCandlePos = false;
+        candleX = candleY = candleZ = 0.0;
+    }
+
+    @Nullable
+    private static ServerLevel resolveLevel() {
+        MinecraftServer server = SRE.SERVER;
+        if (server == null || activeDimension == null) {
+            return null;
+        }
+        return server.getLevel(activeDimension);
     }
 
     private static void removeEntity(Entity entity) {
@@ -110,12 +140,17 @@ public final class AndersonEmployeeCandleHandler {
 
     /** 机器人激活后补发蜡烛：此前若已在范围内，客户端曾被要求移除。 */
     public static void refreshTracking() {
-        if (candleEntity == null || candleEntity.isRemoved() || !(candleEntity.level() instanceof ServerLevel level)) {
+        ServerLevel level = resolveLevel();
+        if (level == null || !hasCandlePos || candleUuid == null) {
             return;
         }
-        double x = candleEntity.getX();
-        double y = candleEntity.getY();
-        double z = candleEntity.getZ();
+        Entity existing = level.getEntity(candleUuid);
+        if (existing == null || existing.isRemoved()) {
+            return;
+        }
+        double x = candleX;
+        double y = candleY;
+        double z = candleZ;
         destroy();
         ensure(level, x, y, z);
     }

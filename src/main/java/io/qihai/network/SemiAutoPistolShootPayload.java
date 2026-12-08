@@ -94,10 +94,12 @@ public record SemiAutoPistolShootPayload(int target, float hitX, float hitY, flo
         if (!SemiAutoPistolItem.isSemiAutoPistol(stack)) {
             return;
         }
-        if (!SemiAutoPistolItem.canShoot(stack, player)) {
+        boolean qh2 = SemiAutoPistolItem.isQh2(stack);
+        if (!SemiAutoPistolItem.canShoot(stack, player)
+                || !io.qihai.content.combat.ServerFirearmValidator.canFire(
+                        player, "pistol_shoot", qh2 ? 35L : 100L)) {
             return;
         }
-        boolean qh2 = SemiAutoPistolItem.isQh2(stack);
         if (qh2 && !SemiAutoPistolQh2FireGate.tryBeginShot(player)) {
             return;
         }
@@ -117,11 +119,8 @@ public record SemiAutoPistolShootPayload(int target, float hitX, float hitY, flo
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
                 TMMSounds.ITEM_REVOLVER_SHOOT, SoundSource.PLAYERS, SHOOT_VOLUME, pitch);
 
-        double rangeSqr = SemiAutoPistolItem.SHOOT_RANGE * SemiAutoPistolItem.SHOOT_RANGE;
-        Entity hit = payload.target() >= 0 ? player.serverLevel().getEntity(payload.target()) : null;
-        if (hit != null && hit.distanceToSqr(player) > rangeSqr) {
-            hit = null;
-        }
+        Entity hit = io.qihai.content.combat.ServerFirearmValidator.validateHitTarget(
+                player, payload.target(), SemiAutoPistolItem.SHOOT_RANGE, false);
         GunTracers.broadcast(player, hit, SemiAutoPistolItem.SHOOT_RANGE);
 
         ShootMuzzleS2CPayload muzzle = new ShootMuzzleS2CPayload(player.getId());
@@ -137,17 +136,11 @@ public record SemiAutoPistolShootPayload(int target, float hitX, float hitY, flo
             if (role != null && !role.onGunHit(player, target)) {
                 return;
             }
-            WeaponHitZone zone = WeaponHitZone.resolve(
-                    player, target, hitPoint(payload), payload.hitHeightRatio(), SemiAutoPistolItem.SHOOT_RANGE);
+            WeaponHitZone zone = WeaponHitZone.resolveAuthoritative(
+                    player, target, SemiAutoPistolItem.SHOOT_RANGE);
             int damage = SemiAutoPistolZoneDamage.damageOf(zone);
             WeaponHealthTracker.applyHit(player, target, GameConstants.DeathReasons.GUN_SHOT, damage);
         }
     }
-
-    private static net.minecraft.world.phys.Vec3 hitPoint(SemiAutoPistolShootPayload payload) {
-        if (Float.isNaN(payload.hitX()) || Float.isNaN(payload.hitY()) || Float.isNaN(payload.hitZ())) {
-            return null;
-        }
-        return new net.minecraft.world.phys.Vec3(payload.hitX(), payload.hitY(), payload.hitZ());
-    }
 }
+

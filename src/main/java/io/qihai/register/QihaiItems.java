@@ -1,5 +1,6 @@
 package io.qihai.register;
 
+import io.qihai.QihaiFeatureFlags;
 import io.qihai.QihaiMod;
 import io.qihai.content.item.AdminPanelItem;
 import io.qihai.content.item.EmployeeCardItem;
@@ -167,10 +168,11 @@ public final class QihaiItems {
         TRACK_MOVE = registerIntro(TRACK_MOVE_ID,
                 () -> new TrackMoveItem(new Item.Properties().stacksTo(1)));
 
-        LIGHT_INFANTRY_RPG = registerIntro(LIGHT_INFANTRY_RPG_ID,
-                () -> new LightInfantryRpgItem(new Item.Properties().stacksTo(1)));
-        HEAVY_INFANTRY_RPG = registerIntro(HEAVY_INFANTRY_RPG_ID,
-                () -> new HeavyInfantryRpgItem(new Item.Properties().stacksTo(1)));
+        boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
+        LIGHT_INFANTRY_RPG = registerItem(LIGHT_INFANTRY_RPG_ID,
+                () -> new LightInfantryRpgItem(new Item.Properties().stacksTo(1)), experimental);
+        HEAVY_INFANTRY_RPG = registerItem(HEAVY_INFANTRY_RPG_ID,
+                () -> new HeavyInfantryRpgItem(new Item.Properties().stacksTo(1)), experimental);
 
         HOPE_BLADE = registerIntro(HOPE_BLADE_ID,
                 () -> new HopeBladeItem(new Item.Properties().stacksTo(1)));
@@ -201,17 +203,12 @@ public final class QihaiItems {
     }
 
     private static Item registerItem(ResourceLocation id, Supplier<Item> factory, boolean intro) {
-        try {
-            Item registered = Registry.register(BuiltInRegistries.ITEM, id, factory.get());
-            if (intro) {
-                TMMDescItems.introItems.add(registered);
-            }
-            QihaiMod.LOGGER.info("Registered item: {}", id);
-            return registered;
-        } catch (Throwable t) {
-            QihaiMod.LOGGER.error("Failed to register item: {}", id, t);
-            return null;
+        Item registered = Registry.register(BuiltInRegistries.ITEM, id, factory.get());
+        if (intro) {
+            TMMDescItems.introItems.add(registered);
         }
+        QihaiMod.LOGGER.info("Registered item: {}", id);
+        return registered;
     }
 
     private static void logPresence(String label, ResourceLocation id, Item item) {

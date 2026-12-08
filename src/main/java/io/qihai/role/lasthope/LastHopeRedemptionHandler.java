@@ -1,6 +1,8 @@
 package io.qihai.role.lasthope;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.QihaiMod;
+import io.qihai.modifier.LastHopeQuestionDeathHandler;
 import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
@@ -17,6 +19,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.Iterator;
@@ -33,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class LastHopeRedemptionHandler {
 
     public static final String STATUS_BAR_ID = "redemption_moment";
+    public static final String SILENCE_EFFECT_OWNER = "qihai:redemption_silence";
     public static final int DURATION_TICKS = 150 * 20;
     /** 回溯时全体黑屏时长（tick）。 */
     public static final int REWIND_BLACKOUT_TICKS = 3 * 20;
@@ -151,10 +155,11 @@ public final class LastHopeRedemptionHandler {
             }
             p.addEffect(new MobEffectInstance(
                     ModEffects.SKILL_BANED, SKILL_BAN_REFRESH_TICKS, 0, false, false, true));
+            EffectOwnershipApi.claim(p, ModEffects.SKILL_BANED, SILENCE_EFFECT_OWNER);
         }
     }
 
-    /** 希望时刻结束：清除因本时刻施加的技能沉默。 */
+    /** 希望时刻结束：清除因本时刻施加的技能沉默与全员盘丝。 */
     private static void clearSkillSilence(MinecraftServer server) {
         if (server == null) {
             return;
@@ -163,10 +168,12 @@ public final class LastHopeRedemptionHandler {
             if (p == null) {
                 continue;
             }
+            EffectOwnershipApi.releaseAndRemoveIfOwned(
+                    p, MobEffects.WEAVING, LastHopeQuestionDeathHandler.WEAVING_EFFECT_OWNER);
             if (PENDING_END.containsKey(p.getUUID()) || LastHopeSkillImmunityHandler.isAliveLastHope(p)) {
                 continue;
             }
-            p.removeEffect(ModEffects.SKILL_BANED);
+            EffectOwnershipApi.releaseAndRemoveIfOwned(p, ModEffects.SKILL_BANED, SILENCE_EFFECT_OWNER);
         }
     }
 
@@ -255,6 +262,13 @@ public final class LastHopeRedemptionHandler {
         PENDING_END.clear();
         LastHopeCheckpoint.clearAll();
         clearSkillSilence(server);
-        clearBar(server);
+        if (server != null) {
+            clearBar(server);
+        }
+    }
+
+    public static void clearServerStop() {
+        PENDING_END.clear();
+        LastHopeCheckpoint.clearAll();
     }
 }

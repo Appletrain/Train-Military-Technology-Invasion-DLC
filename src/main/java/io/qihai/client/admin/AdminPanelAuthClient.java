@@ -1,43 +1,51 @@
 package io.qihai.client.admin;
 
-import io.qihai.content.admin.AdminPanelAuthSavedData;
-
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * 客户端缓存的管理面板授权名单（由 S2C 同步）。
+ * 客户端缓存的管理面板授权名单（由服务端 S2C 同步，不硬编码任何特权用户名）。
  */
 public final class AdminPanelAuthClient {
 
     private static final Set<String> AUTHORIZED = new LinkedHashSet<>();
+    private static final Set<String> SUPER_ADMINS = new LinkedHashSet<>();
     private static boolean selfAuthorized;
-
-    static {
-        AUTHORIZED.add(AdminPanelAuthSavedData.OWNER);
-    }
+    private static boolean selfSuperAdmin;
 
     private AdminPanelAuthClient() {
     }
 
     public static void clear() {
         AUTHORIZED.clear();
-        AUTHORIZED.add(AdminPanelAuthSavedData.OWNER);
+        SUPER_ADMINS.clear();
         selfAuthorized = false;
+        selfSuperAdmin = false;
     }
 
-    /**
-     * @param fullList 为 true 时用 names 覆盖完整名单；为 false 时仅更新自身授权状态
-     */
-    public static void applySync(boolean selfAuth, boolean fullList, List<String> names) {
-        selfAuthorized = selfAuth;
+    public static void applySync(
+            boolean selfAuth,
+            boolean selfSuper,
+            boolean fullList,
+            List<String> names,
+            List<String> superAdminNames) {
+        selfAuthorized = selfAuth || selfSuper;
+        selfSuperAdmin = selfSuper;
         if (!fullList) {
             return;
         }
         AUTHORIZED.clear();
-        AUTHORIZED.add(AdminPanelAuthSavedData.OWNER);
+        SUPER_ADMINS.clear();
+        if (superAdminNames != null) {
+            for (String name : superAdminNames) {
+                if (name != null && !name.isBlank()) {
+                    SUPER_ADMINS.add(name);
+                    AUTHORIZED.add(name);
+                }
+            }
+        }
         if (names != null) {
             for (String name : names) {
                 if (name != null && !name.isBlank()) {
@@ -51,11 +59,20 @@ public final class AdminPanelAuthClient {
         return selfAuthorized;
     }
 
+    public static boolean isSelfSuperAdmin() {
+        return selfSuperAdmin;
+    }
+
+    public static boolean isSuperAdmin(String playerName) {
+        return playerName != null && SUPER_ADMINS.contains(playerName);
+    }
+
     public static boolean isAuthorized(String playerName) {
-        return AdminPanelAuthSavedData.OWNER.equals(playerName) || AUTHORIZED.contains(playerName);
+        return playerName != null && (SUPER_ADMINS.contains(playerName) || AUTHORIZED.contains(playerName));
     }
 
     public static Set<String> authorizedNames() {
         return Collections.unmodifiableSet(AUTHORIZED);
     }
 }
+

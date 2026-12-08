@@ -6,8 +6,6 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.resources.ResourceLocation;
 
-import java.awt.Color;
-
 /**
  * 安德森员工 — 中立独立胜利角色。
  * <p>
@@ -23,13 +21,14 @@ import java.awt.Color;
  */
 public class AndersonEmployeeRole extends EggRole {
 
+    public static final int COLOR = 0xFF4A6FA5;
     /** 自然刷新所需最少玩家数（彩蛋开启后仍需满足）。 */
     public static final int NATURAL_SPAWN_MIN_PLAYERS = 30;
 
     public AndersonEmployeeRole(ResourceLocation id) {
         super(
                 id,
-                new Color(0x4A, 0x6F, 0xA5).getRGB(),
+                COLOR,
                 false,
                 false,
                 MoodType.FAKE,

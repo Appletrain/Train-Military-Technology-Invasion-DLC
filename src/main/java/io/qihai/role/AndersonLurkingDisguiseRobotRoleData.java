@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.role.falcon.FalconRemoteLinkTracker;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
@@ -60,6 +61,22 @@ public class AndersonLurkingDisguiseRobotRoleData extends SimpleRoleData {
     }
 
     @Override
+    public void writeServerSnapshot(CompoundTag tag, Provider registryLookup) {
+        writeToSyncNbt(tag, registryLookup);
+        tag.putDouble("ChannelX", channelX);
+        tag.putDouble("ChannelY", channelY);
+        tag.putDouble("ChannelZ", channelZ);
+    }
+
+    @Override
+    public void readServerSnapshot(CompoundTag tag, Provider registryLookup) {
+        readFromSyncNbt(tag, registryLookup);
+        channelX = tag.getDouble("ChannelX");
+        channelY = tag.getDouble("ChannelY");
+        channelZ = tag.getDouble("ChannelZ");
+    }
+
+    @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
@@ -100,7 +117,8 @@ public class AndersonLurkingDisguiseRobotRoleData extends SimpleRoleData {
     }
 
     private void completeSummon(ServerPlayer serverPlayer) {
-        serverPlayer.removeEffect(ModEffects.MOVE_BANED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                serverPlayer, ModEffects.MOVE_BANED, AndersonEmployeeSummonHandler.CHANNEL_EFFECT_OWNER);
         AndersonEmployeeSummonHandler.onChannelComplete(serverPlayer, false);
         squadSummoned = true;
         AndersonEmployeeSpawnTracker.setSquadSummoned(true);
@@ -109,7 +127,8 @@ public class AndersonLurkingDisguiseRobotRoleData extends SimpleRoleData {
     private void cancelSummonChannel(ServerPlayer serverPlayer) {
         summonChannelTicks = 0;
         FalconRemoteLinkTracker.clear();
-        serverPlayer.removeEffect(ModEffects.MOVE_BANED);
+        EffectOwnershipApi.releaseAndRemoveIfOwned(
+                serverPlayer, ModEffects.MOVE_BANED, AndersonEmployeeSummonHandler.CHANNEL_EFFECT_OWNER);
         serverPlayer.displayClientMessage(
                 Component.translatable("message.qihai.anderson.summon.channel_cancel_no_refund")
                         .withStyle(ChatFormatting.RED),

@@ -70,21 +70,15 @@ public record AdminPanelPrebookSyncS2CPayload(
     }
 
     private static void writeEntries(FriendlyByteBuf buf, List<Entry> entries) {
-        List<Entry> list = entries == null ? List.of() : entries;
-        buf.writeVarInt(list.size());
-        for (Entry e : list) {
-            buf.writeUtf(e.playerName());
-            buf.writeUtf(e.roleId());
-        }
+        QihaiNetCodecs.writeBoundedList(buf, entries, QihaiNetCodecs.MAX_PLAYER_LIST, (b, e) -> {
+            QihaiNetCodecs.writeUtfBounded(b, e.playerName(), QihaiNetCodecs.MAX_NAME_LEN);
+            QihaiNetCodecs.writeUtfBounded(b, e.roleId(), QihaiNetCodecs.MAX_ID_LEN);
+        });
     }
 
     private static List<Entry> readEntries(FriendlyByteBuf buf) {
-        int size = buf.readVarInt();
-        List<Entry> list = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            list.add(new Entry(buf.readUtf(), buf.readUtf()));
-        }
-        return list;
+        return QihaiNetCodecs.readBoundedList(buf, QihaiNetCodecs.MAX_PLAYER_LIST, b ->
+                new Entry(b.readUtf(QihaiNetCodecs.MAX_NAME_LEN), b.readUtf(QihaiNetCodecs.MAX_ID_LEN)));
     }
 
     private static Map<String, ResourceLocation> toMap(List<Entry> entries) {

@@ -14,8 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Color;
-
 /**
  * 最后的希望 — 中立阵营。
  * <p>
@@ -23,10 +21,12 @@ import java.awt.Color;
  */
 public class LastHopeRole extends NormalRole {
 
+    public static final int COLOR = 0xFFF600E6;
+
     public LastHopeRole(ResourceLocation id) {
         super(
                 id,
-                new Color(0xF6, 0x00, 0xE6).getRGB(),
+                COLOR,
                 false,
                 false,
                 MoodType.FAKE,

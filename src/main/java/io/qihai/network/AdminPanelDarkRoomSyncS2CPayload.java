@@ -21,20 +21,13 @@ public record AdminPanelDarkRoomSyncS2CPayload(List<String> memberNames) impleme
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_dark_room_sync"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelDarkRoomSyncS2CPayload> CODEC =
             StreamCodec.of(
-                    (buf, payload) -> {
-                        buf.writeVarInt(payload.memberNames().size());
-                        for (String name : payload.memberNames()) {
-                            buf.writeUtf(name);
-                        }
-                    },
-                    buf -> {
-                        int size = buf.readVarInt();
-                        List<String> names = new ArrayList<>(size);
-                        for (int i = 0; i < size; i++) {
-                            names.add(buf.readUtf());
-                        }
-                        return new AdminPanelDarkRoomSyncS2CPayload(names);
-                    });
+                    (buf, payload) -> QihaiNetCodecs.writeBoundedList(
+                            buf, payload.memberNames(), QihaiNetCodecs.MAX_PLAYER_LIST,
+                            (b, name) -> QihaiNetCodecs.writeUtfBounded(b, name, QihaiNetCodecs.MAX_NAME_LEN)),
+                    buf -> new AdminPanelDarkRoomSyncS2CPayload(
+                            QihaiNetCodecs.readBoundedList(
+                                    buf, QihaiNetCodecs.MAX_PLAYER_LIST,
+                                    b -> b.readUtf(QihaiNetCodecs.MAX_NAME_LEN))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

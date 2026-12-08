@@ -5,9 +5,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.jar.JarEntry;
@@ -29,12 +30,18 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Automated adaptation audit for QiHai on SRE 5.0.0 + Habitrain Core 2.1.2.
+ * Automated architectural & packaging audit for QiHai on SRE 5.0.0 + Habitrain Core 2.1.2.
  */
 class QihaiAdaptationAuditTest {
 
-    private static final Set<String> FORBIDDEN_MOD_JSON_KEYS =
-            Set.of("depends", "suggests", "recommends", "breaks", "conflicts");
+    private static final Set<String> REQUIRED_MOD_DEPENDS = Set.of(
+            "fabricloader",
+            "minecraft",
+            "java",
+            "fabric-api",
+            "starrailexpress",
+            "habitrain_core"
+    );
 
     private static Path projectDir() {
         String prop = System.getProperty("qihai.projectDir");
@@ -50,22 +57,31 @@ class QihaiAdaptationAuditTest {
         return jar;
     }
 
-    @Test
-    void mixinsJsonHasValidTargetsAndZeroCorePrivateMixins() throws Exception {
+    private static Set<String> loadDeclaredMixinInternalNames() throws IOException {
         Path mixinJsonPath = projectDir().resolve("src/main/resources/qihai.mixins.json");
         JsonObject root = JsonParser.parseString(Files.readString(mixinJsonPath, StandardCharsets.UTF_8))
                 .getAsJsonObject();
-        String pkg = root.get("package").getAsString();
+        String pkg = root.get("package").getAsString().replace('.', '/');
 
         List<String> entries = new ArrayList<>();
         collectStringArray(root.getAsJsonArray("mixins"), entries);
         collectStringArray(root.getAsJsonArray("client"), entries);
         assertFalse(entries.isEmpty(), "qihai.mixins.json must declare mixins");
 
-        ClassLoader cl = QihaiAdaptationAuditTest.class.getClassLoader();
+        Set<String> internalNames = new HashSet<>();
         for (String rel : entries) {
-            String fullName = pkg + "." + rel;
-            String resource = fullName.replace('.', '/') + ".class";
+            internalNames.add(pkg + "/" + rel.replace('.', '/'));
+        }
+        return internalNames;
+    }
+
+    @Test
+    void mixinsJsonHasValidTargetsAndZeroCorePrivateMixins() throws Exception {
+        Set<String> declaredMixins = loadDeclaredMixinInternalNames();
+        ClassLoader cl = QihaiAdaptationAuditTest.class.getClassLoader();
+        for (String internalName : declaredMixins) {
+            String fullName = internalName.replace('/', '.');
+            String resource = internalName + ".class";
             try (InputStream in = cl.getResourceAsStream(resource)) {
                 assertNotNull(in, "Declared mixin class missing from classpath: " + fullName);
                 ClassNode cn = new ClassNode();
@@ -86,20 +102,26 @@ class QihaiAdaptationAuditTest {
     }
 
     @Test
-    void releaseJarStripsDependsExcludesCoreStubsAndRemapsAllMixinDescriptors() throws Exception {
+    void releaseJarDeclaresRequiredDependsEnforcesMixinPackagePurityAndRemapsDescriptors() throws Exception {
+        Set<String> declaredMixins = loadDeclaredMixinInternalNames();
+
         try (JarFile jar = new JarFile(releaseJarPath().toFile())) {
             JarEntry modJsonEntry = jar.getJarEntry("fabric.mod.json");
             assertNotNull(modJsonEntry, "fabric.mod.json missing from release jar");
             try (InputStream in = jar.getInputStream(modJsonEntry)) {
                 JsonObject modJson = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                         .getAsJsonObject();
-                for (String forbidden : FORBIDDEN_MOD_JSON_KEYS) {
-                    assertFalse(modJson.has(forbidden),
-                            "stripModDepends violated: fabric.mod.json still contains '" + forbidden + "'");
+                assertTrue(modJson.has("depends") && modJson.get("depends").isJsonObject(),
+                        "fabric.mod.json must declare a 'depends' object");
+                JsonObject depends = modJson.getAsJsonObject("depends");
+                for (String requiredDep : REQUIRED_MOD_DEPENDS) {
+                    assertTrue(depends.has(requiredDep),
+                            "fabric.mod.json depends missing required dependency: " + requiredDep);
                 }
             }
 
             List<String> leaks = new ArrayList<>();
+            List<String> strayMixinPackageClasses = new ArrayList<>();
             var enumEntries = jar.entries();
             while (enumEntries.hasMoreElements()) {
                 JarEntry entry = enumEntries.nextElement();
@@ -107,9 +129,20 @@ class QihaiAdaptationAuditTest {
                 assertFalse(name.startsWith("com/habitrain/"),
                         "Stale habitrain stub class leaked into release jar: " + name);
                 if (name.startsWith("io/qihai/mixin/") && name.endsWith(".class")) {
+                    String internalName = name.substring(0, name.length() - ".class".length());
+                    int dollarIdx = internalName.indexOf('$');
+                    String topOrDeclared = dollarIdx >= 0 ? internalName.substring(0, dollarIdx) : internalName;
+                    if (!declaredMixins.contains(internalName) && !declaredMixins.contains(topOrDeclared)) {
+                        strayMixinPackageClasses.add(internalName);
+                    }
                     try (InputStream in = jar.getInputStream(entry)) {
                         ClassNode cn = new ClassNode();
                         new ClassReader(in).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
+                        if (declaredMixins.contains(internalName)) {
+                            assertNotNull(
+                                    findAnnotation(cn.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Mixin;"),
+                                    "Declared mixin in release jar missing @Mixin annotation: " + internalName);
+                        }
                         scanMixinAnnotationsForUnremappedMojang(name, cn.invisibleAnnotations, leaks);
                         if (cn.methods != null) {
                             for (var m : cn.methods) {
@@ -119,105 +152,124 @@ class QihaiAdaptationAuditTest {
                     }
                 }
             }
-            assertTrue(leaks.isEmpty(), "Unremapped Mojang descriptors found in release Mixins:\n" + String.join("\n", leaks));
+            assertTrue(strayMixinPackageClasses.isEmpty(),
+                    "Non-mixin classes found inside io.qihai.mixin package:\n" + String.join("\n", strayMixinPackageClasses));
+            assertTrue(leaks.isEmpty(),
+                    "Unremapped Mojang descriptors found in release Mixins:\n" + String.join("\n", leaks));
         }
     }
 
     @Test
-    void serverCommonClassesDoNotLeakClientClassReferences() throws Exception {
+    void compiledBytecodeHasZeroAwtReferencesAndZeroServerClientLeaks() throws Exception {
         Path mainClassesDir = projectDir().resolve("build/classes/java/main/io/qihai");
         assertTrue(Files.isDirectory(mainClassesDir), "Compiled classes directory must exist: " + mainClassesDir);
 
-        List<String> violations = new ArrayList<>();
+        List<String> clientLeaks = new ArrayList<>();
+        List<String> awtLeaks = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(mainClassesDir)) {
             for (Path classFile : walk.filter(p -> p.toString().endsWith(".class")).toList()) {
                 String rel = mainClassesDir.relativize(classFile).toString().replace('\\', '/');
-                if (rel.startsWith("client/") || rel.startsWith("mixin/client/")) {
-                    continue;
-                }
                 byte[] bytes = Files.readAllBytes(classFile);
                 ClassNode cn = new ClassNode();
                 new ClassReader(bytes).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
-                if (isClientOnlyClass(cn)) {
-                    continue;
-                }
+                boolean checkClientLeak = !rel.startsWith("client/")
+                        && !rel.startsWith("mixin/client/")
+                        && !isClientOnlyClass(cn);
+
                 new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override
+                    public FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                        checkAwtDescriptor(rel + "." + name, descriptor, awtLeaks);
+                        if (checkClientLeak) {
+                            checkClientDescriptor(rel + "." + name, descriptor, clientLeaks);
+                        }
+                        return null;
+                    }
+
+                    @Override
                     public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
-                        checkDescriptor(rel + "#" + name, descriptor, violations);
+                        String site = rel + "#" + name;
+                        checkAwtDescriptor(site, descriptor, awtLeaks);
+                        if (checkClientLeak) {
+                            checkClientDescriptor(site, descriptor, clientLeaks);
+                        }
                         return new MethodVisitor(Opcodes.ASM9) {
                             @Override
                             public void visitTypeInsn(int opcode, String type) {
-                                checkOwner(rel + "#" + name, type, violations);
+                                checkAwtOwner(site, type, awtLeaks);
+                                if (checkClientLeak) {
+                                    checkClientOwner(site, type, clientLeaks);
+                                }
                             }
 
                             @Override
                             public void visitFieldInsn(int opcode, String owner, String fieldName, String desc) {
-                                checkOwner(rel + "#" + name, owner, violations);
-                                checkDescriptor(rel + "#" + name, desc, violations);
+                                checkAwtOwner(site, owner, awtLeaks);
+                                checkAwtDescriptor(site, desc, awtLeaks);
+                                if (checkClientLeak) {
+                                    checkClientOwner(site, owner, clientLeaks);
+                                    checkClientDescriptor(site, desc, clientLeaks);
+                                }
                             }
 
                             @Override
                             public void visitMethodInsn(int opcode, String owner, String methodName, String desc, boolean isInterface) {
-                                checkOwner(rel + "#" + name, owner, violations);
-                                checkDescriptor(rel + "#" + name, desc, violations);
+                                checkAwtOwner(site, owner, awtLeaks);
+                                checkAwtDescriptor(site, desc, awtLeaks);
+                                if (checkClientLeak) {
+                                    checkClientOwner(site, owner, clientLeaks);
+                                    checkClientDescriptor(site, desc, clientLeaks);
+                                }
                             }
                         };
                     }
                 }, ClassReader.SKIP_DEBUG);
             }
         }
-        assertTrue(violations.isEmpty(), "Client class references leaked into common/server bytecode:\n" + String.join("\n", violations));
+        assertTrue(awtLeaks.isEmpty(),
+                "Headless-unsafe java.awt references found in QiHai bytecode:\n" + String.join("\n", awtLeaks));
+        assertTrue(clientLeaks.isEmpty(),
+                "Client class references leaked into common/server bytecode:\n" + String.join("\n", clientLeaks));
     }
 
     @Test
-    void conspiratorAndMercenaryScreenInjectionPointsMatchSre500Bytecode() throws Exception {
+    void sre500UpstreamExtensionPointsPresentOnClasspath() throws Exception {
         ClassLoader cl = QihaiAdaptationAuditTest.class.getClassLoader();
-        try (InputStream in = cl.getResourceAsStream("org/agmas/noellesroles/client/screen/ConspiratorScreen.class")) {
-            assertNotNull(in, "ConspiratorScreen missing from SRE 5.0.0 classpath");
-            int[] removeIfCount = {0};
-            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
-                @Override
-                public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
-                    if (!"initRoleSelection".equals(name)) return null;
-                    return new MethodVisitor(Opcodes.ASM9) {
-                        @Override
-                        public void visitMethodInsn(int opcode, String owner, String mName, String mDesc, boolean itf) {
-                            if ("java/util/List".equals(owner) && "removeIf".equals(mName)) {
-                                removeIfCount[0]++;
-                            }
-                        }
-                    };
-                }
-            }, ClassReader.SKIP_DEBUG);
-            assertEquals(2, removeIfCount[0],
-                    "ConspiratorScreen#initRoleSelection List.removeIf count changed; update LastHopeConspiratorScreenMixin ordinal");
-        }
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/api/TargetSelectionFilter.class",
+                Set.of("registerServerTargetBlocker", "registerProtectedRolePredicate", "registerClientUuidBlocker"));
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/api/ChargeableItemRegistry.class",
+                Set.of("exclude", "isExcluded"));
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/PlayerJoinUtils.class",
+                Set.of("registerSkipPredicate"));
+        assertClassHasMethods(cl, "org/agmas/noellesroles/component/DeathPenaltyComponent.class",
+                Set.of("registerSustainRule"));
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/api/data/RoleData.class",
+                Set.of("writeServerSnapshot", "readServerSnapshot"));
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/cca/SRERoleDataPlayerComponent.class",
+                Set.of("captureServerSnapshot", "restoreServerSnapshot"));
+    }
 
-        try (InputStream in = cl.getResourceAsStream("org/agmas/noellesroles/client/screen/MercenaryContractScreen.class")) {
-            assertNotNull(in, "MercenaryContractScreen missing from SRE 5.0.0 classpath");
-            int[] sortCount = {0};
-            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
-                @Override
-                public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] ex) {
-                    if (!"refreshPlayers".equals(name)) return null;
-                    return new MethodVisitor(Opcodes.ASM9) {
-                        @Override
-                        public void visitMethodInsn(int opcode, String owner, String mName, String mDesc, boolean itf) {
-                            if ("java/util/List".equals(owner) && "sort".equals(mName)) {
-                                sortCount[0]++;
-                            }
-                        }
-                    };
-                }
-            }, ClassReader.SKIP_DEBUG);
-            assertEquals(1, sortCount[0],
-                    "MercenaryContractScreen#refreshPlayers List.sort count changed; update LastHopeAvatarSelectScreenMixin$Mercenary");
+    @Test
+    void experimentalPlaceholdersDisabledByDefaultAndToggleableViaSystemProperty() {
+        String prev = System.getProperty("qihai.experimental");
+        try {
+            System.clearProperty("qihai.experimental");
+            assertFalse(QihaiFeatureFlags.isExperimentalEnabled(),
+                    "Experimental placeholder roles/items must remain disabled by default");
+            System.setProperty("qihai.experimental", "true");
+            assertTrue(QihaiFeatureFlags.isExperimentalEnabled(),
+                    "-Dqihai.experimental=true must enable experimental debugging");
+        } finally {
+            if (prev == null) {
+                System.clearProperty("qihai.experimental");
+            } else {
+                System.setProperty("qihai.experimental", prev);
+            }
         }
     }
 
     @Test
-    void langFilesAreValidJsonWithReloadKeybindKeys() throws IOException {
+    void langFilesAndItemModelsAreCleanAndConsistent() throws IOException {
         Path langDir = projectDir().resolve("src/main/resources/assets/qihai/lang");
         for (String file : List.of("zh_cn.json", "en_us.json", "zh_tw.json")) {
             Path p = langDir.resolve(file);
@@ -225,6 +277,36 @@ class QihaiAdaptationAuditTest {
             JsonObject obj = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject();
             assertTrue(obj.has("category.qihai"), file + " missing category.qihai");
             assertTrue(obj.has("key.qihai.reload"), file + " missing key.qihai.reload");
+        }
+
+        Path itemModelsDir = projectDir().resolve("src/main/resources/assets/qihai/models/item");
+        assertTrue(Files.isDirectory(itemModelsDir), "Item models directory must exist: " + itemModelsDir);
+        try (Stream<Path> walk = Files.walk(itemModelsDir)) {
+            for (Path modelPath : walk.filter(p -> p.toString().endsWith(".json")).toList()) {
+                String raw = Files.readString(modelPath, StandardCharsets.UTF_8);
+                JsonObject parsed = JsonParser.parseString(raw).getAsJsonObject();
+                assertNotNull(parsed);
+                assertFalse(raw.contains("trainmurdermystery:"),
+                        "Broken legacy trainmurdermystery namespace in item model: " + modelPath.getFileName());
+            }
+        }
+    }
+
+    private static void assertClassHasMethods(ClassLoader cl, String resource, Set<String> expectedMethods) throws IOException {
+        try (InputStream in = cl.getResourceAsStream(resource)) {
+            assertNotNull(in, "Required upstream SRE 5.0.0 class missing from classpath: " + resource);
+            ClassNode cn = new ClassNode();
+            new ClassReader(in).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
+            Set<String> actualMethods = new HashSet<>();
+            if (cn.methods != null) {
+                for (var m : cn.methods) {
+                    actualMethods.add(m.name);
+                }
+            }
+            for (String expected : expectedMethods) {
+                assertTrue(actualMethods.contains(expected),
+                        resource + " missing expected upstream SPI method: " + expected);
+            }
         }
     }
 
@@ -303,7 +385,19 @@ class QihaiAdaptationAuditTest {
         return false;
     }
 
-    private static void checkOwner(String where, String owner, List<String> violations) {
+    private static void checkAwtOwner(String where, String owner, List<String> violations) {
+        if (owner != null && owner.startsWith("java/awt/")) {
+            violations.add(where + " references java.awt class " + owner);
+        }
+    }
+
+    private static void checkAwtDescriptor(String where, String desc, List<String> violations) {
+        if (desc != null && desc.contains("Ljava/awt/")) {
+            violations.add(where + " references java.awt type in descriptor " + desc);
+        }
+    }
+
+    private static void checkClientOwner(String where, String owner, List<String> violations) {
         if (owner == null) return;
         if (owner.startsWith("net/minecraft/client/")
                 || owner.startsWith("io/wifi/starrailexpress/client/")
@@ -312,7 +406,7 @@ class QihaiAdaptationAuditTest {
         }
     }
 
-    private static void checkDescriptor(String where, String desc, List<String> violations) {
+    private static void checkClientDescriptor(String where, String desc, List<String> violations) {
         if (desc == null) return;
         if (desc.contains("Lnet/minecraft/client/")
                 || desc.contains("Lio/wifi/starrailexpress/client/")

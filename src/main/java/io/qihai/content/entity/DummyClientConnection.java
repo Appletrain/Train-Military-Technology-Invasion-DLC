@@ -1,5 +1,6 @@
 package io.qihai.content.entity;
 
+import io.netty.channel.Channel;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.qihai.mixin.ConnectionChannelAccess;
 import net.minecraft.network.Connection;
@@ -55,5 +56,22 @@ public class DummyClientConnection extends Connection {
 
     @Override
     public void handleDisconnection() {
+        closeChannel();
+    }
+
+    /** 显式关闭并释放假人持有的 EmbeddedChannel，防止缓冲区与流水线泄漏。 */
+    public void closeChannel() {
+        Channel channel = ((ConnectionChannelAccess) this).qihai$getChannel();
+        if (channel == null) {
+            return;
+        }
+        try {
+            if (channel instanceof EmbeddedChannel embedded) {
+                embedded.finishAndReleaseAll();
+            } else if (channel.isOpen()) {
+                channel.close();
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

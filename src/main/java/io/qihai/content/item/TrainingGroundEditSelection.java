@@ -60,6 +60,10 @@ public final class TrainingGroundEditSelection {
         clientState = null;
     }
 
+    public static void clearServer() {
+        sharedServer = null;
+    }
+
     public static void applyClientSync(State state) {
         clientState = state;
     }

@@ -21,8 +21,9 @@ public record AdminPanelSpawnDummyC2SPayload(String name) implements CustomPacke
             new Type<>(ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "admin_panel_spawn_dummy"));
     public static final StreamCodec<FriendlyByteBuf, AdminPanelSpawnDummyC2SPayload> CODEC =
             StreamCodec.of(
-                    (buf, payload) -> buf.writeUtf(payload.name() == null ? "" : payload.name()),
-                    buf -> new AdminPanelSpawnDummyC2SPayload(buf.readUtf()));
+                    (buf, payload) -> QihaiNetCodecs.writeUtfBounded(
+                            buf, payload.name(), QihaiNetCodecs.MAX_NAME_LEN),
+                    buf -> new AdminPanelSpawnDummyC2SPayload(buf.readUtf(QihaiNetCodecs.MAX_NAME_LEN)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -37,7 +38,8 @@ public record AdminPanelSpawnDummyC2SPayload(String name) implements CustomPacke
     private static void receive(@NotNull AdminPanelSpawnDummyC2SPayload payload,
                                 ServerPlayNetworking.@NotNull Context context) {
         ServerPlayer actor = context.player();
-        if (!AdminPanelAccess.canUse(actor)) {
+        if (!AdminPanelAccess.canUse(actor)
+                || !QihaiNetCodecs.allowRateLimited(actor, "admin_spawn_dummy", 200L)) {
             return;
         }
         String name = TrainingDummyEntity.sanitizeName(payload.name());

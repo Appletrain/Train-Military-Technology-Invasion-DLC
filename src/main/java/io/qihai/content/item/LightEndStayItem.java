@@ -30,6 +30,8 @@ import java.util.List;
 public class LightEndStayItem extends DerringerItem {
 
     public static final int MAX_AMMO = 1;
+    /** 0.5 秒最小射击间隔，防止击杀自动回弹瞬间同帧二次误触。 */
+    public static final int SHOT_COOLDOWN_TICKS = 10;
 
     public LightEndStayItem(Properties settings) {
         super(settings);
@@ -115,8 +117,16 @@ public class LightEndStayItem extends DerringerItem {
     @Override
     public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (io.qihai.content.combat.WeaponUseRestrictions.isBlocked(user)
+                || user.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
         boolean canFire = hasAmmo(stack);
         if (world.isClientSide) {
+            var role = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.get(world).getRole(user);
+            if (role != null && !role.onUseGun(user)) {
+                return InteractionResultHolder.fail(stack);
+            }
             HitResult collision = getGunTarget(user);
             int targetId = -1;
             if (collision instanceof EntityHitResult entityHit) {
@@ -129,6 +139,7 @@ public class LightEndStayItem extends DerringerItem {
             if (canFire) {
                 user.setXRot(user.getXRot() - 20);
                 DerringerItem.spawnHandParticle();
+                user.getCooldowns().addCooldown(this, SHOT_COOLDOWN_TICKS);
             }
         }
         return InteractionResultHolder.consume(stack);

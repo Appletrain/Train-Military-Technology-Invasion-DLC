@@ -50,50 +50,47 @@ public record AdminPanelDummyInfoSyncS2CPayload(
             StreamCodec.of(
                     (buf, payload) -> {
                         buf.writeUUID(payload.dummyId() == null ? new UUID(0L, 0L) : payload.dummyId());
-                        buf.writeUtf(payload.name() == null ? "" : payload.name());
-                        List<AdminPanelInfoSyncS2CPayload.InvSlot> inv = payload.inventory();
-                        buf.writeVarInt(inv.size());
-                        for (AdminPanelInfoSyncS2CPayload.InvSlot slot : inv) {
-                            buf.writeUtf(slot.itemId() == null ? "" : slot.itemId());
-                            buf.writeVarInt(slot.count());
-                            buf.writeUtf(slot.displayName() == null ? "" : slot.displayName());
-                        }
+                        QihaiNetCodecs.writeUtfBounded(buf, payload.name(), QihaiNetCodecs.MAX_NAME_LEN);
+                        QihaiNetCodecs.writeBoundedList(
+                                buf, payload.inventory(), TrainingDummyEntity.HOTBAR_SIZE,
+                                (b, slot) -> {
+                                    QihaiNetCodecs.writeUtfBounded(b, slot.itemId(), QihaiNetCodecs.MAX_ID_LEN);
+                                    b.writeVarInt(slot.count());
+                                    QihaiNetCodecs.writeUtfBounded(b, slot.displayName(), QihaiNetCodecs.MAX_TEXT_LEN);
+                                });
                         buf.writeVarInt(payload.selected());
-                        buf.writeUtf(payload.roleId() == null ? "" : payload.roleId());
+                        QihaiNetCodecs.writeUtfBounded(buf, payload.roleId(), QihaiNetCodecs.MAX_ID_LEN);
                         buf.writeBoolean(payload.participating());
                         buf.writeVarInt(payload.coins());
-                        List<ShopItem> shop = payload.shop() == null ? List.of() : payload.shop();
-                        buf.writeVarInt(shop.size());
-                        for (ShopItem item : shop) {
-                            buf.writeUtf(item.itemId() == null ? "" : item.itemId());
-                            buf.writeVarInt(item.count());
-                            buf.writeUtf(item.displayName() == null ? "" : item.displayName());
-                            buf.writeVarInt(item.price());
-                        }
+                        QihaiNetCodecs.writeBoundedList(buf, payload.shop(), MAX_SHOP, (b, item) -> {
+                            QihaiNetCodecs.writeUtfBounded(b, item.itemId(), QihaiNetCodecs.MAX_ID_LEN);
+                            b.writeVarInt(item.count());
+                            QihaiNetCodecs.writeUtfBounded(b, item.displayName(), QihaiNetCodecs.MAX_TEXT_LEN);
+                            b.writeVarInt(item.price());
+                        });
                         buf.writeBoolean(payload.locked());
                     },
                     buf -> {
                         UUID id = buf.readUUID();
-                        String name = buf.readUtf();
-                        int invSize = Math.min(buf.readVarInt(), TrainingDummyEntity.HOTBAR_SIZE);
-                        List<AdminPanelInfoSyncS2CPayload.InvSlot> inv = new ArrayList<>(invSize);
-                        for (int i = 0; i < invSize; i++) {
-                            inv.add(new AdminPanelInfoSyncS2CPayload.InvSlot(
-                                    buf.readUtf(), buf.readVarInt(), buf.readUtf()));
-                        }
-                        int selected = buf.readableBytes() > 0 ? buf.readVarInt() : 0;
-                        String roleId = buf.readableBytes() > 0 ? buf.readUtf() : "";
-                        boolean participating = buf.readableBytes() > 0 && buf.readBoolean();
-                        int coins = buf.readableBytes() > 0 ? buf.readVarInt() : 0;
-                        List<ShopItem> shop = new ArrayList<>();
-                        if (buf.readableBytes() > 0) {
-                            int shopSize = Math.min(buf.readVarInt(), MAX_SHOP);
-                            for (int i = 0; i < shopSize; i++) {
-                                shop.add(new ShopItem(
-                                        buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readVarInt()));
-                            }
-                        }
-                        boolean locked = buf.readableBytes() <= 0 || buf.readBoolean();
+                        String name = buf.readUtf(QihaiNetCodecs.MAX_NAME_LEN);
+                        List<AdminPanelInfoSyncS2CPayload.InvSlot> inv = QihaiNetCodecs.readBoundedList(
+                                buf, TrainingDummyEntity.HOTBAR_SIZE,
+                                b -> new AdminPanelInfoSyncS2CPayload.InvSlot(
+                                        b.readUtf(QihaiNetCodecs.MAX_ID_LEN),
+                                        b.readVarInt(),
+                                        b.readUtf(QihaiNetCodecs.MAX_TEXT_LEN)));
+                        int selected = buf.readVarInt();
+                        String roleId = buf.readUtf(QihaiNetCodecs.MAX_ID_LEN);
+                        boolean participating = buf.readBoolean();
+                        int coins = buf.readVarInt();
+                        List<ShopItem> shop = QihaiNetCodecs.readBoundedList(
+                                buf, MAX_SHOP,
+                                b -> new ShopItem(
+                                        b.readUtf(QihaiNetCodecs.MAX_ID_LEN),
+                                        b.readVarInt(),
+                                        b.readUtf(QihaiNetCodecs.MAX_TEXT_LEN),
+                                        b.readVarInt()));
+                        boolean locked = buf.readBoolean();
                         return new AdminPanelDummyInfoSyncS2CPayload(
                                 id, name, inv, selected, roleId, participating, coins, shop, locked);
                     });

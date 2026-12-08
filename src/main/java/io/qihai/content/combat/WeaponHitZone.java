@@ -62,24 +62,30 @@ public enum WeaponHitZone {
     }
 
     /**
-     * 优先用射手视线与 {@link WeaponHitbox} 的交点；
-     * 否则用落在分区盒上的客户端命中点；再否则按高度比例，最后视为身体。
+     * 服务端权威分区判定（不信任客户端上报的 hitX/hitY/hitZ 或 hitHeightRatio，彻底杜绝爆头伪造）：
+     * <ol>
+     *   <li>优先取服务端射手视线与 {@link WeaponHitbox} 精确分区盒的交点</li>
+     *   <li>若因网络延迟擦过精确子盒外侧（但仍在 {@link ServerFirearmValidator} 容差盒内），取射手视线上距目标中心最近点按高度比例判定</li>
+     * </ol>
      */
-    public static WeaponHitZone resolve(ServerPlayer shooter, ServerPlayer target,
-                                        Vec3 clientHit, float clientRatio, double range) {
+    public static WeaponHitZone resolveAuthoritative(ServerPlayer shooter, ServerPlayer target, double range) {
+        if (shooter == null || target == null) {
+            return BODY;
+        }
         WeaponHitbox.PartHit serverHit = WeaponHitbox.clip(shooter, target, range);
         if (serverHit != null) {
             return serverHit.zone();
         }
-        if (clientHit != null) {
-            WeaponHitZone fromClient = WeaponHitbox.zoneAt(target, clientHit);
-            if (fromClient != null) {
-                return fromClient;
-            }
+        Vec3 eye = shooter.getEyePosition();
+        Vec3 dir = shooter.getLookAngle();
+        Vec3 center = target.getBoundingBox().getCenter();
+        double t = Math.max(0.0, Math.min(range, center.subtract(eye).dot(dir)));
+        Vec3 closestOnRay = eye.add(dir.scale(t));
+        WeaponHitZone nearZone = WeaponHitbox.zoneAt(target, closestOnRay);
+        if (nearZone != null) {
+            return nearZone;
         }
-        if (clientRatio >= 0f && clientRatio <= 1f) {
-            return fromHeightRatio(clientRatio);
-        }
-        return BODY;
+        return fromHeightRatio(heightRatio(target, closestOnRay));
     }
 }
+
