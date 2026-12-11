@@ -117,7 +117,7 @@
   "game.win.star.last_hope": "希望降落列车，众人拥抱新生",
 
   "announcement.star.role.older_trapper": "更老的设陷者",
-  "announcement.star.goals.older_trapper": "杀手阵营。陷阱储存上限3、开局3，每次放置后30秒回复1；场上存在数量无上限，可重叠；单个陷阱最多影响一人；死亡后陷阱不清除，对局结束后清除；安全时间结束后才可布置。非杀手踩中：5/15/25秒，触发后销毁。",
+  "announcement.star.goals.older_trapper": "杀手阵营。陷阱储存上限3、开局3，每次放置后30秒回复1；场上存在数量无上限，可重叠；单个陷阱最多影响一人；死亡后陷阱不清除，对局结束后清除；安全时间结束后才可布置。非杀手踩中：5/10/15秒，触发后销毁。",
 
   "announcement.star.modifier.last_hope_question": "最后的希望？",
   "announcement.star.modifier.qihai.last_hope_question": "最后的希望？",

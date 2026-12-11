@@ -47,8 +47,6 @@ public class LastHopeRole extends NormalRole {
                 .setCanIgnoreBlackout(true)
                 // 免疫地图「黑暗致死」
                 .setDarknessImmune(true)
-                // 水下图发放激流三叉戟时需可击杀
-                .setCanKillWithTrident(true)
                 .setRoleData(LastHopeRoleData::new);
     }
 

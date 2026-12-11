@@ -204,7 +204,7 @@ public final class LastHopeQuestionDeathHandler {
         player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, redemptionTicks, 0, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, redemptionTicks, 2, false, false, true));
         player.addEffect(new MobEffectInstance(ModEffects.INFINITE_STAMINA, redemptionTicks, 0, false, false, true));
-        // 水图：深海探索者 III 金靴 + 激流 III 三叉戟
+        // 水图：深海探索者 III 金靴
         if (mapCanSpawnWaterGhost(player)) {
             ItemStack boots = new ItemStack(Items.GOLDEN_BOOTS);
             player.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders()
@@ -212,13 +212,6 @@ public final class LastHopeQuestionDeathHandler {
                     .findFirst()
                     .ifPresent(holder -> boots.enchant(holder, 3));
             player.setItemSlot(EquipmentSlot.FEET, boots);
-
-            ItemStack trident = new ItemStack(Items.TRIDENT);
-            player.registryAccess().registryOrThrow(Registries.ENCHANTMENT).holders()
-                    .filter(holder -> holder.is(Enchantments.RIPTIDE))
-                    .findFirst()
-                    .ifPresent(holder -> trident.enchant(holder, 3));
-            player.getInventory().add(trident);
         }
         // 物品顺序：刀 → 德林加 → 撬棍 → 两把一次性手枪
         if (QihaiItems.HOPE_BLADE != null) {
@@ -234,7 +227,7 @@ public final class LastHopeQuestionDeathHandler {
             player.getInventory().add(new ItemStack(QihaiItems.DAWN_RAY));
             player.getInventory().add(new ItemStack(QihaiItems.DAWN_RAY));
         }
-        // 空中图（影隼可刷新）：无限耐久喷气背包 + 无限耐久鞘翅 + 64 烟花
+        // 空中图（影隼可刷新）：无限耐久喷气背包 + 无限耐久鞘翅 + 10 烟花
         LastHopeAirGearHandler.grantIfAirMap(player);
         // 登场发光：一次 150 秒
         LastHopeRoleData roleData = RoleData.getNullable(LastHopeRoleData.class, player);

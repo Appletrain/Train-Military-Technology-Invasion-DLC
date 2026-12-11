@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 本局内每名玩家触发「更老的设陷者」陷阱的次数；对局结束/开局时一并清除场上陷阱。
  * <p>
- * 第 1 次：5 秒；第 2 次：15 秒；第 3 次及以后：25 秒。
+ * 第 1 次：5 秒；第 2 次：10 秒；第 3 次及以后：15 秒。
  */
 public final class OlderTrapTriggerTracker {
 
     public static final int DURATION_FIRST_TICKS = 5 * 20;
-    public static final int DURATION_SECOND_TICKS = 15 * 20;
-    public static final int DURATION_THIRD_PLUS_TICKS = 25 * 20;
+    public static final int DURATION_SECOND_TICKS = 10 * 20;
+    public static final int DURATION_THIRD_PLUS_TICKS = 15 * 20;
 
     private static final Map<UUID, Integer> COUNTS = new ConcurrentHashMap<>();
 

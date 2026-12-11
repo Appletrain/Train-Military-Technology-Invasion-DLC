@@ -116,7 +116,7 @@
   "game.win.star.last_hope": "希望降落列車，眾人擁抱新生",
 
   "announcement.star.role.older_trapper": "更老的設陷者",
-  "announcement.star.goals.older_trapper": "殺手陣營。陷阱儲存上限3、開局3，每次放置後30秒回復1；場上存在數量無上限，可重疊；單個陷阱最多影響一人；死亡後陷阱不清除，對局結束後清除；安全時間結束後才可布置。非殺手踩中：5/15/25秒，觸發後銷毀。",
+  "announcement.star.goals.older_trapper": "殺手陣營。陷阱儲存上限3、開局3，每次放置後30秒回復1；場上存在數量無上限，可重疊；單個陷阱最多影響一人；死亡後陷阱不清除，對局結束後清除；安全時間結束後才可布置。非殺手踩中：5/10/15秒，觸發後銷毀。",
 
   "announcement.star.modifier.last_hope_question": "最後的希望？",
   "announcement.star.modifier.qihai.last_hope_question": "最後的希望？",

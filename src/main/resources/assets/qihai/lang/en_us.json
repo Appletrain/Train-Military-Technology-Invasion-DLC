@@ -116,7 +116,7 @@
   "game.win.star.last_hope": "Hope descends upon the train; all embrace rebirth",
 
   "announcement.star.role.older_trapper": "Older Trapper",
-  "announcement.star.goals.older_trapper": "Killer faction. Trap storage: max 3, start 3, +1 every 30s; unlimited on field; may overlap; each trap affects at most one player; remain after death, clear when round ends; place only after safe time. Non-killers: 5/15/25s, destroyed on trigger.",
+  "announcement.star.goals.older_trapper": "Killer faction. Trap storage: max 3, start 3, +1 every 30s; unlimited on field; may overlap; each trap affects at most one player; remain after death, clear when round ends; place only after safe time. Non-killers: 5/10/15s, destroyed on trigger.",
 
   "announcement.star.modifier.last_hope_question": "Last Hope?",
   "announcement.star.modifier.qihai.last_hope_question": "Last Hope?",

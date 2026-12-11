@@ -13,7 +13,7 @@ import org.agmas.harpymodloader.Harpymodloader;
 import org.agmas.noellesroles.role.ModRoles;
 
 /**
- * 「最后的希望」空中图装备：无限耐久喷气背包（飞行员上升速度）、无限耐久鞘翅、64 烟花火箭。
+ * 「最后的希望」空中图装备：无限耐久喷气背包（飞行员上升速度）、无限耐久鞘翅、10 烟花火箭。
  * 判定与原先「影隼可刷新」空中图一致。
  */
 public final class LastHopeAirGearHandler {
@@ -40,7 +40,7 @@ public final class LastHopeAirGearHandler {
         ItemStack elytra = new ItemStack(Items.ELYTRA);
         elytra.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
         player.getInventory().add(elytra);
-        player.getInventory().add(new ItemStack(Items.FIREWORK_ROCKET, 64));
+        player.getInventory().add(new ItemStack(Items.FIREWORK_ROCKET, 10));
     }
 
     /**
