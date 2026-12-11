@@ -101,9 +101,9 @@ public final class LastHopeWinBlockHandler {
         return hasLastHope;
     }
 
-    /** 场上是否存在存活的「最后的希望」。 */
+    /** 场上是否存在处于激活救赎期且存活的「最后的希望」。 */
     public static boolean shouldBlockGameEnd(ServerLevel level) {
-        if (level == null || QihaiRoles.LAST_HOPE == null) {
+        if (level == null || QihaiRoles.LAST_HOPE == null || !LastHopeRedemptionHandler.isActive()) {
             return false;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
@@ -111,7 +111,9 @@ public final class LastHopeWinBlockHandler {
             return false;
         }
         for (ServerPlayer player : level.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(player) && game.isRole(player, QihaiRoles.LAST_HOPE)) {
+            if (GameUtils.isPlayerAliveAndSurvival(player)
+                    && game.isRole(player, QihaiRoles.LAST_HOPE)
+                    && LastHopeRedemptionHandler.isActive(player.getUUID())) {
                 return true;
             }
         }

@@ -5,7 +5,6 @@ import io.qihai.register.QihaiItems;
 import io.wifi.starrailexpress.content.item.DerringerItem;
 import io.wifi.starrailexpress.event.OnPlayerKilledPlayerIdentifier;
 import io.wifi.starrailexpress.index.SREDataComponentTypes;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -117,6 +116,9 @@ public class LightEndStayItem extends DerringerItem {
     @Override
     public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
         if (io.qihai.content.combat.WeaponUseRestrictions.isBlocked(user)
                 || user.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(stack);
@@ -135,7 +137,7 @@ public class LightEndStayItem extends DerringerItem {
                     targetId = target.getId();
                 }
             }
-            ClientPlayNetworking.send(new LightEndStayShootC2SPayload(targetId));
+            QihaiClientHooks.sendToServer(new LightEndStayShootC2SPayload(targetId));
             if (canFire) {
                 user.setXRot(user.getXRot() - 20);
                 DerringerItem.spawnHandParticle();

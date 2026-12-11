@@ -1,10 +1,8 @@
 package io.qihai.content.item;
 
-import io.qihai.client.admin.AdminPanelAuthClient;
 import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.network.AdminPanelOpenC2SPayload;
 import io.wifi.starrailexpress.util.AdventureUsable;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -50,7 +48,7 @@ public class AdminPanelItem extends Item implements AdventureUsable {
             return false;
         }
         if (level.isClientSide) {
-            return AdminPanelAuthClient.isSelfAuthorized() || player.hasPermissions(4);
+            return QihaiClientHooks.isAdminSelfAuthorized() || player.hasPermissions(4);
         }
         if (player instanceof ServerPlayer serverPlayer) {
             return AdminPanelAccess.canUse(serverPlayer);
@@ -75,7 +73,7 @@ public class AdminPanelItem extends Item implements AdventureUsable {
             return placeVanillaLectern(context);
         }
         if (level.isClientSide) {
-            ClientPlayNetworking.send(new AdminPanelOpenC2SPayload());
+            QihaiClientHooks.sendToServer(new AdminPanelOpenC2SPayload());
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -91,7 +89,7 @@ public class AdminPanelItem extends Item implements AdventureUsable {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         if (level.isClientSide) {
-            ClientPlayNetworking.send(new AdminPanelOpenC2SPayload());
+            QihaiClientHooks.sendToServer(new AdminPanelOpenC2SPayload());
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

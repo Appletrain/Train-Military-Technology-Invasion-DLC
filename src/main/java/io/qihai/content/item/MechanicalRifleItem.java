@@ -1,6 +1,5 @@
 package io.qihai.content.item;
 
-import io.qihai.client.MechanicalRifleKeybinds;
 import io.qihai.content.combat.WeaponUseRestrictions;
 import io.qihai.network.MechanicalRifleShootPayload;
 import io.qihai.register.QihaiItems;
@@ -8,7 +7,6 @@ import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
 import io.wifi.starrailexpress.content.item.RevolverItem;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeBat;
 import io.wifi.starrailexpress.game.GameUtils;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -123,6 +121,9 @@ public class MechanicalRifleItem extends Item implements HeldLikeBat {
     public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user,
                                                   @NotNull InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
         if (!canShoot(stack, user)) {
             if (!user.isCreative() && getShotsRemaining(stack, user) <= 0
                     && !user.getCooldowns().isOnCooldown(stack.getItem())) {
@@ -134,7 +135,7 @@ public class MechanicalRifleItem extends Item implements HeldLikeBat {
             return InteractionResultHolder.fail(stack);
         }
         if (world.isClientSide) {
-            MechanicalRifleKeybinds.forceStopSprint(user);
+            QihaiClientHooks.forceStopSprint(user);
             HitResult collision = getGunTarget(user);
             int targetId = -1;
             float hitX = Float.NaN;
@@ -150,7 +151,7 @@ public class MechanicalRifleItem extends Item implements HeldLikeBat {
                 hitHeightRatio = heightRatio(entityHit.getEntity(), loc);
                 CrosshairaddonsCompat.arrowHit();
             }
-            ClientPlayNetworking.send(new MechanicalRifleShootPayload(
+            QihaiClientHooks.sendToServer(new MechanicalRifleShootPayload(
                     targetId, hitX, hitY, hitZ, hitHeightRatio));
             user.setXRot(user.getXRot() - 1.5f);
             RevolverItem.spawnHandParticle();

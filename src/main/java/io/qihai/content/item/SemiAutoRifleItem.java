@@ -7,7 +7,6 @@ import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
 import io.wifi.starrailexpress.content.item.RevolverItem;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeBat;
 import io.wifi.starrailexpress.game.GameUtils;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -158,7 +157,7 @@ public class SemiAutoRifleItem extends Item implements HeldLikeBat {
             hitHeightRatio = heightRatio(entityHit.getEntity(), loc);
             CrosshairaddonsCompat.arrowHit();
         }
-        ClientPlayNetworking.send(new SemiAutoRifleShootPayload(
+        QihaiClientHooks.sendToServer(new SemiAutoRifleShootPayload(
                 targetId, hitX, hitY, hitZ, hitHeightRatio));
         user.setXRot(user.getXRot() - 1.5f);
         RevolverItem.spawnHandParticle();

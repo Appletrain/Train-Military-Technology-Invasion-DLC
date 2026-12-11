@@ -92,7 +92,8 @@ public record SemiAutoRifleShootPayload(int target, float hitX, float hitY, floa
             return;
         }
         MechanicalRifleReloadHandler.cancel(player, true);
-        boolean deadshotExecute = ArFalconDeadshotRoleData.isSkillActive(player);
+        boolean deadshotExecute = !SemiAutoRifleItem.isQh2(stack)
+                && ArFalconDeadshotRoleData.hasExecuteRoundReady(player);
 
         if (!player.isCreative()) {
             stack.setDamageValue(stack.getDamageValue() + 1);

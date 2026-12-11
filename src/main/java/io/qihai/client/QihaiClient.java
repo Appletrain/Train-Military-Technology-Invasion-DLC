@@ -63,6 +63,10 @@ public class QihaiClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         QihaiClientNetGuard.register();
+        io.qihai.content.item.QihaiClientHooks.register(
+                ClientPlayNetworking::send,
+                AdminPanelAuthClient::isSelfAuthorized,
+                MechanicalRifleKeybinds::forceStopSprint);
         ChargeableItemRegistry.exclude(QihaiItems.HOPE_BLADE);
         EntityRendererRegistry.register(QihaiEntities.OLDER_TRAP, OlderTrapEntityRenderer::new);
         AndersonEmployeeHud.register();

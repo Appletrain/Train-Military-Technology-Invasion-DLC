@@ -60,10 +60,15 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
         return player.level().getGameTime() < skillEndGameTime;
     }
 
-    /** 技能进行中且必杀弹尚未打出时禁止换弹。 */
-    public static boolean blocksReload(Player player) {
+    /** 技能进行中且必杀弹尚未打出。 */
+    public static boolean hasExecuteRoundReady(Player player) {
         ArFalconDeadshotRoleData data = RoleData.getNullable(ArFalconDeadshotRoleData.class, player);
         return data != null && data.isSkillActive() && !data.executeRoundSpent;
+    }
+
+    /** 技能进行中且必杀弹尚未打出时禁止换弹。 */
+    public static boolean blocksReload(Player player) {
+        return hasExecuteRoundReady(player);
     }
 
     /** @return true 若成功开启 */

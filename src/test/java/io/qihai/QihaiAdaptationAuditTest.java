@@ -400,6 +400,9 @@ class QihaiAdaptationAuditTest {
     private static void checkClientOwner(String where, String owner, List<String> violations) {
         if (owner == null) return;
         if (owner.startsWith("net/minecraft/client/")
+                || owner.startsWith("net/fabricmc/fabric/api/client/")
+                || owner.startsWith("io/qihai/client/")
+                || owner.startsWith("com/habitrain/core/client/")
                 || owner.startsWith("io/wifi/starrailexpress/client/")
                 || owner.startsWith("org/agmas/noellesroles/client/")) {
             violations.add(where + " references client class " + owner);
@@ -409,6 +412,9 @@ class QihaiAdaptationAuditTest {
     private static void checkClientDescriptor(String where, String desc, List<String> violations) {
         if (desc == null) return;
         if (desc.contains("Lnet/minecraft/client/")
+                || desc.contains("Lnet/fabricmc/fabric/api/client/")
+                || desc.contains("Lio/qihai/client/")
+                || desc.contains("Lcom/habitrain/core/client/")
                 || desc.contains("Lio/wifi/starrailexpress/client/")
                 || desc.contains("Lorg/agmas/noellesroles/client/")) {
             violations.add(where + " references client type in descriptor " + desc);

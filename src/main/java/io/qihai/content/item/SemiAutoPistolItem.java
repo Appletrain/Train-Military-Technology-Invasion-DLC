@@ -7,7 +7,6 @@ import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
 import io.wifi.starrailexpress.content.item.RevolverItem;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeRevolver;
 import io.wifi.starrailexpress.game.GameUtils;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -115,6 +114,9 @@ public class SemiAutoPistolItem extends Item implements HeldLikeRevolver {
     public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user,
                                                   @NotNull InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
         boolean qh2 = isQh2(stack);
         if (!canShoot(stack, user)) {
             if (!user.isCreative() && getShotsRemaining(stack) <= 0
@@ -149,7 +151,7 @@ public class SemiAutoPistolItem extends Item implements HeldLikeRevolver {
                         entityHit.getEntity(), loc);
                 CrosshairaddonsCompat.arrowHit();
             }
-            ClientPlayNetworking.send(new SemiAutoPistolShootPayload(
+            QihaiClientHooks.sendToServer(new SemiAutoPistolShootPayload(
                     targetId, hitX, hitY, hitZ, hitHeightRatio));
             user.setXRot(user.getXRot() - 1);
             RevolverItem.spawnHandParticle();

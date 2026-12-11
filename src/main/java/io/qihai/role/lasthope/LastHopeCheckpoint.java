@@ -184,7 +184,7 @@ public final class LastHopeCheckpoint {
             }
             restorePlayer(target, entry.getValue());
         }
-        restoreWorldEntities(serverLevel, session.worldEntitiesNbt);
+        restoreWorldEntities(serverLevel, session.worldEntitiesNbt, hopeId);
         return true;
     }
 
@@ -307,6 +307,9 @@ public final class LastHopeCheckpoint {
             if (!(entity instanceof ItemEntity) && !(entity instanceof PlayerBodyEntity)) {
                 continue;
             }
+            if (entity instanceof PlayerBodyEntity body && anchor.getUUID().equals(body.getPlayerUuid())) {
+                continue;
+            }
             ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
             if (typeId == null) {
                 continue;
@@ -422,7 +425,7 @@ public final class LastHopeCheckpoint {
         }
     }
 
-    private static void restoreWorldEntities(ServerLevel level, ListTag entitiesNbt) {
+    private static void restoreWorldEntities(ServerLevel level, ListTag entitiesNbt, @Nullable UUID hopePlayerId) {
         if (entitiesNbt == null) {
             return;
         }
@@ -434,6 +437,11 @@ public final class LastHopeCheckpoint {
         List<Entity> toRemove = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
             if (entity == null || !box.contains(entity.position())) {
+                continue;
+            }
+            if (entity instanceof PlayerBodyEntity body
+                    && hopePlayerId != null
+                    && hopePlayerId.equals(body.getPlayerUuid())) {
                 continue;
             }
             if (entity instanceof ItemEntity || entity instanceof PlayerBodyEntity) {

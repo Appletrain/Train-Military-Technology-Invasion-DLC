@@ -5,7 +5,6 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
 import io.wifi.starrailexpress.content.item.RevolverItem;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.DropWhenDead;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -35,6 +34,9 @@ public class DawnRayItem extends RevolverItem implements DropWhenDead {
     @Override
     public InteractionResultHolder<ItemStack> use(@NotNull Level world, @NotNull Player user, InteractionHand hand) {
         ItemStack stack = user.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResultHolder.pass(stack);
+        }
         if (io.qihai.content.combat.WeaponUseRestrictions.isBlocked(user)) {
             return InteractionResultHolder.fail(stack);
         }
@@ -53,7 +55,7 @@ public class DawnRayItem extends RevolverItem implements DropWhenDead {
                     CrosshairaddonsCompat.arrowHit();
                 }
             }
-            ClientPlayNetworking.send(new DawnRayShootC2SPayload(targetId));
+            QihaiClientHooks.sendToServer(new DawnRayShootC2SPayload(targetId));
             user.setXRot(user.getXRot() - 4);
             RevolverItem.spawnHandParticle();
         }
