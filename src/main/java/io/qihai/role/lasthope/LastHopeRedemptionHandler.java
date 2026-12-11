@@ -55,6 +55,8 @@ public final class LastHopeRedemptionHandler {
                 cancel(sp.getUUID(), sp.getServer());
             }
         });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                cancel(handler.player.getUUID(), server));
         OnGameEnd.EVENT.register((level, game) -> clearAll(level.getServer()));
     }
 
@@ -100,6 +102,12 @@ public final class LastHopeRedemptionHandler {
             UUID uuid = entry.getKey();
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player == null) {
+                it.remove();
+                LastHopeCheckpoint.clear(uuid);
+                if (PENDING_END.isEmpty()) {
+                    clearSkillSilence(server);
+                    clearBar(server);
+                }
                 continue;
             }
             if (!GameUtils.isGameRunning(player)) {
@@ -177,7 +185,7 @@ public final class LastHopeRedemptionHandler {
         }
     }
 
-    private static void cancel(UUID uuid, MinecraftServer server) {
+    public static void cancel(UUID uuid, MinecraftServer server) {
         if (uuid == null || server == null) {
             return;
         }

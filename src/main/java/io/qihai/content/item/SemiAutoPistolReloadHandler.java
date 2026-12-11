@@ -45,12 +45,14 @@ public final class SemiAutoPistolReloadHandler {
                         it.remove();
                         continue;
                     }
-                    if (!isTimedReloadPistol(player.getMainHandItem())) {
+                    if (!canReload(player) || !isTimedReloadPistol(player.getMainHandItem())) {
                         it.remove();
-                        player.displayClientMessage(
-                                Component.translatable("item.qihai.semi_auto_pistol.reload_cancel")
-                                        .withStyle(ChatFormatting.RED),
-                                true);
+                        if (player.isAlive() && !player.isSpectator()) {
+                            player.displayClientMessage(
+                                    Component.translatable("item.qihai.semi_auto_pistol.reload_cancel")
+                                            .withStyle(ChatFormatting.RED),
+                                    true);
+                        }
                         continue;
                     }
 
@@ -79,12 +81,14 @@ public final class SemiAutoPistolReloadHandler {
                         continue;
                     }
                     ItemStack main = player.getMainHandItem();
-                    if (!SemiAutoPistolItem.isQh3(main)) {
+                    if (!canReload(player) || !SemiAutoPistolItem.isQh3(main)) {
                         it.remove();
-                        player.displayClientMessage(
-                                Component.translatable("item.qihai.semi_auto_pistol_mk3.magazine_swap_cancel")
-                                        .withStyle(ChatFormatting.RED),
-                                true);
+                        if (player.isAlive() && !player.isSpectator()) {
+                            player.displayClientMessage(
+                                    Component.translatable("item.qihai.semi_auto_pistol_mk3.magazine_swap_cancel")
+                                            .withStyle(ChatFormatting.RED),
+                                    true);
+                        }
                         continue;
                     }
 
@@ -128,9 +132,19 @@ public final class SemiAutoPistolReloadHandler {
         return SemiAutoPistolItem.isSemiAutoPistol(stack) && !SemiAutoPistolItem.isQh3(stack);
     }
 
+    private static boolean canReload(ServerPlayer player) {
+        if (player == null || player.isRemoved() || !player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+        if (!io.wifi.starrailexpress.game.GameUtils.isPlayerAliveAndSurvival(player) && !player.isCreative()) {
+            return false;
+        }
+        return !WeaponUseRestrictions.isBlocked(player);
+    }
+
     /** @return true 若已开始换弹或换弹夹 */
     public static boolean tryStart(ServerPlayer player) {
-        if (WeaponUseRestrictions.isBlocked(player)) {
+        if (!canReload(player)) {
             return false;
         }
         ItemStack stack = player.getMainHandItem();

@@ -86,6 +86,13 @@ public final class QihaiServerLifecycle {
             resetTransientWeaponAndCombatTimers();
             FalconSquadLinkHandler.clear();
         });
+        io.wifi.starrailexpress.event.OnPlayerDeath.EVENT.register((player, deathReason) -> {
+            if (player != null) {
+                UUID id = player.getUUID();
+                MechanicalRifleReloadHandler.clearPlayer(id);
+                SemiAutoPistolReloadHandler.clearPlayer(id);
+            }
+        });
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID id = handler.player.getUUID();

@@ -74,12 +74,14 @@ public final class MechanicalRifleReloadHandler {
                         continue;
                     }
                     ItemStack main = player.getMainHandItem();
-                    if (!isTimedReloadRifle(main)) {
+                    if (!canReload(player) || !isTimedReloadRifle(main)) {
                         it.remove();
-                        player.displayClientMessage(
-                                Component.translatable(reloadCancelKey(main))
-                                        .withStyle(ChatFormatting.RED),
-                                true);
+                        if (player.isAlive() && !player.isSpectator()) {
+                            player.displayClientMessage(
+                                    Component.translatable(reloadCancelKey(main))
+                                            .withStyle(ChatFormatting.RED),
+                                    true);
+                        }
                         continue;
                     }
 
@@ -109,13 +111,15 @@ public final class MechanicalRifleReloadHandler {
                     }
                     ItemStack main = player.getMainHandItem();
                     boolean semiSwap = SEMI_SWAP.contains(player.getUUID());
-                    if (!isMagazineSwapGun(main) || semiSwap != SemiAutoRifleItem.isQh2(main)) {
+                    if (!canReload(player) || !isMagazineSwapGun(main) || semiSwap != SemiAutoRifleItem.isQh2(main)) {
                         it.remove();
                         SEMI_SWAP.remove(player.getUUID());
-                        player.displayClientMessage(
-                                Component.translatable(swapPrefix(semiSwap) + ".magazine_swap_cancel")
-                                        .withStyle(ChatFormatting.RED),
-                                true);
+                        if (player.isAlive() && !player.isSpectator()) {
+                            player.displayClientMessage(
+                                    Component.translatable(swapPrefix(semiSwap) + ".magazine_swap_cancel")
+                                            .withStyle(ChatFormatting.RED),
+                                    true);
+                        }
                         continue;
                     }
 
@@ -161,9 +165,19 @@ public final class MechanicalRifleReloadHandler {
         SEMI_SWAP.clear();
     }
 
+    private static boolean canReload(ServerPlayer player) {
+        if (player == null || player.isRemoved() || !player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+        if (!io.wifi.starrailexpress.game.GameUtils.isPlayerAliveAndSurvival(player) && !player.isCreative()) {
+            return false;
+        }
+        return !WeaponUseRestrictions.isBlocked(player);
+    }
+
     /** @return true 若已处理（计时换弹开始 / QH2 弹夹切换开始） */
     public static boolean tryStart(ServerPlayer player) {
-        if (WeaponUseRestrictions.isBlocked(player)) {
+        if (!canReload(player)) {
             return false;
         }
         ItemStack stack = player.getMainHandItem();

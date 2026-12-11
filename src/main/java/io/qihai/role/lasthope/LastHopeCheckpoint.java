@@ -298,7 +298,10 @@ public final class LastHopeCheckpoint {
 
     private static ListTag snapshotWorldEntities(ServerLevel serverLevel, ServerPlayer anchor) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverLevel);
-        AABB box = areas != null ? areas.getPlayArea() : new AABB(anchor.blockPosition()).inflate(256);
+        AABB box = areas != null ? areas.getPlayArea() : null;
+        if (box == null) {
+            box = new AABB(anchor.blockPosition()).inflate(256);
+        }
         ListTag entities = new ListTag();
         for (Entity entity : serverLevel.getAllEntities()) {
             if (entity == null || !box.contains(entity.position())) {
