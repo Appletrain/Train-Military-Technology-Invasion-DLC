@@ -73,7 +73,7 @@ public record LightEndStayShootC2SPayload(int target) implements CustomPacketPay
                 TMMSounds.ITEM_REVOLVER_CLICK, SoundSource.PLAYERS, 0.5f,
                 1f + player.getRandom().nextFloat() * 0.1f - 0.05f);
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(),
-                TMMSounds.ITEM_REVOLVER_SHOOT, SoundSource.PLAYERS, 5f,
+                TMMSounds.ITEM_REVOLVER_SHOOT, SoundSource.PLAYERS, 2.2f,
                 1f + player.getRandom().nextFloat() * 0.1f - 0.05f);
 
         for (ServerPlayer tracking : PlayerLookup.tracking(player)) {
