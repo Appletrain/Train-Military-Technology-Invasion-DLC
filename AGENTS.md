@@ -34,7 +34,7 @@ gradlew.bat clean
 
 交付约定：
 
-- `remapJar` 标准产物为 `build/libs/qihai-${mod_version}.jar`（当前 `qihai-2.3.jar`），并自动同步到工作区 `dist/qihai-${mod_version}.jar`
+- `remapJar` 固定产物名为 `qihai3.4.1.jar`；`stripModDepends` 清除 jar 内 `depends` 等依赖键；`copyReleaseJar` 同步到工作区 `dist/`
 - `fabric.mod.json` 显式声明 `depends`（`fabricloader >=0.16.0`、`minecraft ~1.21.1`、`java >=21`、`fabric-api`、`starrailexpress >=5.0.0`、`habitrain_core >=2.1.2`）
 - **不要擅自改** `gradle.properties` 中的 `mod_version`；版本号由人工改
 - 未完工占位角色/道具（`GocAgentRole`、`ElevenMerchantRole`、`LIGHT_INFANTRY_RPG`、`HEAVY_INFANTRY_RPG`）保留注册 ID 以兼容旧存档，默认通过 `QihaiFeatureFlags` 移出自然刷新池、创造栏与图鉴（可通过 `-Dqihai.experimental=true` 或 `QIHAI_EXPERIMENTAL=true` 开启）

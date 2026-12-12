@@ -30,6 +30,7 @@ import io.qihai.network.AdminPanelFreezeTimeC2SPayload;
 import io.qihai.network.AdminPanelInfoAdjustC2SPayload;
 import io.qihai.network.AdminPanelInfoRefreshC2SPayload;
 import io.qihai.network.AdminPanelInfoSyncS2CPayload;
+import io.qihai.network.AdminPanelCommandOpenC2SPayload;
 import io.qihai.network.AdminPanelOpenC2SPayload;
 import io.qihai.network.AdminPanelPrebookRefreshC2SPayload;
 import io.qihai.network.AdminPanelPrebookSetC2SPayload;
@@ -127,6 +128,7 @@ public class QihaiMod implements ModInitializer {
         LastHopeRedemptionS2CPayload.register();
         BlitzCameraS2CPayload.register();
         AdminPanelOpenC2SPayload.register();
+        AdminPanelCommandOpenC2SPayload.register();
         AdminPanelAuthToggleC2SPayload.register();
         AdminPanelAuthSyncS2CPayload.register();
         AdminPanelRoleSyncS2CPayload.register();

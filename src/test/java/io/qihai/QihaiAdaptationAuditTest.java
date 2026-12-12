@@ -34,13 +34,12 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class QihaiAdaptationAuditTest {
 
-    private static final Set<String> REQUIRED_MOD_DEPENDS = Set.of(
-            "fabricloader",
-            "minecraft",
-            "java",
-            "fabric-api",
-            "starrailexpress",
-            "habitrain_core"
+    private static final Set<String> STRIPPED_DEPENDENCY_KEYS = Set.of(
+            "depends",
+            "suggests",
+            "recommends",
+            "breaks",
+            "conflicts"
     );
 
     private static Path projectDir() {
@@ -111,12 +110,9 @@ class QihaiAdaptationAuditTest {
             try (InputStream in = jar.getInputStream(modJsonEntry)) {
                 JsonObject modJson = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                         .getAsJsonObject();
-                assertTrue(modJson.has("depends") && modJson.get("depends").isJsonObject(),
-                        "fabric.mod.json must declare a 'depends' object");
-                JsonObject depends = modJson.getAsJsonObject("depends");
-                for (String requiredDep : REQUIRED_MOD_DEPENDS) {
-                    assertTrue(depends.has(requiredDep),
-                            "fabric.mod.json depends missing required dependency: " + requiredDep);
+                for (String key : STRIPPED_DEPENDENCY_KEYS) {
+                    assertFalse(modJson.has(key),
+                            "release fabric.mod.json must not contain '" + key + "' (stripModDepends)");
                 }
             }
 

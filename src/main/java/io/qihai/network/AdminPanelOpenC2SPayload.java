@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 客户端请求打开管理面板（通过手持物品或客户端指令 {@code /qihai panel} 触发）；
+ * 客户端请求打开管理面板（手持物品；指令见 {@link AdminPanelCommandOpenC2SPayload}）；
  * 服务端严格按 {@link AdminPanelAccess#canUse} 鉴权后回传名单并打开界面。
  */
 public record AdminPanelOpenC2SPayload() implements CustomPacketPayload {
