@@ -26,8 +26,8 @@ public class GocAgentRole extends NormalRole {
                 true
         );
         boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
-        this.setDefaultMax(experimental ? 0 : -1)
-                .setDefaultEnableChance(experimental ? 100 : 0)
+        this.setDefaultMax(0)
+                .setDefaultEnableChance(0)
                 .setCanSeeCoin(true)
                 .setNeutrals(true)
                 .setCanSeeTeammateKillerRole(false)

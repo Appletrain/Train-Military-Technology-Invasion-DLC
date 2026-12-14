@@ -33,8 +33,9 @@ public class LastHopeRole extends NormalRole {
                 TMMRoles.CIVILIAN_MAX_SPRINT_TICKS,
                 true
         );
-        // 自然刷新：概率 0、数量 -1；实际登场仍主要由「最后的希望？」修饰符驱动
-        this.setDefaultMax(-1)
+        // 自然刷新关闭：maxSpawn=0（注意不可写 -1，上游 getRoundMaxCount 遇 -1 会直接短路返回 -1 并回落默认上限 1）；
+        // 实际登场仍主要由「最后的希望？」修饰符驱动
+        this.setDefaultMax(0)
                 .setDefaultEnableChance(0)
                 .setCanSeeCoin(true)
                 .setNeutrals(true)
