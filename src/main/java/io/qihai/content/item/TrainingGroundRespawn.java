@@ -68,7 +68,9 @@ public final class TrainingGroundRespawn {
     }
 
     private static void trySchedule(ServerPlayer player) {
-        if (player == null || !TrainingGroundZone.isInsideSimulatedGame(player)) {
+        if (player == null
+                || TrainingGroundZone.isRestingInMatch(player)
+                || !TrainingGroundZone.isInsideSimulatedGame(player)) {
             return;
         }
         boolean dummy = player instanceof TrainingDummyFakePlayer;
@@ -112,6 +114,13 @@ public final class TrainingGroundRespawn {
     }
 
     private static void revive(ServerPlayer player, Pending pending) {
+        // 绝不复活处于真实对局休息区的已淘汰玩家，也不在真实对局运行中触发训练场复活，
+        // 避免覆盖 EliminatedRestAreaService 状态把亡者带回局内。
+        if (!pending.dummy()
+                && (TrainingGroundZone.isRestingInMatch(player)
+                        || TrainingGroundZone.get(player.level()) == null)) {
+            return;
+        }
         Vec3 pos = pending.pos();
         GameUtils.revivePlayer(player, pos.x, pos.y, pos.z);
         player.setHealth(player.getMaxHealth());

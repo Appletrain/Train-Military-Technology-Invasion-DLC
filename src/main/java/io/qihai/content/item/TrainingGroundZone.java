@@ -5,8 +5,11 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -68,6 +71,7 @@ public final class TrainingGroundZone {
         serverBoostedSkills = false;
         serverPrevSkillAvailable = false;
         TrainingGroundEditSelection.clearServer();
+        TrainingGroundRespawn.clearAll();
         if (hadZone && level != null && level.getServer() != null) {
             TrainingGroundEditSyncS2CPayload.broadcast(level.getServer());
         }
@@ -81,12 +85,48 @@ public final class TrainingGroundZone {
         if (level.isClientSide) {
             return clientActive;
         }
-        // 服务端权威检查：真实对局运行中绝不启用训练场模拟区（注意：不在客户端调用 game.isRunning() 以免与客户端 Mixin 递归）
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(level);
-        if (game != null && game.isRunning()) {
+        // 服务端权威检查：真实对局运行中（含跨维度主对局运行中）绝不启用训练场模拟区
+        // （注意：不在客户端调用 game.isRunning() 以免与客户端 Mixin 递归）
+        if (isAnyMatchRunning(level)) {
             return null;
         }
         return serverActive;
+    }
+
+    public static boolean isRestingInMatch(@Nullable Entity entity) {
+        if (!(entity instanceof ServerPlayer sp)) {
+            return false;
+        }
+        if (!FabricLoader.getInstance().isModLoaded("habitrain_core")) {
+            return false;
+        }
+        return CoreRestStateBridge.isResting(sp);
+    }
+
+    private static boolean isAnyMatchRunning(Level level) {
+        SREGameWorldComponent localGame = SREGameWorldComponent.KEY.getNullable(level);
+        if (localGame != null && localGame.isRunning()) {
+            return true;
+        }
+        MinecraftServer server = level.getServer();
+        if (server != null) {
+            for (ServerLevel other : server.getAllLevels()) {
+                if (other == level) {
+                    continue;
+                }
+                SREGameWorldComponent otherGame = SREGameWorldComponent.KEY.getNullable(other);
+                if (otherGame != null && otherGame.isRunning()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static final class CoreRestStateBridge {
+        private static boolean isResting(ServerPlayer player) {
+            return com.habitrain.core.api.MatchRestStateApi.isResting(player);
+        }
     }
 
     @Nullable
@@ -103,6 +143,9 @@ public final class TrainingGroundZone {
             return false;
         }
         if (entity instanceof Player player && player.isCreative()) {
+            return false;
+        }
+        if (isRestingInMatch(entity)) {
             return false;
         }
         Active active = get(entity.level());
