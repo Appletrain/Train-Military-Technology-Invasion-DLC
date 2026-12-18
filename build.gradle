@@ -75,28 +75,6 @@ def resolveVendorJar = { String filename ->
     return candidates.find { it.isFile() }
 }
 
-def resolveLocalSreJar() {
-    def local = fileTree(dir: 'libs', include: ["star_rail_express-${project.sre_version}.jar"])
-            .matching { exclude '*-sources.jar', '*-dev.jar', '*-javadoc.jar' }
-            .files
-    return local.isEmpty() ? null : local.first()
-}
-
-def resolveLocalHabitrainJar() {
-    def envJar = System.getenv('HABITRAIN_CORE_JAR')
-    if (envJar != null && file(envJar).isFile()) {
-        return file(envJar)
-    }
-    def local = fileTree(dir: 'libs', include: ["habitrain_core-${project.core_version}.jar"])
-            .matching { exclude '*-sources.jar', '*-javadoc.jar' }
-            .files
-    return local.isEmpty() ? null : local.first()
-}
-
-def localSreJar = resolveLocalSreJar()
-def localHabitrainJar = resolveLocalHabitrainJar()
-
-// 使用真实 habitrain_core 依赖（Maven 或本地 JAR），排除仓库内旧版最小桩避免类冲突
 sourceSets.main.java.exclude 'com/habitrain/**'
 
 dependencies {
@@ -116,26 +94,11 @@ dependencies {
     }
     compileOnly "io.github.llamalad7:mixinextras-fabric:0.5.0"
 
-    // ——— StarRailExpress 主模组（Scheme A: 优先本地覆盖，否则走 Maven :dev 命名映射） ———
-    if (localSreJar != null) {
-        // 本地覆盖：优先用命名 :dev（与官方映射一致），避免 intermediary 成品缺 API
-        def namedDev = file("libs/star_rail_express-${project.sre_version}-dev.jar")
-        if (namedDev.isFile()) {
-            implementation files(namedDev)
-        } else {
-            modImplementation files(localSreJar)
-        }
-    } else {
-        implementation("org.agmas:star_rail_express:${project.sre_version}:dev") { transitive = false }
-    }
-
-    // ——— Habitrain Core（Scheme A: 优先本地覆盖，否则走 Maven） ———
-    if (localHabitrainJar != null) {
-        // 本地 API jar 已是官方映射，避免 Loom 二次 remap 失败
-        compileOnly files(localHabitrainJar)
-    } else {
-        modImplementation("com.habitrain.core:habitrain_core:${project.core_version}") { transitive = false }
-    }
+    modCompileOnly("org.agmas:star_rail_express:${project.sre_version}:api") { transitive = false }
+    modCompileOnly("org.agmas:star_rail_express:${project.sre_version}:legacy-api") { transitive = false }
+    modCompileOnly("com.habitrain.core:habitrain_core:${project.core_version}:api") { transitive = false }
+    modRuntimeOnly("org.agmas:star_rail_express:${project.sre_version}") { transitive = false }
+    modRuntimeOnly("com.habitrain.core:habitrain_core:${project.core_version}") { transitive = false }
 
     // 编译期可见上游引用的第三方库（统一从工作区 shared-libs/ 解析，不写入发布 depends）
     ['wathe-1.3.2.jar',
@@ -195,7 +158,7 @@ test {
         systemProperty 'qihai.jarPath', tasks.named("remapJar").flatMap { it.archiveFile }.get().asFile.absolutePath
     }
     useJUnitPlatform()
-    dependsOn("stageTestRuntime", "stripModDepends")
+    dependsOn("stageTestRuntime", "remapJar")
     testClassesDirs = files(new File(stagedTestRuntimeDir, "test"))
     classpath = files(new File(stagedTestRuntimeDir, "test"), new File(stagedTestRuntimeDir, "main")) +
             fileTree(new File(stagedTestRuntimeDir, "libs")) { include("*.jar") }
@@ -246,64 +209,8 @@ jar {
 }
 
 tasks.named("remapJar").configure {
-    // 发布产物固定文件名（不含依赖声明，见 stripModDepends）
+    // 发布产物固定文件名
     archiveFileName.set("qihai3.4.1.jar")
-}
-
-// 确保最终 jar 内 fabric.mod.json 不含 depends / suggests / recommends
-tasks.register("stripModDepends") {
-    dependsOn("remapJar")
-    def jarFile = tasks.named("remapJar").flatMap { it.archiveFile }
-    def jsonFile = layout.buildDirectory.file("resources/main/fabric.mod.json")
-    inputs.files(jarFile, jsonFile)
-    outputs.file(jarFile)
-    doLast {
-        def out = jarFile.get().asFile
-        def processed = jsonFile.get().asFile
-        def jsonText = processed.getText("UTF-8")
-        def slurper = new groovy.json.JsonSlurper()
-        def map = new LinkedHashMap(slurper.parseText(jsonText) as Map)
-        map.remove("depends")
-        map.remove("suggests")
-        map.remove("recommends")
-        map.remove("breaks")
-        map.remove("conflicts")
-        def cleanJson = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(map))
-
-        def tmp = new File(out.parentFile, out.name + ".strip-tmp")
-        if (tmp.exists()) tmp.delete()
-        def zis = new java.util.zip.ZipInputStream(new FileInputStream(out))
-        def jos = new java.util.zip.ZipOutputStream(new FileOutputStream(tmp))
-        def buf = new byte[8192]
-        def entry
-        while ((entry = zis.nextEntry) != null) {
-            if (entry.name == "fabric.mod.json") {
-                zis.closeEntry()
-                continue
-            }
-            def outEntry = new java.util.zip.ZipEntry(entry.name)
-            outEntry.time = entry.time
-            jos.putNextEntry(outEntry)
-            def n
-            while ((n = zis.read(buf)) > 0) {
-                jos.write(buf, 0, n)
-            }
-            jos.closeEntry()
-            zis.closeEntry()
-        }
-        zis.close()
-        jos.putNextEntry(new java.util.zip.ZipEntry("fabric.mod.json"))
-        jos.write(cleanJson.getBytes("UTF-8"))
-        jos.closeEntry()
-        jos.close()
-        if (!out.delete()) {
-            throw new GradleException("无法替换产物: ${out}")
-        }
-        if (!tmp.renameTo(out)) {
-            throw new GradleException("无法写回产物: ${out}")
-        }
-        println "stripModDepends: wrote ${out.name} without depends"
-    }
 }
 
 // 构建完成后把发布 JAR 复制到工作区 dist/ 目录（独立构建时回退到 build/release）
@@ -314,7 +221,7 @@ def releaseOutputDir = providers.gradleProperty("appletrainDistDir")
                 : layout.buildDirectory.dir("release").get().asFile)
 
 tasks.register("copyReleaseJar", Copy) {
-    dependsOn("stripModDepends")
+    dependsOn("remapJar")
     outputs.upToDateWhen { false }
     from(tasks.named("remapJar").flatMap { it.archiveFile })
     into(releaseOutputDir)
@@ -325,7 +232,6 @@ tasks.named("assemble").configure {
 }
 
 tasks.named("build").configure {
-    dependsOn("stripModDepends")
     dependsOn(tasks.named("copyReleaseJar"))
 }
 

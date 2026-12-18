@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 训练人偶跳过玩家存档。Play 监听替换在 {@link TrainingDummyFakePlayer} 进服后完成，
- * 避免与 Carpet 的 {@code PlayerList} {@code @Redirect} 抢同一处 {@code NEW}。
+ * 在加载前定位假人并跳过存档，保留 Carpet 对连接创建的处理。
  */
 @Mixin(PlayerList.class)
 public abstract class PlayerListTrainingDummyMixin {

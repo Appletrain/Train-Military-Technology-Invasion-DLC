@@ -1,5 +1,17 @@
 package io.qihai.client;
 
+import io.wifi.starrailexpress.api.WorldInteractionRules;
+import io.wifi.starrailexpress.event.client.OnRenderRoleName;
+import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
+import io.qihai.role.AndersonEmployeeCandleHandler;
+import io.qihai.role.AndersonActivationBeaconHandler;
+import io.qihai.register.QihaiRoles;
+import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.qihai.content.item.MechanicalRifleItem;
+import io.wifi.starrailexpress.contract.client.PlayerPoseRenderRegistry;
+import net.minecraft.client.model.AnimationUtils;
+import net.minecraft.world.entity.HumanoidArm;
 import io.qihai.QihaiMod;
 import io.qihai.client.admin.AdminPanelAuditClient;
 import io.qihai.client.admin.AdminPanelAuthClient;
@@ -62,7 +74,41 @@ public class QihaiClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        OnGettingPlayerSkin.PROFILE_SKINS.add(profile -> TrainingDummyClientSkin.isDummy(profile)
+                ? TrainingDummyClientSkin.skin() : null);
+        OnRenderRoleName.suppressSpectatorRoleWhen(AndersonLurkingSpectatorHudClient::shouldSkipDefaultSpectatorRole);
+        OnRenderRoleName.hideEntityWhen(entity -> {
+            var self = Minecraft.getInstance().player;
+            if (entity instanceof net.minecraft.world.entity.item.ItemEntity item) {
+                return self == null ? io.qihai.content.item.EmployeeCardItem.isEmployeeOnlyDrop(item.getItem())
+                        : WorldInteractionRules.hideDrop(entity, self);
+            }
+            if (AndersonActivationBeaconHandler.isBeaconMarker(entity)) {
+                return self == null || !AndersonLurkingDisguiseClient.isLocalActivatable(self.getUUID());
+            }
+            if (!AndersonEmployeeCandleHandler.isCandleMarker(entity)) return false;
+            var game = SREClient.gameComponent;
+            return self == null || game == null || !(game.isRole(self, QihaiRoles.ANDERSON_EMPLOYEE)
+                    || game.isRole(self, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT));
+        });
+        SREGameWorldComponent.registerLocalSimulation(level -> {
+            var player = Minecraft.getInstance().player;
+            return player != null && player.level() == level && TrainingGroundZone.isInsideSimulatedGame(player);
+        });
+        PlayerPoseRenderRegistry.AFTER_SETUP.register((model, entity, walk, speed, age, yaw, pitch) -> {
+            if (entity instanceof net.minecraft.world.entity.player.Player player && player.isSprinting()
+                    && MechanicalRifleItem.isMechanicalRifle(player.getMainHandItem())) {
+                AnimationUtils.animateCrossbowCharge(model.rightArm, model.leftArm, player, player.getMainArm() == HumanoidArm.RIGHT);
+            }
+        });
         QihaiClientNetGuard.register();
+        com.habitrain.core.api.client.input.ClientInputLockApi.registerInputLock(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("qihai", "older_trap"), player ->
+                        !io.wifi.starrailexpress.SRE.isLobby && !player.isCreative() && !player.isSpectator()
+                        && player.hasEffect(org.agmas.noellesroles.init.ModEffects.MOVE_BANED)
+                        && player.hasEffect(org.agmas.noellesroles.init.ModEffects.TURN_BANED)
+                        && player.hasEffect(org.agmas.noellesroles.init.ModEffects.USED_BANED)
+                        ? com.habitrain.core.api.client.input.ClientInputLockApi.LOCK_HOTBAR_SWITCH : 0);
         io.qihai.content.item.QihaiClientHooks.register(
                 ClientPlayNetworking::send,
                 AdminPanelAuthClient::isSelfAuthorized,

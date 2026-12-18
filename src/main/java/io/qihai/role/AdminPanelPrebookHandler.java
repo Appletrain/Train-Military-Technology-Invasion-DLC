@@ -1,5 +1,7 @@
 package io.qihai.role;
 
+import com.habitrain.core.api.role.v2.RoleForceApi;
+import com.habitrain.core.api.role.v2.RoleKey;
 import io.qihai.QihaiMod;
 import io.qihai.content.admin.AdminPanelPrebookSavedData;
 import io.wifi.starrailexpress.api.SRERole;
@@ -49,7 +51,7 @@ public final class AdminPanelPrebookHandler {
     }
 
     /**
-     * 在 {@code assignRolesToPlayers} 读取强制表之前调用（由 mixin 注入）。
+     * 在 {@code assignRolesToPlayers} 读取强制表之前调用（由角色分配前回调触发）。
      * 仅处理本局实际参赛玩家。
      */
     public static void injectForcedPrebooks(ServerLevel level, List<ServerPlayer> players) {
@@ -83,7 +85,11 @@ public final class AdminPanelPrebookHandler {
                 data.clear(player);
                 continue;
             }
-            Harpymodloader.addToForcedRoles(role, player);
+            if (!RoleForceApi.instance().applyReservation(player, new RoleKey(bookedId))) {
+                usedRoles.remove(bookedId);
+                QihaiMod.LOGGER.warn("Could not apply prebook for {}: {}", name, bookedId);
+                continue;
+            }
             PENDING.add(new PendingPrebook(player.getUUID(), name, role));
             data.clear(player);
             QihaiMod.LOGGER.info("Injected admin prebook as forced: {} -> {}", name, bookedId);

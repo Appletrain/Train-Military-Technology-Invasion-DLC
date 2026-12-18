@@ -1,5 +1,16 @@
 package io.qihai;
 
+import io.wifi.starrailexpress.api.WorldInteractionRules;
+import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
+import io.qihai.role.AndersonActivationBeaconHandler;
+import io.qihai.role.AndersonEmployeeCandleHandler;
+import io.wifi.starrailexpress.contract.match.PlayerRuleEvents;
+import io.wifi.starrailexpress.contract.role.RoleBehaviorEvents;
+import io.wifi.starrailexpress.contract.role.RoleCatalogBridgeSpi;
+import io.wifi.starrailexpress.api.RoleSkill;
+import io.qihai.content.item.MechanicalRifleSprint;
+import io.qihai.role.lasthope.LastHopeEffectSuppressHandler;
+import net.minecraft.server.level.ServerPlayer;
 import io.qihai.content.combat.WeaponHealthTracker;
 import io.qihai.content.entity.TrainingDummyFakePlayer;
 import io.qihai.content.item.EmployeeCardItem;
@@ -98,6 +109,43 @@ public class QihaiMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        RoleCatalogBridgeSpi.registerPlayZone(new RoleCatalogBridgeSpi.PlayZonePredicate() {
+            @Override public net.minecraft.resources.ResourceLocation zoneId() {
+                return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MOD_ID, "training_ground");
+            }
+            @Override public boolean isEntityInActiveSandbox(net.minecraft.world.entity.Entity entity) {
+                return TrainingGroundZone.isInsideSimulatedGame(entity);
+            }
+            @Override public net.minecraft.world.phys.AABB isolatedBounds(net.minecraft.server.level.ServerLevel level) {
+                var active = TrainingGroundZone.get(level);
+                return active == null ? null : active.box();
+            }
+        });
+        SREMurderGameMode.registerBeforeAssignment(AdminPanelPrebookHandler::injectForcedPrebooks);
+        WorldInteractionRules.registerQueryFilter(TrainingGroundIsolation::shouldFilterTargets,
+                TrainingGroundIsolation::canCurrentActorAffect);
+        WorldInteractionRules.registerHiddenMarker((entity, viewer) ->
+                AndersonEmployeeCandleHandler.shouldHideFrom(entity, viewer)
+                        || AndersonActivationBeaconHandler.shouldHideFrom(entity, viewer));
+        WorldInteractionRules.registerDropVisibility((entity, viewer) ->
+                entity instanceof net.minecraft.world.entity.item.ItemEntity item
+                        && EmployeeCardItem.isEmployeeOnlyDrop(item.getItem())
+                        && !EmployeeCardItem.canPerceiveEmployeeOnlyDrop(viewer));
+        RoleSkill.registerActorScope(actor -> {
+            TrainingGroundIsolation.pushActor(actor);
+            return () -> TrainingGroundIsolation.popActor(actor);
+        });
+        RoleBehaviorEvents.BLOCK_EFFECT.register(LastHopeEffectSuppressHandler::shouldBlockAdd);
+        PlayerRuleEvents.BLOCK_SPRINT.register(MechanicalRifleSprint::blocksSprint);
+        PlayerRuleEvents.HANDLE_PICKUP.register((player, drop) -> {
+            if (!EmployeeCardItem.isEmployeeOnlyDrop(drop.getItem())) return false;
+            if (player instanceof ServerPlayer server && EmployeeCardItem.canPerceiveEmployeeOnlyDrop(server)
+                    && !drop.hasPickUpDelay() && !drop.isRemoved()) {
+                EmployeeCardItem.grantOrUpgrade(server);
+                drop.discard();
+            }
+            return true;
+        });
         LOGGER.info("QiHai (StarRailExpress addon) initializing...");
         PlayerJoinUtils.registerSkipPredicate(player -> player instanceof TrainingDummyFakePlayer);
         QihaiItems.register();

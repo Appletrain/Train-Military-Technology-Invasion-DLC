@@ -5,31 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "qihai.refmap.json",
   "mixins": [
-    "MechanicalRifleSprintMixin",
-    "AdminPanelPrebookForceMixin",
-    "EmployeeOnlyCardItemEntityMixin",
-    "EmployeeOnlyCardVisibilityMixin",
-    "AndersonCandleTrackingMixin",
-    "ConnectionChannelAccess",
-    "CommonListenerConnectionAccess",
-    "PlayerListTrainingDummyMixin",
-    "GameUtilsTrainingGroundMixin",
-    "LastHopeWinBlockMixin",
-    "LastHopeStopGameBlockMixin",
-    "LastHopeEffectSuppressMixin",
-    "RoleSkillTrainingGroundMixin",
-    "ServerLevelTrainingGroundPlayersMixin",
-    "LevelTrainingGroundEntitiesMixin"
+    "PlayerListTrainingDummyMixin"
   ],
   "client": [
-    "client.MechanicalRifleHoldPoseMixin",
-    "client.EmployeeOnlyCardItemRenderMixin",
-    "client.AndersonCandleRenderMixin",
-    "client.RoleNameRendererLurkingSpectatorMixin",
-    "client.AbstractClientPlayerTrainingDummySkinMixin",
-    "client.PlayerInfoTrainingDummySkinMixin",
-    "client.SREGameWorldComponentTrainingGroundMixin",
-    "client.OlderTrapHotbarLockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

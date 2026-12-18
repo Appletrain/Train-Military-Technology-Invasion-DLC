@@ -9,3 +9,5 @@ accessible	class	net/minecraft/world/item/ItemCooldowns$CooldownInstance
 accessible	field	net/minecraft/world/item/ItemCooldowns$CooldownInstance	endTime	I
 accessible	field	net/minecraft/world/item/ItemCooldowns	tickCount	I
 accessible	field	net/minecraft/world/item/ItemCooldowns	cooldowns	Ljava/util/Map;
+accessible	field	net/minecraft/network/Connection	channel	Lio/netty/channel/Channel;
+accessible	field	net/minecraft/server/network/ServerCommonPacketListenerImpl	connection	Lnet/minecraft/network/Connection;

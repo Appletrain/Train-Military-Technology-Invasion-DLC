@@ -16,26 +16,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class LastHopeWinBlockHandler {
 
-    /** 允许 {@link io.wifi.starrailexpress.game.GameUtils#stopGame}（仅 last_hope 自身胜利路径）。 */
-    private static final ThreadLocal<Boolean> ALLOW_STOP_GAME = ThreadLocal.withInitial(() -> false);
-
     private LastHopeWinBlockHandler() {
     }
 
     public static void register() {
         AllowGameEnd.EVENT.register(LastHopeWinBlockHandler::allowGameEnd);
-    }
-
-    public static void beginAllowStopGame() {
-        ALLOW_STOP_GAME.set(true);
-    }
-
-    public static void endAllowStopGame() {
-        ALLOW_STOP_GAME.remove();
-    }
-
-    public static boolean isStopGameAllowed() {
-        return Boolean.TRUE.equals(ALLOW_STOP_GAME.get());
+        io.wifi.starrailexpress.contract.match.GameLifecycleEvents.ALLOW_STOP.register((level, winnerId) ->
+                !shouldBlockGameEnd(level) || isAllowedCustomWinner(winnerId));
     }
 
     private static WinStatus allowGameEnd(ServerLevel serverLevel, WinStatus winStatus, boolean isLooseEnd) {

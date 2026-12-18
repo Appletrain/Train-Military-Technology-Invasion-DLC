@@ -34,14 +34,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class QihaiAdaptationAuditTest {
 
-    private static final Set<String> STRIPPED_DEPENDENCY_KEYS = Set.of(
-            "depends",
-            "suggests",
-            "recommends",
-            "breaks",
-            "conflicts"
-    );
-
     private static Path projectDir() {
         String prop = System.getProperty("qihai.projectDir");
         assertNotNull(prop, "qihai.projectDir system property must be set");
@@ -110,10 +102,15 @@ class QihaiAdaptationAuditTest {
             try (InputStream in = jar.getInputStream(modJsonEntry)) {
                 JsonObject modJson = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                         .getAsJsonObject();
-                for (String key : STRIPPED_DEPENDENCY_KEYS) {
-                    assertFalse(modJson.has(key),
-                            "release fabric.mod.json must not contain '" + key + "' (stripModDepends)");
-                }
+                JsonObject depends = modJson.getAsJsonObject("depends");
+                assertNotNull(depends, "Fabric Loader must be able to resolve QiHai dependencies");
+                assertEquals(">=0.18.2", depends.get("fabricloader").getAsString());
+                assertEquals("~1.21.1", depends.get("minecraft").getAsString());
+                assertEquals(">=21", depends.get("java").getAsString());
+                assertEquals("*", depends.get("fabric-api").getAsString());
+                assertEquals(">=5.1.0", depends.get("starrailexpress").getAsString());
+                assertEquals(">=2.2.0", depends.get("habitrain_core").getAsString());
+                assertNotNull(jar.getEntry(modJson.get("accessWidener").getAsString()));
             }
 
             List<String> leaks = new ArrayList<>();

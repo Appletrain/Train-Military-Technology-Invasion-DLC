@@ -1,6 +1,5 @@
 package io.qihai.content.entity;
 
-import io.qihai.mixin.CommonListenerConnectionAccess;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -23,7 +22,7 @@ public class DummyPlayPacketListener extends ServerGamePacketListenerImpl {
         if (player == null || player.connection instanceof DummyPlayPacketListener) {
             return;
         }
-        Connection connection = ((CommonListenerConnectionAccess) player.connection).qihai$getConnection();
+        Connection connection = player.connection.connection;
         new DummyPlayPacketListener(
                 player.server,
                 connection,

@@ -2,7 +2,6 @@ package io.qihai.content.entity;
 
 import io.netty.channel.Channel;
 import io.netty.channel.embedded.EmbeddedChannel;
-import io.qihai.mixin.ConnectionChannelAccess;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.PacketSendListener;
@@ -19,7 +18,7 @@ public class DummyClientConnection extends Connection {
 
     public DummyClientConnection(PacketFlow flow) {
         super(flow);
-        ((ConnectionChannelAccess) this).qihai$setChannel(new EmbeddedChannel());
+        this.channel = new EmbeddedChannel();
     }
 
     @Override
@@ -61,7 +60,7 @@ public class DummyClientConnection extends Connection {
 
     /** 显式关闭并释放假人持有的 EmbeddedChannel，防止缓冲区与流水线泄漏。 */
     public void closeChannel() {
-        Channel channel = ((ConnectionChannelAccess) this).qihai$getChannel();
+        Channel channel = this.channel;
         if (channel == null) {
             return;
         }

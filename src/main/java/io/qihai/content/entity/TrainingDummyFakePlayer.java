@@ -7,7 +7,6 @@ import io.qihai.content.item.TrackMoveBinding;
 import io.qihai.content.item.TrackMoveItem;
 import io.qihai.content.item.TrainingGroundRespawn;
 import io.qihai.content.item.TrainingGroundZone;
-import io.qihai.mixin.CommonListenerConnectionAccess;
 import io.wifi.starrailexpress.cca.ParticipationComponent;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -208,7 +207,7 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
 
     public void removeDummy() {
         Connection rawConnection = this.connection != null
-                ? ((CommonListenerConnectionAccess) this.connection).qihai$getConnection()
+                ? this.connection.connection
                 : null;
         TrackMoveBinding.clearDummy(getUUID());
         TrainingGroundRespawn.clear(getUUID());
