@@ -1,5 +1,7 @@
 package io.qihai.network;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import io.qihai.QihaiMod;
 import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.content.admin.AdminPanelAuditLog;
@@ -80,7 +82,7 @@ public record AdminPanelDummyBuyShopC2SPayload(UUID dummyId, int index) implemen
             AdminPanelDummyInfoSyncS2CPayload.sendTo(actor, dummy.getUUID());
             return;
         }
-        shop.addToBalance(-price);
+        shop.award(-price, LedgerCategory.MODIFIER_EFFECT);
         actor.sendSystemMessage(Component.translatable(
                 "screen.qihai.admin_panel.training_dummy.shop.bought",
                 dummy.getGameProfile().getName(), itemName, price));

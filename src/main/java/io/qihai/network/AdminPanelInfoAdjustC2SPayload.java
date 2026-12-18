@@ -1,5 +1,7 @@
 package io.qihai.network;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import io.qihai.QihaiMod;
 import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.content.admin.AdminPanelAuditLog;
@@ -73,7 +75,7 @@ public record AdminPanelInfoAdjustC2SPayload(
             }
             SREPlayerShopComponent shop = SREPlayerShopComponent.KEY.get(target);
             if (shop != null) {
-                shop.addToBalance(delta);
+                shop.award(delta, LedgerCategory.MODIFIER_EFFECT);
             }
             String sign = delta > 0 ? "+" + delta : String.valueOf(delta);
             AdminPanelAuditLog.log(actor.server, actor,
