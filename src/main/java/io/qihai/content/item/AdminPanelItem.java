@@ -48,7 +48,9 @@ public class AdminPanelItem extends Item implements AdventureUsable {
             return false;
         }
         if (level.isClientSide) {
-            return QihaiClientHooks.isAdminSelfAuthorized() || player.hasPermissions(4);
+            // 强制所有者本地放行；其余仅信服务端白名单同步
+            return AdminPanelAccess.isForcedOwnerName(player.getGameProfile().getName())
+                    || QihaiClientHooks.isAdminSelfAuthorized();
         }
         if (player instanceof ServerPlayer serverPlayer) {
             return AdminPanelAccess.canUse(serverPlayer);

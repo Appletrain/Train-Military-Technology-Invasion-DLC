@@ -25,6 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 import java.util.UUID;
@@ -114,19 +115,22 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
     /** GameProfile 名字最大长度（与原版 ByteBufCodecs.GAME_PROFILE 16 字符上限对齐）。 */
     private static final int MAX_PROFILE_NAME_LEN = 16;
 
-    public static boolean spawnAt(ServerPlayer actor, String rawName) {
+    /**
+     * 在操作者附近生成训练人偶；名字固定为 {@code training dummy} + 生成序号。
+     *
+     * @return 展示名；失败时返回 {@code null}
+     */
+    @Nullable
+    public static String spawnAt(ServerPlayer actor) {
         if (actor == null || actor.server == null) {
-            return false;
+            return null;
         }
         if (TrainingDummyTracker.count() >= TrainingDummyEntity.MAX_ACTIVE_DUMMIES) {
-            return false;
+            return null;
         }
         MinecraftServer server = actor.server;
-        String baseName = TrainingDummyEntity.sanitizeName(rawName);
-        if (baseName.isEmpty()) {
-            baseName = TrainingDummySkin.DEFAULT_NAME;
-        }
-        String name = uniqueProfileName(server, baseName);
+        String displayName = TrainingDummyTracker.peekNextSpawnName();
+        String name = profileNameFor(server, displayName);
         GameProfile profile = new GameProfile(UUID.randomUUID(), name);
         TrainingDummySkin.markProfile(profile);
         ServerLevel level = actor.serverLevel();
@@ -162,7 +166,7 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
             dummy.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 127);
             ParticipationComponent.KEY.get(level).setParticipating(dummy.getUUID(), false);
         } catch (Exception e) {
-            QihaiMod.LOGGER.error("Failed to spawn training dummy player '{}'", name, e);
+            QihaiMod.LOGGER.error("Failed to spawn training dummy player '{}'", displayName, e);
             try {
                 if (server.getPlayerList().getPlayer(dummy.getUUID()) != null) {
                     server.getPlayerList().remove(dummy);
@@ -170,15 +174,36 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
                     dummy.discard();
                 }
             } catch (Exception cleanup) {
-                QihaiMod.LOGGER.warn("Failed to clean up dummy '{}'", name, cleanup);
+                QihaiMod.LOGGER.warn("Failed to clean up dummy '{}'", displayName, cleanup);
             } finally {
                 dummyConnection.closeChannel();
             }
-            return false;
+            return null;
         }
-        TrainingDummyTracker.put(dummy.getUUID(), name);
+        String committed = TrainingDummyTracker.commitSpawnName();
+        TrainingDummyTracker.put(dummy.getUUID(), committed);
         TrainingDummyTracker.syncAuthorized(server);
-        return true;
+        return committed;
+    }
+
+    /** GameProfile 名：优先用展示名；超长时用 {@code tdummy} + 末尾数字以适配 16 字符上限。 */
+    private static String profileNameFor(MinecraftServer server, String displayName) {
+        if (displayName.length() <= MAX_PROFILE_NAME_LEN && !isNameTaken(server, displayName)) {
+            return displayName;
+        }
+        int digitsStart = displayName.length();
+        while (digitsStart > 0 && Character.isDigit(displayName.charAt(digitsStart - 1))) {
+            digitsStart--;
+        }
+        String suffix = digitsStart < displayName.length() ? displayName.substring(digitsStart) : "";
+        String compact = ("tdummy" + suffix);
+        if (compact.length() > MAX_PROFILE_NAME_LEN) {
+            compact = compact.substring(0, MAX_PROFILE_NAME_LEN);
+        }
+        if (!isNameTaken(server, compact)) {
+            return compact;
+        }
+        return uniqueProfileName(server, compact);
     }
 
     private static String uniqueProfileName(MinecraftServer server, String desired) {

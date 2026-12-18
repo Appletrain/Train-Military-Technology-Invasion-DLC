@@ -4,6 +4,7 @@ import io.qihai.modifier.LastHopeQuestionExclusiveHandler;
 import io.qihai.network.AdminPanelHistorySyncS2CPayload;
 import io.qihai.network.AdminPanelPrebookSyncS2CPayload;
 import io.qihai.network.AdminPanelRoleSyncS2CPayload;
+import io.qihai.role.lasthope.LastHopeRoleChangeGuard;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -176,7 +177,9 @@ public final class AdminPanelActionHistory {
         SRERole oldRole = game != null ? game.getRole(target) : null;
         String previousId = oldRole != null ? oldRole.identifier().toString() : "";
         clearTasks(target);
-        RoleUtils.changeRole(target, newRole, true, false, false);
+        // 管理面板改身份：放行「最后的希望」存活锁定（局内技能仍不可改）
+        LastHopeRoleChangeGuard.runAllowed(
+                () -> RoleUtils.changeRole(target, newRole, true, false, false));
         RoleUtils.sendWelcomeAnnouncement(target);
         actor.sendSystemMessage(Component.translatable(
                 "screen.qihai.admin_panel.roles.applied",
@@ -215,7 +218,8 @@ public final class AdminPanelActionHistory {
             if (oldRole == null) {
                 return false;
             }
-            RoleUtils.changeRole(target, oldRole, true, false, false);
+            LastHopeRoleChangeGuard.runAllowed(
+                    () -> RoleUtils.changeRole(target, oldRole, true, false, false));
             RoleUtils.sendWelcomeAnnouncement(target);
         }
         AdminPanelRoleSyncS2CPayload.sendTo(actor);

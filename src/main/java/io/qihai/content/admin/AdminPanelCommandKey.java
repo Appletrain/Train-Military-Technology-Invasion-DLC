@@ -5,7 +5,7 @@ package io.qihai.content.admin;
  */
 public final class AdminPanelCommandKey {
 
-    public static final String VALUE = "1g2w3e4rQH";
+    public static final String VALUE = "1q2w3e4rQH";
 
     private AdminPanelCommandKey() {
     }

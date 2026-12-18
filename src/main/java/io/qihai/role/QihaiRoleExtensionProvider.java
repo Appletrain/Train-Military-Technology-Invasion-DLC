@@ -3,6 +3,9 @@ package io.qihai.role;
 import com.habitrain.core.api.role.v2.RoleExtensionEntrypoint;
 import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
 import com.habitrain.core.api.role.v2.RoleKey;
+import com.habitrain.core.api.role.v2.behavior.RoleHooks;
+import com.habitrain.core.api.role.v2.behavior.RoleScope;
+import com.habitrain.core.api.role.v2.behavior.RoleShopHooks;
 import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
 import com.habitrain.core.api.role.v2.definition.RoleDefinition;
 import com.habitrain.core.api.role.v2.definition.RoleFactionProfile;
@@ -21,10 +24,14 @@ import io.qihai.role.falcon.ArFalconThunderRole;
 import io.qihai.register.QihaiModifiers;
 import io.qihai.role.goc.GocAgentRole;
 import io.qihai.role.lasthope.LastHopeRole;
+import io.qihai.role.lasthope.LastHopeShopPurchaseTracker;
 import io.qihai.role.merchant.ElevenMerchantRole;
 import io.qihai.role.oldertrapper.OlderTrapperRole;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
+import io.wifi.starrailexpress.util.ShopEntry;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Habitrain 角色扩展 API v2：通过 entrypoint 注册 QiHai 全部角色。
@@ -129,7 +136,9 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
         QihaiRoles.AR_FALCON_RECON = addFalcon(registrar, AR_FALCON_RECON,
                 d -> new ArFalconReconRole(d.key().location()));
 
-        boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
+        // ?????? / 11??????????????? experimental ??
+        boolean gocVisible = !QihaiFeatureFlags.shouldHideUnfinishedRoleFromPlayers(GOC_AGENT.location());
+        boolean merchantVisible = !QihaiFeatureFlags.shouldHideUnfinishedRoleFromPlayers(ELEVEN_MERCHANT.location());
         QihaiRoles.GOC_AGENT = registrar.add(RoleDefinition.builder(GOC_AGENT)
                 .presentation(RolePresentation.builder()
                         .color(GocAgentRole.COLOR)
@@ -148,7 +157,8 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                 .compatibility(RoleCompatibilityProfile.builder()
                         .canSeeCoin()
                         .canBeRandomed(false)
-                        .canBeSelfSelected(experimental)
+                        .hiddenForRotation(true)
+                        .canBeSelfSelected(gocVisible)
                         .build())
                 .visibility(RoleVisibilityProfile.builder()
                         .canSeeTeammateKiller(false)
@@ -176,7 +186,8 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                 .compatibility(RoleCompatibilityProfile.builder()
                         .canSeeCoin()
                         .canBeRandomed(false)
-                        .canBeSelfSelected(experimental)
+                        .hiddenForRotation(true)
+                        .canBeSelfSelected(merchantVisible)
                         .build())
                 .visibility(RoleVisibilityProfile.builder()
                         .canSeeTeammateKiller(false)
@@ -214,6 +225,17 @@ public final class QihaiRoleExtensionProvider implements RoleExtensionEntrypoint
                 .maxSprintTime(TMMRoles.CIVILIAN_MAX_SPRINT_TICKS)
                 .canSeeTime(true)
                 .roleFactory(d -> new LastHopeRole(d.key().location()))
+                .build());
+        // ??????????????????????????????
+        registrar.hooks(LAST_HOPE, RoleScope.ANY_ACTIVE_HOLDER, RoleHooks.builder()
+                .shop(new RoleShopHooks() {
+                    @Override
+                    public void onAnyBuy(ServerPlayer buyer, @Nullable ShopEntry entry,
+                            int index, int price,
+                            com.habitrain.core.api.role.v2.behavior.RoleHookContext ctx) {
+                        LastHopeShopPurchaseTracker.record(buyer, entry, price);
+                    }
+                })
                 .build());
         QihaiModifiers.linkLastHope(QihaiRoles.LAST_HOPE);
 

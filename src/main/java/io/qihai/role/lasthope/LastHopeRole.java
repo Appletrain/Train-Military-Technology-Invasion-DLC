@@ -1,7 +1,9 @@
 package io.qihai.role.lasthope;
 
+import io.qihai.compat.OptionalUpstreamApis;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
 import io.wifi.starrailexpress.index.TMMSounds;
@@ -10,7 +12,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * 最后的希望 — 中立阵营。
  * <p>
  * 击杀特效复用亡命徒时刻同款粒子与音效。
+ * 登场套装不可丢弃（{@link #onDropItem}）。
  */
 public class LastHopeRole extends NormalRole {
 
@@ -49,6 +54,36 @@ public class LastHopeRole extends NormalRole {
                 // 免疫地图「黑暗致死」
                 .setDarknessImmune(true)
                 .setRoleData(LastHopeRoleData::new);
+        OptionalUpstreamApis.disableSelfSelect(this);
+    }
+
+    /**
+     * Habitrain applyCommonProfiles 可能在 roleFactory 之后把 canBeRandomed 盖回 true；
+     * 赌徒 / 失忆患者等池走 {@link SRERole#canBeRandomed()}，此处硬锁 false。
+     */
+    @Override
+    public boolean canBeRandomed() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeRandomedDefination() {
+        return false;
+    }
+
+    @Override
+    public SRERole setCanBeRandomedByOtherRoles(boolean flag) {
+        this.canBeRandomed = false;
+        return this;
+    }
+
+    /** 登场刀 / 枪 / 撬棍 / 喷气背包及标记过的鞘翅、烟花、金靴不可丢弃。 */
+    @Override
+    public InteractionResult onDropItem(Player player, ItemStack item) {
+        if (LastHopeKit.isLocked(item)) {
+            return InteractionResult.FAIL;
+        }
+        return InteractionResult.PASS;
     }
 
     @Override

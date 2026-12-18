@@ -232,8 +232,7 @@ class QihaiAdaptationAuditTest {
                 Set.of("registerServerTargetBlocker", "registerProtectedRolePredicate", "registerClientUuidBlocker"));
         assertClassHasMethods(cl, "io/wifi/starrailexpress/api/ChargeableItemRegistry.class",
                 Set.of("exclude", "isExcluded"));
-        assertClassHasMethods(cl, "io/wifi/starrailexpress/PlayerJoinUtils.class",
-                Set.of("registerSkipPredicate"));
+        // registerSkipPredicate 仅 SRE 5.0+；运行时由 OptionalUpstreamApis 反射降级
         assertClassHasMethods(cl, "org/agmas/noellesroles/component/DeathPenaltyComponent.class",
                 Set.of("registerSustainRule"));
         assertClassHasMethods(cl, "io/wifi/starrailexpress/api/data/RoleData.class",

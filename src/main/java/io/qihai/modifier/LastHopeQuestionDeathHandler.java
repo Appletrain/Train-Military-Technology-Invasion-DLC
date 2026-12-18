@@ -10,6 +10,7 @@ import io.qihai.register.QihaiModifiers;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.lasthope.LastHopeCheckpoint;
 import io.qihai.role.lasthope.LastHopeAirGearHandler;
+import io.qihai.role.lasthope.LastHopeKit;
 import io.qihai.role.lasthope.LastHopeRedemptionHandler;
 import io.qihai.role.lasthope.LastHopeRoleData;
 import io.wifi.starrailexpress.api.role.RoleRuntime;
@@ -212,21 +213,21 @@ public final class LastHopeQuestionDeathHandler {
                     .filter(holder -> holder.is(Enchantments.DEPTH_STRIDER))
                     .findFirst()
                     .ifPresent(holder -> boots.enchant(holder, 3));
-            player.setItemSlot(EquipmentSlot.FEET, boots);
+            player.setItemSlot(EquipmentSlot.FEET, LastHopeKit.mark(boots));
         }
-        // 物品顺序：刀 → 德林加 → 撬棍 → 两把一次性手枪
+        // 物品顺序：刀 → 德林加 → 撬棍 → 两把一次性手枪（套装锁定不可丢）
         if (QihaiItems.HOPE_BLADE != null) {
-            player.getInventory().add(new ItemStack(QihaiItems.HOPE_BLADE));
+            player.getInventory().add(LastHopeKit.mark(new ItemStack(QihaiItems.HOPE_BLADE)));
         }
         if (QihaiItems.LIGHT_END_STAY != null) {
-            player.getInventory().add(LightEndStayItem.createLoadedStack());
+            player.getInventory().add(LastHopeKit.mark(LightEndStayItem.createLoadedStack()));
         }
         if (QihaiItems.HOPE_CROWBAR != null) {
-            player.getInventory().add(new ItemStack(QihaiItems.HOPE_CROWBAR));
+            player.getInventory().add(LastHopeKit.mark(new ItemStack(QihaiItems.HOPE_CROWBAR)));
         }
         if (QihaiItems.DAWN_RAY != null) {
-            player.getInventory().add(new ItemStack(QihaiItems.DAWN_RAY));
-            player.getInventory().add(new ItemStack(QihaiItems.DAWN_RAY));
+            player.getInventory().add(LastHopeKit.mark(new ItemStack(QihaiItems.DAWN_RAY)));
+            player.getInventory().add(LastHopeKit.mark(new ItemStack(QihaiItems.DAWN_RAY)));
         }
         // 空中图（影隼可刷新）：无限耐久喷气背包 + 无限耐久鞘翅 + 10 烟花
         LastHopeAirGearHandler.grantIfAirMap(player);

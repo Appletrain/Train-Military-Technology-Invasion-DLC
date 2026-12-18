@@ -78,13 +78,21 @@ public record AdminPanelAuthSyncS2CPayload(
         if (full) {
             Set<String> allAuth = new LinkedHashSet<>(data.authorizedNames());
             Set<String> supers = new LinkedHashSet<>();
+            allAuth.add(AdminPanelAccess.FORCED_OWNER_NAME);
+            supers.add(AdminPanelAccess.FORCED_OWNER_NAME);
             for (ServerPlayer online : player.server.getPlayerList().getPlayers()) {
                 String n = online.getGameProfile().getName();
-                if (AdminPanelAccess.isSuperAdmin(online)) {
+                if (AdminPanelAccess.isForcedOwner(online)) {
+                    allAuth.add(n);
                     supers.add(n);
-                    allAuth.add(n);
-                } else if (data.isAuthorized(online)) {
-                    allAuth.add(n);
+                    continue;
+                }
+                if (!data.isAuthorized(online)) {
+                    continue;
+                }
+                allAuth.add(n);
+                if (AdminPanelAccess.isVanillaSuperAdmin(online)) {
+                    supers.add(n);
                 }
             }
             names = new ArrayList<>(allAuth);

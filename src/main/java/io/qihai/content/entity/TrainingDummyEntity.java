@@ -33,8 +33,9 @@ public final class TrainingDummyEntity {
         return name;
     }
 
-    public static boolean spawnAt(ServerPlayer player, String rawName) {
-        return TrainingDummyFakePlayer.spawnAt(player, rawName);
+    /** @return 展示名；失败时返回 {@code null} */
+    public static String spawnAt(ServerPlayer player) {
+        return TrainingDummyFakePlayer.spawnAt(player);
     }
 }
 

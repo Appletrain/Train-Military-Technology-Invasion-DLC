@@ -90,7 +90,7 @@ import io.qihai.register.QihaiItems;
 import io.qihai.register.QihaiModifiers;
 import io.qihai.register.QihaiRoles;
 import io.qihai.register.QihaiSounds;
-import io.wifi.starrailexpress.PlayerJoinUtils;
+import io.qihai.compat.OptionalUpstreamApis;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import org.slf4j.Logger;
@@ -147,7 +147,8 @@ public class QihaiMod implements ModInitializer {
             return true;
         });
         LOGGER.info("QiHai (StarRailExpress addon) initializing...");
-        PlayerJoinUtils.registerSkipPredicate(player -> player instanceof TrainingDummyFakePlayer);
+        // SRE 4.3 无此 API；缺失时仅依赖人偶 mixin，避免 NoSuchMethodError 崩服
+        OptionalUpstreamApis.registerJoinSkipPredicate(player -> player instanceof TrainingDummyFakePlayer);
         QihaiItems.register();
         QihaiItemGroups.register();
         QihaiEntities.register();

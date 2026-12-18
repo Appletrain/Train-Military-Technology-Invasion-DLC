@@ -4,6 +4,7 @@ import io.qihai.client.admin.AdminPanelAuthClient;
 import io.qihai.client.admin.AdminPanelHistoryClient;
 import io.qihai.client.admin.AdminPanelPrebookClient;
 import io.qihai.client.admin.AdminPanelRoleClient;
+import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.network.AdminPanelAuthToggleC2SPayload;
 import io.qihai.network.AdminPanelChangeRoleC2SPayload;
 import io.qihai.network.AdminPanelGiveModifierC2SPayload;
@@ -304,9 +305,14 @@ public class AdminPanelScreen extends Screen {
     private void refreshRoleCatalog() {
         roleRows.clear();
         for (SRERole role : TMMRoles.ROLES.values()) {
-            if (role != null) {
-                roleRows.add(new RoleRow(role));
+            if (role == null) {
+                continue;
             }
+            // 暂时隐藏的未完工角色：未开 experimental 时不进管理面板目录
+            if (io.qihai.QihaiFeatureFlags.shouldHideUnfinishedRoleFromAdminCatalog(role.identifier())) {
+                continue;
+            }
+            roleRows.add(new RoleRow(role));
         }
         roleRows.sort(Comparator.comparing(
                 r -> RoleUtils.getRoleName(r.role()).getString(),
@@ -616,7 +622,7 @@ public class AdminPanelScreen extends Screen {
             int textMaxW = Math.max(20, toggleX - nameX - 6);
             drawFittedLeft(g, font, Component.literal(row.name()), nameX, rowY + 8, textMaxW, TEXT, false,
                     mouseX, mouseY, 10, tooltipSink);
-            Component status = row.owner()
+            Component status = AdminPanelAccess.isForcedOwnerName(row.name()) || row.owner()
                     ? Component.translatable("screen.qihai.admin_panel.status.owner").withStyle(ChatFormatting.GOLD)
                     : AdminPanelAuthClient.isAuthorized(row.name())
                     ? Component.translatable("screen.qihai.admin_panel.status.allowed").withStyle(ChatFormatting.GREEN)
@@ -638,8 +644,11 @@ public class AdminPanelScreen extends Screen {
     private void drawToggle(GuiGraphics g, PlayerRow row, int rowY, int mouseX, int mouseY) {
         int tx = contentX + contentW - TOGGLE_W - 6;
         int ty = rowY + (ROW_H - 4 - TOGGLE_H) / 2;
-        boolean allowed = AdminPanelAuthClient.isAuthorized(row.name());
-        boolean canToggle = AdminPanelAuthClient.isSelfSuperAdmin() && !row.owner();
+        boolean allowed = AdminPanelAuthClient.isAuthorized(row.name())
+                || AdminPanelAccess.isForcedOwnerName(row.name());
+        // 强制所有者锁定；其余白名单可由最高管理开关
+        boolean canToggle = AdminPanelAuthClient.isSelfSuperAdmin()
+                && !AdminPanelAccess.isForcedOwnerName(row.name());
         boolean hover = canToggle && mouseX >= tx && mouseX < tx + TOGGLE_W
                 && mouseY >= ty && mouseY < ty + TOGGLE_H;
         int bg = !canToggle ? 0x66443322
@@ -966,7 +975,7 @@ public class AdminPanelScreen extends Screen {
             int tx = contentX + contentW - TOGGLE_W - 6;
             int ty = rowY + (ROW_H - 4 - TOGGLE_H) / 2;
             if (AdminPanelAuthClient.isSelfSuperAdmin()
-                    && !row.owner()
+                    && !AdminPanelAccess.isForcedOwnerName(row.name())
                     && mouseX >= tx && mouseX < tx + TOGGLE_W
                     && mouseY >= ty && mouseY < ty + TOGGLE_H
                     && mouseY >= listTop && mouseY < listTop + listH) {

@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * 全球超自然联盟：特工（GOC Agent）。
  * <p>
- * 军事科技入侵 DLC 角色骨架：未完成机制前默认锁定不自然刷新、不入自选与配置池（{@link QihaiFeatureFlags#isExperimentalEnabled()} 开启时才可配置）。
+ * 军事科技入侵 DLC 角色骨架：未完成机制前暂时隐藏（介绍/轮换/自选/自然刷新）。
  */
 public class GocAgentRole extends NormalRole {
 
@@ -25,7 +25,8 @@ public class GocAgentRole extends NormalRole {
                 TMMRoles.CIVILIAN_MAX_SPRINT_TICKS,
                 true
         );
-        boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
+        // 暂时隐藏：不开放自然刷新 / 配置池；ID 仍注册以兼容存档
+        boolean publiclyVisible = !QihaiFeatureFlags.shouldHideUnfinishedRoleFromPlayers(id);
         this.setDefaultMax(0)
                 .setDefaultEnableChance(0)
                 .setCanSeeCoin(true)
@@ -34,7 +35,18 @@ public class GocAgentRole extends NormalRole {
                 .setCanUseInstinctAndNightVision(false)
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setCanBeRandomedByOtherRoles(false)
-                .setCanSetSpawnInfoInConfig(experimental)
+                .setCanSetSpawnInfoInConfig(publiclyVisible)
+                .setHiddenForRoleRotation(true)
                 .setRoleData(GocAgentRoleData::new);
+    }
+
+    @Override
+    public boolean canBeRandomed() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeRandomedDefination() {
+        return false;
     }
 }

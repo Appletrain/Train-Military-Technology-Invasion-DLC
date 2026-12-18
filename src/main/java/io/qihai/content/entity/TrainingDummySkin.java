@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 /** 训练人偶默认皮肤与 GameProfile 标记。 */
 public final class TrainingDummySkin {
 
-    public static final String DEFAULT_NAME = "训练假人";
+    public static final String DEFAULT_NAME = "training dummy";
     public static final String PROFILE_PROPERTY = "qihai_training_dummy";
     public static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "textures/entity/training_dummy.png");

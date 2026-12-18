@@ -5,12 +5,14 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "qihai.refmap.json",
   "mixins": [
-    "PlayerListTrainingDummyMixin"
+    "PlayerListTrainingDummyMixin",
+    "LastHopeRoleChangeLockMixin",
+    "LastHopeRoleChangeApiLockMixin"
   ],
   "client": [
+    "client.HideUnfinishedRolesIntroMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   }
 }
-

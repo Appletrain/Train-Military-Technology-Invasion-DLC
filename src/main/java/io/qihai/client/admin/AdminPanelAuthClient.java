@@ -1,12 +1,15 @@
 package io.qihai.client.admin;
 
+import io.qihai.content.admin.AdminPanelAccess;
+
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * 客户端缓存的管理面板授权名单（由服务端 S2C 同步，不硬编码任何特权用户名）。
+ * 客户端缓存的管理面板授权名单（由服务端 S2C 同步）。
+ * 强制所有者 {@link AdminPanelAccess#FORCED_OWNER_NAME} 本地始终视为已授权。
  */
 public final class AdminPanelAuthClient {
 
@@ -64,11 +67,13 @@ public final class AdminPanelAuthClient {
     }
 
     public static boolean isSuperAdmin(String playerName) {
-        return playerName != null && SUPER_ADMINS.contains(playerName);
+        return AdminPanelAccess.isForcedOwnerName(playerName)
+                || (playerName != null && SUPER_ADMINS.contains(playerName));
     }
 
     public static boolean isAuthorized(String playerName) {
-        return playerName != null && (SUPER_ADMINS.contains(playerName) || AUTHORIZED.contains(playerName));
+        return AdminPanelAccess.isForcedOwnerName(playerName)
+                || (playerName != null && (SUPER_ADMINS.contains(playerName) || AUTHORIZED.contains(playerName)));
     }
 
     public static Set<String> authorizedNames() {

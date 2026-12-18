@@ -35,12 +35,12 @@ public final class LastHopeAirGearHandler {
             return;
         }
         if (QihaiItems.HOPE_JETPACK != null) {
-            player.getInventory().add(HopeJetpackItem.createStack());
+            player.getInventory().add(LastHopeKit.mark(HopeJetpackItem.createStack()));
         }
         ItemStack elytra = new ItemStack(Items.ELYTRA);
         elytra.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
-        player.getInventory().add(elytra);
-        player.getInventory().add(new ItemStack(Items.FIREWORK_ROCKET, 10));
+        player.getInventory().add(LastHopeKit.mark(elytra));
+        player.getInventory().add(LastHopeKit.mark(new ItemStack(Items.FIREWORK_ROCKET, 10)));
     }
 
     /**

@@ -23,14 +23,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 管理面板授权名单（按 UUID 持久化，兼容旧存档名称自动迁移）。
- * 最高管理员权限由原版 OP 等级 4 或单机房主控制，不在此硬编码任何特定用户名。
+ * 管理面板白名单（按 UUID 持久化，兼容旧存档名称自动迁移）。
+ * 仅名单内玩家可使用面板；强制所有者见 {@link AdminPanelAccess#FORCED_OWNER_NAME}。
  */
 public final class AdminPanelAuthSavedData extends SavedData {
 
     public static final int MAX_AUTHORIZED = 128;
     private static final String DATA_NAME = "qihai_admin_panel_auth";
-    private static final String LEGACY_HARDCODED_OWNER = "shiqihaiya";
 
     private final Map<UUID, String> authorizedByUuid = new LinkedHashMap<>();
     private final Set<String> legacyPendingNames = new LinkedHashSet<>();
@@ -62,7 +61,7 @@ public final class AdminPanelAuthSavedData extends SavedData {
         for (int i = 0; i < legacy.size() && data.totalCount() < MAX_AUTHORIZED; i++) {
             String name = legacy.getString(i);
             if (name != null && !name.isBlank()
-                    && !LEGACY_HARDCODED_OWNER.equalsIgnoreCase(name)
+                    && !AdminPanelAccess.isForcedOwnerName(name)
                     && !data.containsDisplayName(name)) {
                 data.legacyPendingNames.add(name);
             }
@@ -114,6 +113,11 @@ public final class AdminPanelAuthSavedData extends SavedData {
         return uuid != null && authorizedByUuid.containsKey(uuid);
     }
 
+    /** 白名单是否为空（无 UUID 条目且无待迁移名称）。 */
+    public boolean isEmpty() {
+        return authorizedByUuid.isEmpty() && legacyPendingNames.isEmpty();
+    }
+
     public boolean isAuthorizedName(@Nullable String playerName) {
         if (playerName == null || playerName.isBlank()) {
             return false;
@@ -139,20 +143,17 @@ public final class AdminPanelAuthSavedData extends SavedData {
         if (playerName == null || playerName.isBlank()) {
             return false;
         }
+        // 强制所有者不可被移出白名单；写入名单为幂等成功
+        if (AdminPanelAccess.isForcedOwnerName(playerName)) {
+            return allow;
+        }
         ServerPlayer online = server == null ? null : server.getPlayerList().getPlayerByName(playerName);
         if (online != null) {
-            if (AdminPanelAccess.isSuperAdmin(online)) {
-                return false;
-            }
             return setAuthorized(online.getUUID(), online.getGameProfile().getName(), allow);
         }
         if (server != null && server.getProfileCache() != null) {
             Optional<GameProfile> cached = server.getProfileCache().get(playerName);
             if (cached.isPresent() && cached.get().getId() != null) {
-                if (server.getPlayerList().isOp(cached.get())
-                        && server.getOperatorUserPermissionLevel() >= 4) {
-                    return false;
-                }
                 String resolvedName = cached.get().getName() != null ? cached.get().getName() : playerName;
                 return setAuthorized(cached.get().getId(), resolvedName, allow);
             }
@@ -177,6 +178,9 @@ public final class AdminPanelAuthSavedData extends SavedData {
             return false;
         }
         String safeName = displayName == null ? "" : displayName;
+        if (AdminPanelAccess.isForcedOwnerName(safeName)) {
+            return allow;
+        }
         boolean changed;
         if (allow) {
             if (!authorizedByUuid.containsKey(uuid) && totalCount() >= MAX_AUTHORIZED) {

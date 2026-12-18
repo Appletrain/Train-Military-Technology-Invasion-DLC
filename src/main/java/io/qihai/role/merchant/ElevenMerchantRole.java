@@ -7,7 +7,7 @@ import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * 11商人 — 中立阵营骨架：未完成机制前默认锁定不自然刷新、不入自选与配置池。
+ * 11商人 — 中立阵营骨架：未完成机制前暂时隐藏（介绍/轮换/自选/自然刷新）。
  */
 public class ElevenMerchantRole extends NormalRole {
 
@@ -23,7 +23,8 @@ public class ElevenMerchantRole extends NormalRole {
                 TMMRoles.CIVILIAN_MAX_SPRINT_TICKS,
                 true
         );
-        boolean experimental = QihaiFeatureFlags.isExperimentalEnabled();
+        // 暂时隐藏：不开放自然刷新 / 配置池；ID 仍注册以兼容存档
+        boolean publiclyVisible = !QihaiFeatureFlags.shouldHideUnfinishedRoleFromPlayers(id);
         this.setDefaultMax(0)
                 .setDefaultEnableChance(0)
                 .setCanSeeCoin(true)
@@ -32,7 +33,18 @@ public class ElevenMerchantRole extends NormalRole {
                 .setCanUseInstinctAndNightVision(false)
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setCanBeRandomedByOtherRoles(false)
-                .setCanSetSpawnInfoInConfig(experimental)
+                .setCanSetSpawnInfoInConfig(publiclyVisible)
+                .setHiddenForRoleRotation(true)
                 .setRoleData(ElevenMerchantRoleData::new);
+    }
+
+    @Override
+    public boolean canBeRandomed() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeRandomedDefination() {
+        return false;
     }
 }

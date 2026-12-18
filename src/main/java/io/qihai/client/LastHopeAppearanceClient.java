@@ -10,12 +10,15 @@ import io.wifi.starrailexpress.client.util.MyBackgroundAmbience;
 import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
+import org.agmas.noellesroles.component.DeathPenaltyComponent;
 
 /**
- * 「最后的希望」外观与希望时刻音乐：复用亡命徒皮肤；希望时刻使用独立 BGM（音量 50%）。
+ * 「最后的希望」外观与希望时刻音乐：复用亡命徒皮肤；希望时刻使用独立 BGM。
+ * 希望时刻旁观者看向其他玩家时统一为 Steve/Alex（亡命徒惩罚同款）。
  */
 @Environment(EnvType.CLIENT)
 public final class LastHopeAppearanceClient {
@@ -40,6 +43,27 @@ public final class LastHopeAppearanceClient {
                 return null;
             }
             return OnGettingPlayerSkin.PlayerSkinResult.playerSkin(LOOSE_END_SKIN, PlayerSkin.Model.SLIM);
+        });
+
+        // 希望时刻 + 本地死亡惩罚：其他玩家统一默认皮肤（「最后的希望」已由上方监听器保留特殊皮）
+        OnGettingPlayerSkin.EVENT.register((player, originalSkin) -> {
+            if (player == null || !LastHopeRedemptionClient.isActive()) {
+                return null;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || !DeathPenaltyComponent.hasPenalty(mc.player)) {
+                return null;
+            }
+            if (SREClient.gameComponent != null) {
+                SRERole role = SREClient.gameComponent.getRole(player);
+                if (role != null && QihaiRoles.LAST_HOPE_ID.equals(role.identifier())) {
+                    return null;
+                }
+            }
+            boolean slim = originalSkin != null && originalSkin.model() == PlayerSkin.Model.SLIM;
+            return slim
+                    ? OnGettingPlayerSkin.PlayerSkinResult.alexSlim()
+                    : OnGettingPlayerSkin.PlayerSkinResult.steveWide();
         });
 
         AmbienceUtil.registerBackgroundAmbience(new MyBackgroundAmbience(

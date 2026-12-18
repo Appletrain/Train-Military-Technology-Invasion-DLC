@@ -50,6 +50,7 @@ public final class LastHopeRedemptionHandler {
     }
 
     public static void register() {
+        LastHopeSpectatorLockHandler.register();
         ServerTickEvents.END_SERVER_TICK.register(LastHopeRedemptionHandler::tick);
         OnPlayerDeath.EVENT.register((player, deathReason) -> {
             if (player instanceof ServerPlayer sp) {
@@ -71,6 +72,20 @@ public final class LastHopeRedemptionHandler {
         return uuid != null && PENDING_END.containsKey(uuid);
     }
 
+    /** 当前希望时刻中存活的「最后的希望」（供旁观镜头锁定）。 */
+    public static ServerPlayer findActiveLastHope(MinecraftServer server) {
+        if (server == null || PENDING_END.isEmpty()) {
+            return null;
+        }
+        for (UUID uuid : PENDING_END.keySet()) {
+            ServerPlayer p = server.getPlayerList().getPlayer(uuid);
+            if (p != null && GameUtils.isPlayerAliveAndSurvival(p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
     /** 以「最后的希望」身份复活后启动救赎时刻。 */
     public static void start(ServerPlayer player) {
         if (player == null || player.getServer() == null) {
@@ -80,6 +95,7 @@ public final class LastHopeRedemptionHandler {
         PENDING_END.put(player.getUUID(), end);
         syncAndTrigger(player.getServer(), end);
         silenceOtherSkills(player.getServer());
+        LastHopeSpectatorLockHandler.lockAllSpectators(player.getServer());
     }
 
     private static void tick(MinecraftServer server) {
@@ -104,7 +120,9 @@ public final class LastHopeRedemptionHandler {
             ServerPlayer player = server.getPlayerList().getPlayer(uuid);
             if (player == null) {
                 it.remove();
+                LastHopeSpectatorLockHandler.clearLocks(server, uuid);
                 LastHopeCheckpoint.clear(uuid);
+                LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, java.util.Set.of());
                 if (PENDING_END.isEmpty()) {
                     clearSkillSilence(server);
                     clearBar(server);
@@ -130,12 +148,14 @@ public final class LastHopeRedemptionHandler {
             }
 
             it.remove();
+            LastHopeSpectatorLockHandler.clearLocks(server, uuid);
             if (PENDING_END.isEmpty()) {
                 clearSkillSilence(server);
                 clearBar(server);
             }
             // 希望时刻结束：全体回溯（不含「最后的希望」本人）；本人始终死亡、不回溯
-            LastHopeCheckpoint.restoreOthers(player);
+            java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(player);
+            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, player);
             if (data != null) {
                 data.stopGlowPulse();
@@ -194,10 +214,12 @@ public final class LastHopeRedemptionHandler {
         if (PENDING_END.remove(uuid) == null) {
             return;
         }
+        LastHopeSpectatorLockHandler.clearLocks(server, uuid);
         ServerPlayer player = server.getPlayerList().getPlayer(uuid);
         // 中途死亡：同样触发全体回溯（本人已死、不回溯）
         if (player != null) {
-            LastHopeCheckpoint.restoreOthers(player);
+            java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(player);
+            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, player);
             if (data != null) {
                 data.stopGlowPulse();
@@ -207,6 +229,8 @@ public final class LastHopeRedemptionHandler {
             applyRewindBlackout(server);
         } else {
             LastHopeCheckpoint.clear(uuid);
+            // 无检查点回溯：完整回退希望时刻内购买
+            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, java.util.Set.of());
         }
         if (PENDING_END.isEmpty()) {
             clearSkillSilence(server);
@@ -253,8 +277,9 @@ public final class LastHopeRedemptionHandler {
     }
 
     private static void clearAll(MinecraftServer server) {
-        // 获胜/结束：关掉发光
+        // 获胜/结束：关掉发光；先清旁观锁定（需 PENDING_END 尚在）
         if (server != null) {
+            LastHopeSpectatorLockHandler.clearLocks(server, java.util.Set.copyOf(PENDING_END.keySet()));
             for (UUID uuid : PENDING_END.keySet()) {
                 ServerPlayer p = server.getPlayerList().getPlayer(uuid);
                 if (p == null) {
@@ -267,6 +292,10 @@ public final class LastHopeRedemptionHandler {
                     p.setGlowingTag(false);
                 }
             }
+            // 获胜路径不走检查点回溯：对时刻内购买做完整回退
+            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, java.util.Set.of());
+        } else {
+            LastHopeShopPurchaseTracker.clear();
         }
         PENDING_END.clear();
         LastHopeCheckpoint.clearAll();
@@ -279,5 +308,6 @@ public final class LastHopeRedemptionHandler {
     public static void clearServerStop() {
         PENDING_END.clear();
         LastHopeCheckpoint.clearAll();
+        LastHopeShopPurchaseTracker.clear();
     }
 }

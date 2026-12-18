@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import io.qihai.compat.OptionalUpstreamApis;
 import io.qihai.role.falcon.ArFalconRole;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
@@ -50,6 +51,7 @@ public class AndersonLurkingDisguiseRobotRole extends NormalRole {
                 // 激活后允许被他人本能透视看到
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setRoleData(AndersonLurkingDisguiseRobotRoleData::new);
+        OptionalUpstreamApis.disableSelfSelect(this);
     }
 
     @Override

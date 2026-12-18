@@ -13,6 +13,7 @@ import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
+import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import io.wifi.starrailexpress.cca.SRERoleDataPlayerComponent;
@@ -156,15 +157,15 @@ public final class LastHopeCheckpoint {
      * 希望时刻结束：回溯除「最后的希望」外的全体玩家与场地实体。
      * 本人状态故意不恢复。
      *
-     * @return true 若存在可回溯的会话（即使无人需要恢复也算成功）
+     * @return 实际被检查点回溯的玩家 UUID（供商店购买回退区分完整回退 / 仅关疯狂模式）
      */
-    public static boolean restoreOthers(ServerPlayer hopePlayer) {
+    public static Set<UUID> restoreOthers(ServerPlayer hopePlayer) {
         if (hopePlayer == null || !(hopePlayer.level() instanceof ServerLevel serverLevel)) {
-            return false;
+            return Set.of();
         }
         Session session = SESSIONS.remove(hopePlayer.getUUID());
         if (session == null) {
-            return false;
+            return Set.of();
         }
 
         for (ServerPlayer p : serverLevel.players()) {
@@ -173,6 +174,7 @@ public final class LastHopeCheckpoint {
         }
 
         UUID hopeId = hopePlayer.getUUID();
+        Set<UUID> restored = new HashSet<>();
         for (Map.Entry<UUID, LastHopeCheckpoint> entry : session.players.entrySet()) {
             if (entry.getKey().equals(hopeId)) {
                 continue;
@@ -184,9 +186,10 @@ public final class LastHopeCheckpoint {
                 continue;
             }
             restorePlayer(target, entry.getValue());
+            restored.add(entry.getKey());
         }
         restoreWorldEntities(serverLevel, session.worldEntitiesNbt, hopeId);
-        return true;
+        return restored;
     }
 
     /** @deprecated 使用 {@link #captureForHopeMoment} */
@@ -204,7 +207,7 @@ public final class LastHopeCheckpoint {
     /** @deprecated 使用 {@link #restoreOthers} */
     @Deprecated
     public static boolean restore(ServerPlayer player) {
-        return restoreOthers(player);
+        return !restoreOthers(player).isEmpty();
     }
 
     @Nullable
@@ -406,6 +409,12 @@ public final class LastHopeCheckpoint {
             if (item != null && entry.getValue() > 0) {
                 cooldowns.addCooldown(item, entry.getValue());
             }
+        }
+
+        // 检查点未快照疯狂模式：回溯时强制关闭
+        SREPlayerPsychoComponent psycho = SREPlayerPsychoComponent.KEY.get(player);
+        if (psycho.getPsychoTicks() > 0) {
+            psycho.stopPsychoAndSync();
         }
 
         for (CompoundTag effectTag : cp.effects) {
