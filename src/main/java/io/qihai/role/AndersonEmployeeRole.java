@@ -1,6 +1,6 @@
 package io.qihai.role;
 
-import io.qihai.compat.OptionalUpstreamApis;
+import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
 import io.wifi.starrailexpress.api.EggRole;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.SRERole;
@@ -51,7 +51,7 @@ public class AndersonEmployeeRole extends EggRole {
                 // 允许被他人本能透视看到（默认 DEFAULT/DEFAULT）
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setRoleData(AndersonEmployeeRoleData::new);
-        OptionalUpstreamApis.disableSelfSelect(this);
+        addFlag(RoleCompatibilityProfile.SELF_SELECT_DISABLED_FLAG);
         // 防止 v2 applyCommonProfiles / 旧配置把 minEnabledPlayer 写成 30
         this.spawnInfo.minEnabledPlayer = -1;
         this.defaultEnableNeedPlayerCount = -1;

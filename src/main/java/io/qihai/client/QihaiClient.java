@@ -1,5 +1,8 @@
 package io.qihai.client;
 
+import com.habitrain.core.api.role.v2.client.RoleArchiveVisibility;
+import io.qihai.QihaiFeatureFlags;
+
 import io.wifi.starrailexpress.api.WorldInteractionRules;
 import io.wifi.starrailexpress.event.client.OnRenderRoleName;
 import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
@@ -74,6 +77,7 @@ public class QihaiClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        RoleArchiveVisibility.register(QihaiFeatureFlags::shouldHideUnfinishedRoleFromPlayers);
         OnGettingPlayerSkin.PROFILE_SKINS.add(profile -> TrainingDummyClientSkin.isDummy(profile)
                 ? TrainingDummyClientSkin.skin() : null);
         OnRenderRoleName.suppressSpectatorRoleWhen(AndersonLurkingSpectatorHudClient::shouldSkipDefaultSpectatorRole);

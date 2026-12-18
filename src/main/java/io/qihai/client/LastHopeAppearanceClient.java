@@ -51,11 +51,12 @@ public final class LastHopeAppearanceClient {
                 return null;
             }
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || !DeathPenaltyComponent.hasPenalty(mc.player)) {
+            var penalty = mc.player == null ? null : DeathPenaltyComponent.KEY.peek(mc.player);
+            if (penalty == null || !penalty.hasPenalty()) {
                 return null;
             }
-            if (SREClient.gameComponent != null) {
-                SRERole role = SREClient.gameComponent.getRole(player);
+            if (RoleClient.game() != null) {
+                SRERole role = RoleClient.game().getRole(player);
                 if (role != null && QihaiRoles.LAST_HOPE_ID.equals(role.identifier())) {
                     return null;
                 }

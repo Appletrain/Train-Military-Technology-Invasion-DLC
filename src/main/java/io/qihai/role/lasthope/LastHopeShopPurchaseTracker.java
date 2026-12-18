@@ -1,6 +1,8 @@
 package io.qihai.role.lasthope;
 
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.util.ShopEntry;
@@ -112,7 +114,7 @@ public final class LastHopeShopPurchaseTracker {
         }
         if (shop != null) {
             if (refund > 0) {
-                shop.addToBalance(refund);
+                shop.mutateBalance(refund, LedgerCategory.ADMIN_OR_REFUND, QihaiRoles.LAST_HOPE_ID, null);
             }
             if (boughtGrenade) {
                 shop.grenadeLastPurchaseTime = 0L;

@@ -2,6 +2,7 @@ package io.qihai.role.lasthope;
 
 import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -51,7 +52,7 @@ public final class LastHopeSpectatorLockHandler {
             if (spectator == null || spectator.getUUID().equals(lastHope.getUUID())) {
                 continue;
             }
-            if (!GameUtils.isPlayerSpectator(spectator) && GameUtils.isPlayerAliveAndSurvival(spectator)) {
+            if (!GameUtils.isPlayerSpectator(spectator) && PlayerParticipation.isActive(spectator)) {
                 continue;
             }
             applyLock(spectator, lastHope, true);

@@ -79,7 +79,7 @@ public final class LastHopeRedemptionHandler {
         }
         for (UUID uuid : PENDING_END.keySet()) {
             ServerPlayer p = server.getPlayerList().getPlayer(uuid);
-            if (p != null && GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (PlayerParticipation.isActive(p)) {
                 return p;
             }
         }

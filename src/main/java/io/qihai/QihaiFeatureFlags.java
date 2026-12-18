@@ -21,6 +21,11 @@ public final class QihaiFeatureFlags {
     private QihaiFeatureFlags() {
     }
 
+    public static boolean hideInCatalog(ResourceLocation id, boolean authorizedAdmin) {
+        return authorizedAdmin ? shouldHideUnfinishedRoleFromAdminCatalog(id)
+                : shouldHideUnfinishedRoleFromPlayers(id);
+    }
+
     public static boolean isExperimentalEnabled() {
         if (Boolean.getBoolean(SYS_PROP)) {
             return true;

@@ -1,6 +1,6 @@
 package io.qihai.role.lasthope;
 
-import io.qihai.compat.OptionalUpstreamApis;
+import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.SRERole;
@@ -54,7 +54,7 @@ public class LastHopeRole extends NormalRole {
                 // 免疫地图「黑暗致死」
                 .setDarknessImmune(true)
                 .setRoleData(LastHopeRoleData::new);
-        OptionalUpstreamApis.disableSelfSelect(this);
+        addFlag(RoleCompatibilityProfile.SELF_SELECT_DISABLED_FLAG);
     }
 
     /**

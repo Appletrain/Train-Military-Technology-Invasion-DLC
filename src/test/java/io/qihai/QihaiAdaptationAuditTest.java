@@ -232,13 +232,34 @@ class QihaiAdaptationAuditTest {
                 Set.of("registerServerTargetBlocker", "registerProtectedRolePredicate", "registerClientUuidBlocker"));
         assertClassHasMethods(cl, "io/wifi/starrailexpress/api/ChargeableItemRegistry.class",
                 Set.of("exclude", "isExcluded"));
-        // registerSkipPredicate 仅 SRE 5.0+；运行时由 OptionalUpstreamApis 反射降级
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/PlayerJoinUtils.class", Set.of("registerSkipPredicate"));
+        assertClassHasMethods(cl, "io/wifi/starrailexpress/event/RoleChangeGuard.class", Set.of("denial"));
         assertClassHasMethods(cl, "org/agmas/noellesroles/component/DeathPenaltyComponent.class",
                 Set.of("registerSustainRule"));
         assertClassHasMethods(cl, "io/wifi/starrailexpress/api/data/RoleData.class",
                 Set.of("writeServerSnapshot", "readServerSnapshot"));
         assertClassHasMethods(cl, "io/wifi/starrailexpress/cca/SRERoleDataPlayerComponent.class",
                 Set.of("captureServerSnapshot", "restoreServerSnapshot"));
+    }
+
+    @Test
+    void archiveAndAdminUseDifferentVisibilityRules() {
+        String old = System.getProperty("qihai.experimental");
+        try {
+            for (boolean enabled : new boolean[] {false, true}) {
+                System.setProperty("qihai.experimental", Boolean.toString(enabled));
+                for (String path : List.of("goc_agent", "eleven_merchant")) {
+                    var role = net.minecraft.resources.ResourceLocation.parse("qihai:" + path);
+                    assertTrue(QihaiFeatureFlags.shouldHideUnfinishedRoleFromPlayers(role));
+                    assertTrue(QihaiFeatureFlags.hideInCatalog(role, false));
+                    assertEquals(!QihaiFeatureFlags.isExperimentalEnabled(), QihaiFeatureFlags.hideInCatalog(role, true));
+                    assertFalse(QihaiFeatureFlags.hideInCatalog(net.minecraft.resources.ResourceLocation.parse("other:" + path), false));
+                }
+            }
+        } finally {
+            if (old == null) System.clearProperty("qihai.experimental");
+            else System.setProperty("qihai.experimental", old);
+        }
     }
 
     @Test

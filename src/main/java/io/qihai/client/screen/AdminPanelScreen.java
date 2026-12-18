@@ -304,12 +304,13 @@ public class AdminPanelScreen extends Screen {
 
     private void refreshRoleCatalog() {
         roleRows.clear();
+        if (hiddenRole(selectedRoleId)) selectedRoleId = null;
         for (SRERole role : TMMRoles.ROLES.values()) {
             if (role == null) {
                 continue;
             }
             // 暂时隐藏的未完工角色：未开 experimental 时不进管理面板目录
-            if (io.qihai.QihaiFeatureFlags.shouldHideUnfinishedRoleFromAdminCatalog(role.identifier())) {
+            if (hiddenRole(role.identifier())) {
                 continue;
             }
             roleRows.add(new RoleRow(role));
@@ -318,6 +319,10 @@ public class AdminPanelScreen extends Screen {
                 r -> RoleUtils.getRoleName(r.role()).getString(),
                 String.CASE_INSENSITIVE_ORDER));
         applyRoleFilter();
+    }
+
+    private static boolean hiddenRole(ResourceLocation id) {
+        return io.qihai.QihaiFeatureFlags.hideInCatalog(id, AdminPanelAuthClient.isSelfAuthorized());
     }
 
     private void refreshModifierCatalog() {
@@ -1101,8 +1106,10 @@ public class AdminPanelScreen extends Screen {
                     ResourceLocation current = prebook
                             ? AdminPanelPrebookClient.getBookedRoleId(row.name())
                             : AdminPanelRoleClient.getRoleId(row.name());
-                    if (current != null) {
+                    if (current != null && !hiddenRole(current)) {
                         selectedRoleId = current;
+                    } else {
+                        selectedRoleId = null;
                     }
                 }
                 playClick();
@@ -1199,6 +1206,7 @@ public class AdminPanelScreen extends Screen {
 
     public void onAuthSynced() {
         refreshPlayers();
+        refreshRoleCatalog();
     }
 
     public void onRoleSynced() {

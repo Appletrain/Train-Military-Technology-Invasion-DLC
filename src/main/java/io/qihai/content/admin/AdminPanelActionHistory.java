@@ -159,6 +159,7 @@ public final class AdminPanelActionHistory {
 
     private static boolean forwardChangeRole(ServerPlayer actor, String playerName, @Nullable String roleId,
                                             boolean recordHistory) {
+        if (!AdminPanelAccess.canUse(actor)) return false;
         if (!GameUtils.isGameRunning(actor.level()) || roleId == null || roleId.isBlank()) {
             AdminPanelRoleSyncS2CPayload.sendTo(actor);
             return false;
@@ -197,6 +198,7 @@ public final class AdminPanelActionHistory {
     }
 
     private static boolean undoChangeRole(ServerPlayer actor, Action action) {
+        if (!AdminPanelAccess.canUse(actor)) return false;
         if (!GameUtils.isGameRunning(actor.level())) {
             AdminPanelRoleSyncS2CPayload.sendTo(actor);
             return false;
