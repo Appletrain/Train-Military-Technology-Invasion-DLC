@@ -86,6 +86,6 @@ public final class LastHopeQuestionExclusiveHandler {
             return;
         }
         ModifierRemoved.EVENT.invoker().removeModifier(player, modifier);
-        wmc.removeModifier(player.getUUID(), modifier);
+        wmc.clearModifier(player.getUUID(), modifier);
     }
 }

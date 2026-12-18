@@ -35,7 +35,7 @@ public final class PlayerModifierClear {
                 continue;
             }
             ModifierRemoved.EVENT.invoker().removeModifier(player, modifier);
-            wmc.removeModifier(player.getUUID(), modifier);
+            wmc.clearModifier(player.getUUID(), modifier);
         }
     }
 }

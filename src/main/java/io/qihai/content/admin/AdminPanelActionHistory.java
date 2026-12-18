@@ -248,8 +248,8 @@ public final class AdminPanelActionHistory {
         if (wmc == null) {
             return false;
         }
-        boolean had = wmc.isModifier(target.getUUID(), modifier);
-        wmc.addModifier(target.getUUID(), modifier);
+        boolean had = wmc.hasAdminModifier(target.getUUID(), modifier);
+        wmc.setAdminModifier(target.getUUID(), modifier, true);
         // 「最后的希望？」独占：管理面板发放后也强制清掉其余修饰符 / 拒绝叠加
         LastHopeQuestionExclusiveHandler.enforce(target);
         actor.sendSystemMessage(Component.translatable(
@@ -272,7 +272,7 @@ public final class AdminPanelActionHistory {
             AdminPanelRoleSyncS2CPayload.sendTo(actor);
             return false;
         }
-        // 变更前已拥有则撤销时不移除
+        // 只撤销这次新增的管理来源。职业、随机授予由各自的来源管理。
         if ("1".equals(action.previousId())) {
             return true;
         }
@@ -290,7 +290,7 @@ public final class AdminPanelActionHistory {
         if (wmc == null) {
             return false;
         }
-        wmc.removeModifier(target.getUUID(), modifier);
+        wmc.setAdminModifier(target.getUUID(), modifier, false);
         AdminPanelRoleSyncS2CPayload.sendTo(actor);
         return true;
     }
