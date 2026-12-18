@@ -1,6 +1,6 @@
 package io.qihai.role.falcon;
 
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import net.minecraft.ChatFormatting;
@@ -21,7 +21,7 @@ import java.util.List;
 public final class FalconSquadAnnounce {
 
     /** 召唤成功后等待多久开始播第一段。 */
-    public static final int INITIAL_DELAY_TICKS = GameConstants.getInTicks(0, 5);
+    public static final int INITIAL_DELAY_TICKS = RoundTime.ticks(0, 5);
 
     private FalconSquadAnnounce() {
     }
@@ -36,7 +36,7 @@ public final class FalconSquadAnnounce {
     }
 
     private static List<Segment> buildSegments() {
-        int gap = GameConstants.getInTicks(0, 5);
+        int gap = RoundTime.ticks(0, 5);
         List<Segment> list = new ArrayList<>();
         list.add(new Segment(
                 Component.translatable("message.qihai.falcon_squad.announce.1")

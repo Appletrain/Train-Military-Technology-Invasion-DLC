@@ -1,5 +1,6 @@
 package io.qihai.role.falcon;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.AndersonLurkingDisguiseTracker;
 import io.wifi.starrailexpress.api.SRERole;
@@ -99,7 +100,7 @@ public final class FalconSquadLinkHandler {
                         employee.getDisplayName())
                 .withStyle(ChatFormatting.AQUA);
         for (ServerPlayer p : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (!AndersonLurkingDisguiseTracker.isActivated(p)) {
@@ -148,7 +149,7 @@ public final class FalconSquadLinkHandler {
 
             for (ServerPlayer member : members) {
                 UUID id = member.getUUID();
-                if (GameUtils.isPlayerAliveAndSurvival(member)) {
+                if (PlayerParticipation.isActive(member)) {
                     member.getInventory().clearContent();
                     PENDING_UNREVIVABLE.add(id);
                     // killer 用 null，避免指挥官已是旁观者时连带逻辑异常

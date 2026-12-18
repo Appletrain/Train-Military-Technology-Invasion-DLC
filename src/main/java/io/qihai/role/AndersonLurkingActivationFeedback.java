@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.content.item.InfiniteConductorKey;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -84,7 +85,7 @@ public final class AndersonLurkingActivationFeedback {
         if (!(attacker instanceof ServerPlayer shooter) || !(victim instanceof ServerPlayer target)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(shooter) || !GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (!PlayerParticipation.isActive(shooter) || !PlayerParticipation.isActive(target)) {
             return false;
         }
         if (!AndersonLurkingDisguiseTracker.isActivatable(shooter)) {
@@ -112,7 +113,7 @@ public final class AndersonLurkingActivationFeedback {
             ServerPlayer online = player.server.getPlayerList().getPlayer(id);
             if (online == null
                     || !AndersonLurkingDisguiseTracker.isActivatable(online)
-                    || !GameUtils.isPlayerAliveAndSurvival(online)) {
+                    || !PlayerParticipation.isActive(online)) {
                 return;
             }
             applyAftermath(online);

@@ -6,8 +6,8 @@ import io.qihai.network.BlitzCameraS2CPayload;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup.Provider;
@@ -34,9 +34,9 @@ public class ArFalconBlitzRoleData extends SimpleRoleData {
 
     public static final String EFFECT_OWNER = "qihai:falcon_blitz";
     /** 未指定时长时与死射/突击对齐为 20 秒 */
-    public static final int SKILL_DURATION_TICKS = GameConstants.getInTicks(0, 20);
+    public static final int SKILL_DURATION_TICKS = RoundTime.ticks(0, 20);
     /** 技能自然结束后的缓慢 I 时长 */
-    public static final int END_SLOW_TICKS = GameConstants.getInTicks(0, 15);
+    public static final int END_SLOW_TICKS = RoundTime.ticks(0, 15);
     public static final String SWORD_TAG = "qihai_blitz_core_sword";
     /**
      * 钻石剑攻击速度修正（与基础 4.0 相加）。
@@ -119,7 +119,7 @@ public class ArFalconBlitzRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             return false;
         }
         if (isSkillActive()) {
@@ -155,7 +155,7 @@ public class ArFalconBlitzRoleData extends SimpleRoleData {
             tickEndSkillSlow(serverPlayer);
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             endSkill(serverPlayer, false);
             return;
         }

@@ -10,7 +10,7 @@ import io.qihai.role.falcon.FalconSquad;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -46,7 +46,7 @@ public final class AndersonEmployeeGroupOverloadHandler {
 
     private static boolean activate(RoleSkill.RoleSkillContext context) {
         ServerPlayer caster = context.player();
-        if (!GameUtils.isPlayerAliveAndSurvival(caster)) {
+        if (!PlayerParticipation.isActive(caster)) {
             return false;
         }
 
@@ -61,7 +61,7 @@ public final class AndersonEmployeeGroupOverloadHandler {
         double rangeSqr = RANGE * RANGE;
         int affected = 0;
         for (ServerPlayer other : caster.serverLevel().players()) {
-            if (other == caster || !GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (other == caster || !PlayerParticipation.isActive(other)) {
                 continue;
             }
             if (!TrainingGroundZone.canAffect(caster, other)) {

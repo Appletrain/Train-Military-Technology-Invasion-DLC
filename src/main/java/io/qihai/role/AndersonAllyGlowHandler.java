@@ -1,8 +1,8 @@
 package io.qihai.role;
 
 import com.habitrain.core.api.EffectOwnershipApi;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -15,7 +15,7 @@ import net.minecraft.world.effect.MobEffects;
 public final class AndersonAllyGlowHandler {
 
     public static final String EFFECT_OWNER = "qihai:anderson_ally_glow";
-    private static final int GLOW_DURATION_TICKS = GameConstants.getInTicks(0, 3600);
+    private static final int GLOW_DURATION_TICKS = RoundTime.ticks(0, 3600);
 
     /** 本局是否已发放过员工/猎鹰发光（供结束时清理）。 */
     private static boolean grantedThisRound;
@@ -50,14 +50,14 @@ public final class AndersonAllyGlowHandler {
         if (level == null || assigned < 0) {
             return;
         }
-        if (employeeSummoner && GameUtils.isPlayerAliveAndSurvival(summoner)) {
+        if (employeeSummoner && PlayerParticipation.isActive(summoner)) {
             grantHourGlow(summoner);
         }
     }
 
     /** 已有发光效果则不重复发放。 */
     public static void grantHourGlow(ServerPlayer player) {
-        if (player == null || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (player == null || !PlayerParticipation.isActive(player)) {
             return;
         }
         MobEffectInstance current = player.getEffect(MobEffects.GLOWING);

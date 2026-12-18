@@ -3,7 +3,7 @@ package io.qihai.network;
 import io.qihai.QihaiMod;
 import io.qihai.role.AndersonLurkingDisguiseTracker;
 import io.qihai.role.AndersonSpectatorIdentityRestrict;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.event.OnDeathWithBody;
 import io.wifi.starrailexpress.event.OnGameStarted;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
@@ -74,7 +74,7 @@ public record AndersonLurkingDisguiseSyncS2CPayload(List<Entry> entries) impleme
     }
 
     public static void syncAll() {
-        MinecraftServer server = SRE.SERVER;
+        MinecraftServer server = RoleRuntime.server();
         if (server == null) {
             return;
         }

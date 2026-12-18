@@ -1,5 +1,6 @@
 package io.qihai.content.item;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.content.combat.WeaponUseRestrictions;
 import io.wifi.starrailexpress.index.TMMSounds;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -136,7 +137,7 @@ public final class SemiAutoPistolReloadHandler {
         if (player == null || player.isRemoved() || !player.isAlive() || player.isSpectator()) {
             return false;
         }
-        if (!io.wifi.starrailexpress.game.GameUtils.isPlayerAliveAndSurvival(player) && !player.isCreative()) {
+        if (!PlayerParticipation.isActive(player) && !player.isCreative()) {
             return false;
         }
         return !WeaponUseRestrictions.isBlocked(player);

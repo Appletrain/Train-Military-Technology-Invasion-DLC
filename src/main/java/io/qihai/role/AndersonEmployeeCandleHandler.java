@@ -2,7 +2,7 @@ package io.qihai.role;
 
 import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
@@ -107,7 +107,7 @@ public final class AndersonEmployeeCandleHandler {
 
     @Nullable
     private static ServerLevel resolveLevel() {
-        MinecraftServer server = SRE.SERVER;
+        MinecraftServer server = RoleRuntime.server();
         if (server == null || activeDimension == null) {
             return null;
         }

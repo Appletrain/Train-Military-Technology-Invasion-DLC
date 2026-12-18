@@ -14,8 +14,8 @@ import io.wifi.starrailexpress.api.impl.SimpleRoleData;
 import io.wifi.starrailexpress.cca.PlayerBodyEntityComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -53,7 +53,7 @@ import java.util.UUID;
  */
 public class AndersonEmployeeRoleData extends SimpleRoleData {
 
-    public static final int LOOK_TICKS_REQUIRED = GameConstants.getInTicks(0, 3);
+    public static final int LOOK_TICKS_REQUIRED = RoundTime.ticks(0, 3);
     /** 识卡瞄准距离（格）。 */
     public static final double LOOK_RANGE = 5.0;
     /** 识卡距离误差（格）；有效距离 = {@link #LOOK_RANGE} + 本值。 */
@@ -66,13 +66,13 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
         return LOOK_RANGE + LOOK_RANGE_ERROR;
     }
 
-    public static final int ACTIVATE_TICKS_REQUIRED = GameConstants.getInTicks(0, 5);
+    public static final int ACTIVATE_TICKS_REQUIRED = RoundTime.ticks(0, 5);
     public static final double ACTIVATE_RANGE = 2.0;
 
-    public static final int PROXIMITY_SCAN_INTERVAL = GameConstants.getInTicks(0, 10);
+    public static final int PROXIMITY_SCAN_INTERVAL = RoundTime.ticks(0, 10);
     public static final double PROXIMITY_SCAN_RANGE = 5.0;
     /** 扫描命中警长后，仅员工视角高亮持续 tick。 */
-    public static final int SCAN_GLOW_TICKS = GameConstants.getInTicks(0, 1);
+    public static final int SCAN_GLOW_TICKS = RoundTime.ticks(0, 1);
 
     private UUID lookingTargetId;
     private int lookTicks;
@@ -214,7 +214,7 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
         if (isSummonChanneling()) {
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             proximityScanCooldown = 0;
             return;
         }
@@ -228,7 +228,7 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             if (isSummonChanneling()) {
                 cancelSummonChannel(serverPlayer);
             }
@@ -355,7 +355,7 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
             if (other == viewer) {
                 continue;
             }
-            if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (!PlayerParticipation.isActive(other)) {
                 continue;
             }
             if (viewer.distanceToSqr(other) > rangeSqr) {
@@ -376,7 +376,7 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
             if (other == viewer) {
                 continue;
             }
-            if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (!PlayerParticipation.isActive(other)) {
                 continue;
             }
             if (viewer.distanceToSqr(other) > rangeSqr) {
@@ -448,7 +448,7 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
             if (!(entity instanceof ServerPlayer other) || other == viewer || !other.isAlive()) {
                 return false;
             }
-            return GameUtils.isPlayerAliveAndSurvival(other)
+            return PlayerParticipation.isActive(other)
                     && AndersonLurkingDisguiseTracker.isActivatable(other);
         }, ACTIVATE_RANGE);
 
@@ -517,7 +517,7 @@ public class AndersonEmployeeRoleData extends SimpleRoleData {
             }
             if (entity instanceof Player other) {
                 return viewer.distanceTo(other) <= range
-                        && GameUtils.isPlayerAliveAndSurvival(other)
+                        && PlayerParticipation.isActive(other)
                         && isSheriffRoleLiving(viewer, other);
             }
             if (entity instanceof PlayerBodyEntity body) {

@@ -4,8 +4,8 @@ import com.habitrain.core.api.EffectOwnershipApi;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -21,10 +21,10 @@ import net.minecraft.world.entity.player.Player;
 public class ArFalconAssaultRoleData extends SimpleRoleData {
 
     public static final String EFFECT_OWNER = "qihai:falcon_assault";
-    public static final int SKILL_DURATION_TICKS = GameConstants.getInTicks(0, 20);
+    public static final int SKILL_DURATION_TICKS = RoundTime.ticks(0, 20);
     public static final double SEE_RANGE = 25.0;
     /** 换弹时间减少 5 秒 */
-    public static final int RELOAD_SPEEDUP_TICKS = GameConstants.getInTicks(0, 5);
+    public static final int RELOAD_SPEEDUP_TICKS = RoundTime.ticks(0, 5);
 
     private long skillEndGameTime;
 
@@ -49,7 +49,7 @@ public class ArFalconAssaultRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             return false;
         }
         if (isSkillActive()) {
@@ -81,7 +81,7 @@ public class ArFalconAssaultRoleData extends SimpleRoleData {
             }
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             endSkill(serverPlayer, false);
             return;
         }

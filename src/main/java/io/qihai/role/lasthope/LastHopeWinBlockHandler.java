@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
@@ -76,7 +77,7 @@ public final class LastHopeWinBlockHandler {
         }
         boolean hasLastHope = false;
         for (ServerPlayer player : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!PlayerParticipation.isActive(player)) {
                 continue;
             }
             if (game.isRole(player, QihaiRoles.LAST_HOPE)) {
@@ -98,7 +99,7 @@ public final class LastHopeWinBlockHandler {
             return false;
         }
         for (ServerPlayer player : level.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(player)
+            if (PlayerParticipation.isActive(player)
                     && game.isRole(player, QihaiRoles.LAST_HOPE)
                     && LastHopeRedemptionHandler.isActive(player.getUUID())) {
                 return true;

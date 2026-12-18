@@ -1,5 +1,6 @@
 package io.qihai.content.combat;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.content.entity.TrainingDummyFakePlayer;
 import io.qihai.content.item.TrainingGroundZone;
 import io.qihai.network.QihaiNetCodecs;
@@ -44,7 +45,7 @@ public final class ServerFirearmValidator {
         if (shooter == null || shooter.isRemoved() || !shooter.isAlive() || shooter.isSpectator()) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(shooter) && !shooter.isCreative()) {
+        if (!PlayerParticipation.isActive(shooter) && !shooter.isCreative()) {
             return false;
         }
         if (WeaponUseRestrictions.isBlocked(shooter)) {

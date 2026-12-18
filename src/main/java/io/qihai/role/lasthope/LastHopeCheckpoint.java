@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.combat.WeaponHealthTracker;
 import io.qihai.modifier.LastHopeQuestionDeathHandler;
@@ -139,7 +140,7 @@ public final class LastHopeCheckpoint {
                 continue;
             }
             // 仅快照当时存活者：希望时刻中途死亡者可被回溯救回；检查点前已死者保持旁观
-            if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (!PlayerParticipation.isActive(other)) {
                 continue;
             }
             LastHopeCheckpoint snap = snapshotPlayer(other);
@@ -336,7 +337,7 @@ public final class LastHopeCheckpoint {
         if (body != null) {
             body.discard();
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             GameUtils.revivePlayer(player, cp.position.x, cp.position.y, cp.position.z);
         } else {
             player.setGameMode(GameType.ADVENTURE);

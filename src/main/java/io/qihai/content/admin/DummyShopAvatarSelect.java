@@ -1,7 +1,7 @@
 package io.qihai.content.admin;
 
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.component.ModComponents;
@@ -116,7 +116,7 @@ public final class DummyShopAvatarSelect {
             if (executioner == null || executioner.targetSelected) {
                 return false;
             }
-            if (!GameUtils.isPlayerAliveAndSurvival(target) || game.getRole(target) == null
+            if (!PlayerParticipation.isActive(target) || game.getRole(target) == null
                     || !game.getRole(target).isInnocent()) {
                 return false;
             }

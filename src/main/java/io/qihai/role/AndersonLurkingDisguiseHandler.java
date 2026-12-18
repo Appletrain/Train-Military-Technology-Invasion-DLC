@@ -6,12 +6,12 @@ import io.qihai.content.item.PistolMagazineItem;
 import io.qihai.network.AndersonLurkingDisguiseSyncS2CPayload;
 import io.qihai.register.QihaiItems;
 import io.qihai.register.QihaiRoles;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -114,7 +114,7 @@ public final class AndersonLurkingDisguiseHandler {
             }
         }
         if (game != null) {
-            SRE.REPLAY_MANAGER.updateRolesFromComponent(game);
+            RoleRuntime.replay().updateRolesFromComponent(game);
         }
         QihaiMod.LOGGER.info("Revealed lurking disguise robot true identity for {} player(s) at game end",
                 ids.size());
@@ -143,10 +143,10 @@ public final class AndersonLurkingDisguiseHandler {
         if (robot == null || !AndersonLurkingDisguiseTracker.isActivatable(robot)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(robot)) {
+        if (!PlayerParticipation.isActive(robot)) {
             return false;
         }
-        if (employee != null && !GameUtils.isPlayerAliveAndSurvival(employee)) {
+        if (employee != null && !PlayerParticipation.isActive(employee)) {
             return false;
         }
         SRERole trueRole = QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT;
@@ -331,7 +331,7 @@ public final class AndersonLurkingDisguiseHandler {
             return null;
         }
         for (ServerPlayer p : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (game.isRole(p, QihaiRoles.ANDERSON_EMPLOYEE)) {

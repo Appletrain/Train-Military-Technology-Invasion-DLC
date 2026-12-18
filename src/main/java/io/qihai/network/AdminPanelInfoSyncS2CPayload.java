@@ -1,7 +1,7 @@
 package io.qihai.network;
 
 import io.qihai.QihaiMod;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.replay.GameReplayData;
 import io.wifi.starrailexpress.api.replay.ReplayTimelineEvent;
@@ -144,7 +144,7 @@ public record AdminPanelInfoSyncS2CPayload(
     private static List<String> collectActions(UUID uuid, String playerName) {
         List<String> out = new ArrayList<>();
         try {
-            for (ReplayTimelineEvent event : SRE.REPLAY_MANAGER.getTimelineEvents(false)) {
+            for (ReplayTimelineEvent event : RoleRuntime.replay().getTimelineEvents(false)) {
                 if (!involvesPlayer(event, uuid)) {
                     continue;
                 }
@@ -162,7 +162,7 @@ public record AdminPanelInfoSyncS2CPayload(
 
         if (out.isEmpty()) {
             try {
-                GameReplayData data = SRE.REPLAY_MANAGER.currentReplayData;
+                GameReplayData data = RoleRuntime.replay().currentReplayData;
                 if (data != null) {
                     for (GameReplayData.ReplayEvent event : data.getTimeline()) {
                         if (event == null || event.isHidden()) {

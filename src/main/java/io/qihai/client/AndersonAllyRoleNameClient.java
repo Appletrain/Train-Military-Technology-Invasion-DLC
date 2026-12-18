@@ -3,9 +3,9 @@ package io.qihai.client;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.falcon.FalconSquad;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.event.client.OnRenderRoleName;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -28,7 +28,7 @@ public final class AndersonAllyRoleNameClient {
             if (!canSeeAllyIdentity(self, target)) {
                 return TrueFalseAndCustomResult.pass();
             }
-            SRERole targetRole = SREClient.gameComponent.getRole(target);
+            SRERole targetRole = RoleClient.game().getRole(target);
             if (targetRole == null) {
                 return TrueFalseAndCustomResult.pass();
             }
@@ -43,13 +43,13 @@ public final class AndersonAllyRoleNameClient {
     }
 
     private static boolean canSeeAllyIdentity(Player self, Player target) {
-        if (self == null || target == null || SREClient.gameComponent == null) {
+        if (self == null || target == null || RoleClient.game() == null) {
             return false;
         }
-        if (!SREClient.isPlayerAliveAndInSurvival()) {
+        if (!RoleClient.isPlayerAliveAndInSurvival()) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (!PlayerParticipation.isActive(target)) {
             return false;
         }
         return isAndersonAlly(self) && isAndersonAlly(target);
@@ -57,7 +57,7 @@ public final class AndersonAllyRoleNameClient {
 
     /** 员工 / 已激活潜伏机器人 / 任一猎鹰小队成员。 */
     private static boolean isAndersonAlly(Player player) {
-        SRERole role = SREClient.gameComponent.getRole(player);
+        SRERole role = RoleClient.game().getRole(player);
         if (role == null) {
             return false;
         }

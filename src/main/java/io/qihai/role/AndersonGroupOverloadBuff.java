@@ -1,6 +1,6 @@
 package io.qihai.role;
 
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -15,11 +15,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class AndersonGroupOverloadBuff {
 
-    public static final int DURATION_TICKS = GameConstants.getInTicks(0, 20);
+    public static final int DURATION_TICKS = RoundTime.ticks(0, 20);
     /** 换弹时间减少 5 秒 */
-    public static final int RELOAD_SPEEDUP_TICKS = GameConstants.getInTicks(0, 5);
+    public static final int RELOAD_SPEEDUP_TICKS = RoundTime.ticks(0, 5);
     /** 弹夹压弹减少 15 秒。开始时锁定，技能结束前已开始的压弹不会恢复这 15 秒。 */
-    public static final int MAGAZINE_REFILL_SPEEDUP_TICKS = GameConstants.getInTicks(0, 15);
+    public static final int MAGAZINE_REFILL_SPEEDUP_TICKS = RoundTime.ticks(0, 15);
 
     /** playerUUID → buff 结束的 gameTime */
     private static final Map<UUID, Long> BUFF_END = new ConcurrentHashMap<>();

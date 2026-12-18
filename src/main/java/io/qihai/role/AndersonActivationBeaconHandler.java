@@ -2,11 +2,11 @@ package io.qihai.role;
 
 import com.mojang.math.Transformation;
 import io.qihai.QihaiMod;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.minecraft.ChatFormatting;
@@ -167,7 +167,7 @@ public final class AndersonActivationBeaconHandler {
 
     @Nullable
     private static ServerLevel resolveLevel() {
-        MinecraftServer server = SRE.SERVER;
+        MinecraftServer server = RoleRuntime.server();
         if (server == null || activeDimension == null) {
             return null;
         }
@@ -236,7 +236,7 @@ public final class AndersonActivationBeaconHandler {
         if (!isBeaconEntity(entity)) {
             return InteractionResult.PASS;
         }
-        if (!(player instanceof ServerPlayer sp) || !GameUtils.isPlayerAliveAndSurvival(sp)) {
+        if (!(player instanceof ServerPlayer sp) || !PlayerParticipation.isActive(sp)) {
             return InteractionResult.FAIL;
         }
         if (!AndersonLurkingDisguiseTracker.isActivatable(sp)) {

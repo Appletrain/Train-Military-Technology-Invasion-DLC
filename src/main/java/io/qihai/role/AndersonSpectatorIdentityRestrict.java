@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -106,7 +107,7 @@ public final class AndersonSpectatorIdentityRestrict {
         }
         for (ServerPlayer player : level.players()) {
             if (AndersonLurkingDisguiseTracker.isLurkingRobot(player)
-                    && GameUtils.isPlayerAliveAndSurvival(player)) {
+                    && PlayerParticipation.isActive(player)) {
                 return true;
             }
         }
@@ -183,7 +184,7 @@ public final class AndersonSpectatorIdentityRestrict {
             return false;
         }
         for (ServerPlayer player : level.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(player) && game.isRole(player, ModRoles.CONSPIRATOR)) {
+            if (PlayerParticipation.isActive(player) && game.isRole(player, ModRoles.CONSPIRATOR)) {
                 return true;
             }
         }
@@ -196,7 +197,7 @@ public final class AndersonSpectatorIdentityRestrict {
         }
         for (UUID id : game.getAllWithRole(role)) {
             Player player = level.getPlayerByUUID(id);
-            if (GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (PlayerParticipation.isActive(player)) {
                 return true;
             }
         }

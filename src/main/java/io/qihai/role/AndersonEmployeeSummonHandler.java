@@ -11,8 +11,8 @@ import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameStarted;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -52,7 +52,7 @@ public final class AndersonEmployeeSummonHandler {
             case 2 -> CHANNEL_SECONDS_WAVE_2;
             default -> CHANNEL_SECONDS_WAVE_3;
         };
-        return GameConstants.getInTicks(0, seconds);
+        return RoundTime.ticks(0, seconds);
     }
 
     private AndersonEmployeeSummonHandler() {
@@ -88,7 +88,7 @@ public final class AndersonEmployeeSummonHandler {
 
     private static boolean tryStartChannel(RoleSkill.RoleSkillContext context) {
         ServerPlayer player = context.player();
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return false;
         }
 
@@ -140,7 +140,7 @@ public final class AndersonEmployeeSummonHandler {
 
     private static boolean tryStartChannelAsRobot(RoleSkill.RoleSkillContext context) {
         ServerPlayer player = context.player();
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return false;
         }
         if (!AndersonLurkingDisguiseTracker.isActivated(player)) {
@@ -328,7 +328,7 @@ public final class AndersonEmployeeSummonHandler {
             return;
         }
         for (ServerPlayer player : summoner.serverLevel().players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!PlayerParticipation.isActive(player)) {
                 continue;
             }
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());

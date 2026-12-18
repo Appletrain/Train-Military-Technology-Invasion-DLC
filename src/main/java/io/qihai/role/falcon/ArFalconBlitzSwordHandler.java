@@ -4,7 +4,7 @@ import io.qihai.QihaiMod;
 import io.qihai.content.combat.WeaponHealthTracker;
 import io.qihai.content.combat.WeaponUseRestrictions;
 import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -67,7 +67,7 @@ public final class ArFalconBlitzSwordHandler {
         if (!ArFalconBlitzRoleData.isBlitzCoreSword(stack)) {
             return InteractionResult.PASS;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(shooter) || !GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (!PlayerParticipation.isActive(shooter) || !PlayerParticipation.isActive(target)) {
             return InteractionResult.PASS;
         }
         if (WeaponUseRestrictions.isBlocked(shooter)) {
@@ -83,7 +83,7 @@ public final class ArFalconBlitzSwordHandler {
      * 受击红屏/音效/粒子；临时满击退抗性 + 恢复速度，确保目标不会被击退。
      */
     private static void playHitFeedback(ServerPlayer attacker, ServerPlayer target) {
-        if (!GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (!PlayerParticipation.isActive(target)) {
             return;
         }
         Vec3 before = target.getDeltaMovement();

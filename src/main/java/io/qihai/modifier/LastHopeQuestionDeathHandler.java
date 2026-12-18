@@ -1,5 +1,6 @@
 package io.qihai.modifier;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.item.LightEndStayItem;
 import io.qihai.network.LastHopeArriveS2CPayload;
@@ -11,7 +12,7 @@ import io.qihai.role.lasthope.LastHopeCheckpoint;
 import io.qihai.role.lasthope.LastHopeAirGearHandler;
 import io.qihai.role.lasthope.LastHopeRedemptionHandler;
 import io.qihai.role.lasthope.LastHopeRoleData;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
@@ -117,7 +118,7 @@ public final class LastHopeQuestionDeathHandler {
                 continue;
             }
             // 已被其它途径复活则取消倒计时
-            if (GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (PlayerParticipation.isActive(player)) {
                 it.remove();
                 CHECKPOINT_CAPTURED.remove(uuid);
                 LastHopeCheckpoint.clear(uuid);
@@ -183,7 +184,7 @@ public final class LastHopeQuestionDeathHandler {
         if (modifiers != null && QihaiModifiers.LAST_HOPE_QUESTION != null) {
             modifiers.removeModifier(player.getUUID(), QihaiModifiers.LAST_HOPE_QUESTION);
         }
-        SRE.REPLAY_MANAGER.recordPlayerRevival(player.getUUID(), lastHope);
+        RoleRuntime.replay().recordPlayerRevival(player.getUUID(), lastHope);
         // 立刻 10 秒关灯：除「最后的希望」外全员失明/黑暗
         triggerReviveBlackout(player);
         // 登场字幕：无底衬、角色色；字号与亡命徒原版 Title 一致
@@ -244,7 +245,7 @@ public final class LastHopeQuestionDeathHandler {
             if (p.getUUID().equals(reviving.getUUID())) {
                 continue;
             }
-            if (GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (PlayerParticipation.isActive(p)) {
                 count++;
             }
         }
@@ -262,7 +263,7 @@ public final class LastHopeQuestionDeathHandler {
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(lastHopePlayer.level());
         for (ServerPlayer p : lastHopePlayer.serverLevel().players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (game != null && QihaiRoles.LAST_HOPE != null

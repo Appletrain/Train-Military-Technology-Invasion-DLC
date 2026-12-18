@@ -1,5 +1,6 @@
 package io.qihai.content.combat;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.content.item.TrainingGroundZone;
 import io.qihai.network.WeaponHealthSyncS2CPayload;
 import io.qihai.role.AndersonLurkingActivationFeedback;
@@ -65,7 +66,7 @@ public final class WeaponHealthTracker {
      */
     public static boolean applyHit(ServerPlayer shooter, ServerPlayer target,
                                    ResourceLocation deathReason, int damage) {
-        if (!GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (!PlayerParticipation.isActive(target)) {
             return false;
         }
         if (!TrainingGroundZone.canAffect(shooter, target)) {
@@ -86,7 +87,7 @@ public final class WeaponHealthTracker {
 
         // 致命一击走正常击杀，让护盾与免疫一次的道具/技能先结算
         GameUtils.killPlayer(target, true, shooter, deathReason);
-        if (GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (PlayerParticipation.isActive(target)) {
             int restored = WeaponHealth.SHIELD_RESTORE;
             STATES.put(id, new State(restored, gameTime));
             sync(target, restored, gameTime);

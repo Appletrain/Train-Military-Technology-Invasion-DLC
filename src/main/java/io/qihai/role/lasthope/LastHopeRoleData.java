@@ -3,7 +3,7 @@ package io.qihai.role.lasthope;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -66,7 +66,7 @@ public class LastHopeRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (PlayerParticipation.isActive(serverPlayer)) {
             stripDisallowedEffects(serverPlayer);
         } else {
             stopGlowPulse();

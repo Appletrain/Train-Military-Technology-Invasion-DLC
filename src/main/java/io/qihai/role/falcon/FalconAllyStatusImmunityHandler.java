@@ -5,7 +5,7 @@ import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowPlayerDevoured;
 import io.wifi.starrailexpress.event.AllowPlayerMarked;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -28,7 +28,7 @@ public final class FalconAllyStatusImmunityHandler {
         AllowPlayerDevoured.EVENT.register((devourer, target) -> allowSkillOnTarget(target));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+                if (!PlayerParticipation.isActive(player)) {
                     continue;
                 }
                 if (!isStatusEffectImmuneTarget(player)) {
@@ -50,7 +50,7 @@ public final class FalconAllyStatusImmunityHandler {
         if (!(target instanceof ServerPlayer serverTarget)) {
             return true;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverTarget)) {
+        if (!PlayerParticipation.isActive(serverTarget)) {
             return true;
         }
         if (AndersonLurkingDisguiseTracker.isActivatable(serverTarget)) {

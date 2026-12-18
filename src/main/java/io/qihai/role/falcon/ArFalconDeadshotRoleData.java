@@ -6,8 +6,8 @@ import io.qihai.content.item.SemiAutoRifleItem;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -29,11 +29,11 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
 
     public static final String EFFECT_OWNER = "qihai:falcon_deadshot";
     /** 技能持续时间 15 秒 */
-    public static final int SKILL_DURATION_TICKS = GameConstants.getInTicks(0, 15);
+    public static final int SKILL_DURATION_TICKS = RoundTime.ticks(0, 15);
     /** 技能期间仅此一发 */
     public static final int SKILL_SHOTS = 1;
     /** 进入隐身所需静止时间 1 秒 */
-    public static final int STEALTH_ENTER_TICKS = GameConstants.getInTicks(0, 1);
+    public static final int STEALTH_ENTER_TICKS = RoundTime.ticks(0, 1);
     public static final double MOVE_THRESHOLD_SQR = 0.0004;
 
     /** 技能结束的游戏时间（≤0 表示未激活） */
@@ -76,7 +76,7 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             return false;
         }
         if (isSkillActive()) {
@@ -152,7 +152,7 @@ public class ArFalconDeadshotRoleData extends SimpleRoleData {
             }
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             endSkill(serverPlayer, false);
             return;
         }

@@ -2,7 +2,7 @@ package io.qihai.content.entity;
 
 import io.qihai.role.oldertrapper.OlderTrapTriggerTracker;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -157,7 +157,7 @@ public class OlderTrapEntity extends Entity {
     }
 
     private boolean canTrigger(Player player) {
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return false;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level());

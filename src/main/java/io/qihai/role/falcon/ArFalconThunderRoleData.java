@@ -5,8 +5,8 @@ import io.qihai.content.item.TrainingGroundZone;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -27,8 +27,8 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
 
     public static final String CASTER_EFFECT_OWNER = "qihai:falcon_thunder";
     public static final String ROOT_EFFECT_OWNER = "qihai:falcon_thunder_root";
-    public static final int CHARGE_TICKS = GameConstants.getInTicks(0, 5);
-    public static final int ROOT_TICKS = GameConstants.getInTicks(0, 5);
+    public static final int CHARGE_TICKS = RoundTime.ticks(0, 5);
+    public static final int ROOT_TICKS = RoundTime.ticks(0, 5);
     public static final double ROOT_RANGE = 10.0;
 
     /** 蓄力剩余 tick；0 表示未在蓄力 */
@@ -55,7 +55,7 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             return false;
         }
         if (isBusy()) {
@@ -82,7 +82,7 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             if (isBusy()) {
                 cancel(serverPlayer);
             }
@@ -148,7 +148,7 @@ public class ArFalconThunderRoleData extends SimpleRoleData {
             if (other == caster) {
                 continue;
             }
-            if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (!PlayerParticipation.isActive(other)) {
                 continue;
             }
             if (!TrainingGroundZone.canAffect(caster, other)) {

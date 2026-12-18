@@ -3,7 +3,7 @@ package io.qihai.role.falcon;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.TMMRoles;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.PlayerStaminaGetter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,7 +73,7 @@ public abstract class ArFalconRole extends NormalRole {
      * @param baseMaxSprint 职业基础体力上限（tick），不含药水倍率
      */
     public static void applyDoubleStaminaRecovery(Player player, float baseMaxSprint) {
-        if (!GameUtils.isPlayerAliveAndSurvival(player) || player.isSprinting()) {
+        if (!PlayerParticipation.isActive(player) || player.isSprinting()) {
             return;
         }
         if (!(player instanceof PlayerStaminaGetter stamina)) {

@@ -1,7 +1,7 @@
 package io.qihai.role;
 
 import io.qihai.register.QihaiRoles;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +17,7 @@ final class AndersonEmployeeCorpseLootClient {
 
     /** 激活后真实身份才是潜伏机器人。 */
     static boolean isActivatedRobot(Player player) {
-        return SREClient.gameComponent != null
-                && SREClient.gameComponent.isRole(player, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT);
+        return RoleClient.game() != null
+                && RoleClient.game().isRole(player, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT);
     }
 }

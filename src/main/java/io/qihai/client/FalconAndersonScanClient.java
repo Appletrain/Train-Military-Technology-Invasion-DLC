@@ -1,9 +1,9 @@
 package io.qihai.client;
 
 import io.qihai.register.QihaiRoles;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -53,14 +53,14 @@ public final class FalconAndersonScanClient {
         if (!(target instanceof Player other) || other == self) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+        if (!PlayerParticipation.isActive(other)) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (SREClient.gameComponent == null) {
+        if (RoleClient.game() == null) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (SREClient.gameComponent.isRole(other, QihaiRoles.ANDERSON_EMPLOYEE)
-                || SREClient.gameComponent.isRole(other, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT)) {
+        if (RoleClient.game().isRole(other, QihaiRoles.ANDERSON_EMPLOYEE)
+                || RoleClient.game().isRole(other, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT)) {
             return TrueFalseAndCustomResult.custom(GRAY_HIGHLIGHT);
         }
         return TrueFalseAndCustomResult.pass();

@@ -4,7 +4,7 @@ import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.role.falcon.FalconRemoteLinkTracker;
 import io.wifi.starrailexpress.api.data.RoleDataContext;
 import io.wifi.starrailexpress.api.impl.SimpleRoleData;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -81,7 +81,7 @@ public class AndersonLurkingDisguiseRobotRoleData extends SimpleRoleData {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+        if (!PlayerParticipation.isActive(serverPlayer)) {
             if (isSummonChanneling()) {
                 cancelSummonChannel(serverPlayer);
             }

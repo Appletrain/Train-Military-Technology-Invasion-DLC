@@ -1,7 +1,7 @@
 package io.qihai.content.item;
 
 import io.wifi.starrailexpress.event.AllowPlayerOpenLockedDoor;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -19,7 +19,7 @@ import org.agmas.noellesroles.init.ModItems;
 public final class InfiniteConductorKey {
 
     public static final String TAG = "qihai_infinite_conductor_key";
-    private static final int OPEN_COOLDOWN_TICKS = GameConstants.getInTicks(0, 10);
+    private static final int OPEN_COOLDOWN_TICKS = RoundTime.ticks(0, 10);
 
     private InfiniteConductorKey() {
     }

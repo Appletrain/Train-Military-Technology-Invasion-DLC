@@ -4,9 +4,9 @@ import io.qihai.register.QihaiRoles;
 import io.qihai.role.falcon.ArFalconReconVisionTracker;
 import io.qihai.role.falcon.FalconSquad;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.event.client.RoleInstinctEvents;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -50,10 +50,10 @@ public final class ArFalconReconInstinctRegister {
         if (!(target instanceof Player other) || other == viewer) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (SREClient.gameComponent == null) {
+        if (RoleClient.game() == null) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+        if (!PlayerParticipation.isActive(other)) {
             return TrueFalseAndCustomResult.pass();
         }
 
@@ -74,14 +74,14 @@ public final class ArFalconReconInstinctRegister {
     }
 
     private static boolean hasLivingRecon(Minecraft client) {
-        if (client.level == null || SREClient.gameComponent == null) {
+        if (client.level == null || RoleClient.game() == null) {
             return false;
         }
         for (Player p : client.level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
-            if (SREClient.gameComponent.isRole(p, QihaiRoles.AR_FALCON_RECON)) {
+            if (RoleClient.game().isRole(p, QihaiRoles.AR_FALCON_RECON)) {
                 return true;
             }
         }
@@ -89,18 +89,18 @@ public final class ArFalconReconInstinctRegister {
     }
 
     private static boolean isFalcon(Player player) {
-        if (SREClient.gameComponent == null) {
+        if (RoleClient.game() == null) {
             return false;
         }
-        SRERole role = SREClient.gameComponent.getRole(player);
+        SRERole role = RoleClient.game().getRole(player);
         return FalconSquad.isMember(role);
     }
 
     private static int highlightColor(Player other) {
-        if (SREClient.gameComponent == null) {
+        if (RoleClient.game() == null) {
             return 0xFF2E7D5B;
         }
-        SRERole role = SREClient.gameComponent.getRole(other);
+        SRERole role = RoleClient.game().getRole(other);
         if (role != null) {
             return role.color();
         }

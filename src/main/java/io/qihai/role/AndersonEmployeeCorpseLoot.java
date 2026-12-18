@@ -9,7 +9,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.content.gui.PlayerBodyEntityContainer;
 import io.wifi.starrailexpress.event.OnDeathWithBody;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -50,7 +50,7 @@ public final class AndersonEmployeeCorpseLoot {
         if (hand != InteractionHand.MAIN_HAND || !(entity instanceof PlayerBodyEntity body)) {
             return InteractionResult.PASS;
         }
-        if (!isEmployeeBody(body) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!isEmployeeBody(body) || !PlayerParticipation.isActive(player)) {
             return InteractionResult.PASS;
         }
         if (world.isClientSide) {

@@ -1,6 +1,6 @@
 package io.qihai.content.item;
 
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.content.block.SmallDoorBlock;
 import io.wifi.starrailexpress.content.block_entity.SmallDoorBlockEntity;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.DoorCustomOpenItem;
@@ -54,8 +54,8 @@ public class HopeCrowbarItem extends Item implements AdventureUsable, DoorCustom
         player.swing(InteractionHand.MAIN_HAND, true);
 
         if (!player.isCreative()) {
-            if (SRE.REPLAY_MANAGER != null) {
-                SRE.REPLAY_MANAGER.recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
+            if (RoleRuntime.replay() != null) {
+                RoleRuntime.replay().recordItemUse(player.getUUID(), BuiltInRegistries.ITEM.getKey(this));
             }
             player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         }
@@ -65,8 +65,8 @@ public class HopeCrowbarItem extends Item implements AdventureUsable, DoorCustom
             }
         }
         door.blast();
-        if (!world.isClientSide && SRE.REPLAY_MANAGER != null) {
-            SRE.REPLAY_MANAGER.recordDoorPry(player.getUUID(), context.getClickedPos());
+        if (!world.isClientSide && RoleRuntime.replay() != null) {
+            RoleRuntime.replay().recordDoorPry(player.getUUID(), context.getClickedPos());
         }
         return InteractionResult.SUCCESS;
     }

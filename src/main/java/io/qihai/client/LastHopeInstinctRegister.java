@@ -2,7 +2,7 @@ package io.qihai.client;
 
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.event.client.RoleInstinctEvents;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.minecraft.world.entity.player.Player;
 
@@ -26,8 +26,8 @@ public final class LastHopeInstinctRegister {
                     if (QihaiRoles.LAST_HOPE == null) {
                         return TrueFalseAndCustomResult.pass();
                     }
-                    if (!GameUtils.isPlayerAliveAndSurvival(viewer)
-                            || !GameUtils.isPlayerAliveAndSurvival(other)) {
+                    if (!PlayerParticipation.isActive(viewer)
+                            || !PlayerParticipation.isActive(other)) {
                         return TrueFalseAndCustomResult.pass();
                     }
                     if (viewer.distanceToSqr(other) > SEE_RANGE * SEE_RANGE) {

@@ -1,12 +1,13 @@
 package io.qihai.role.falcon;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.network.FalconAndersonScanS2CPayload;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.AndersonLurkingDisguiseTracker;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import io.wifi.starrailexpress.network.PacketTracker;
@@ -30,11 +31,11 @@ import org.agmas.noellesroles.commands.BroadcastCommand;
  */
 public final class FalconAndersonScan {
 
-    public static final int POST_ANNOUNCE_DELAY_TICKS = GameConstants.getInTicks(0, 15);
+    public static final int POST_ANNOUNCE_DELAY_TICKS = RoundTime.ticks(0, 15);
     public static final int COUNTDOWN_SECONDS = 5;
-    public static final int HIGHLIGHT_TICKS = GameConstants.getInTicks(0, 5);
+    public static final int HIGHLIGHT_TICKS = RoundTime.ticks(0, 5);
     /** 一轮高亮结束后，再进入下一轮准备提示的间隔。 */
-    public static final int CYCLE_GAP_TICKS = GameConstants.getInTicks(0, 15);
+    public static final int CYCLE_GAP_TICKS = RoundTime.ticks(0, 15);
 
     private static int generation;
     private static long highlightEndGameTime;
@@ -146,7 +147,7 @@ public final class FalconAndersonScan {
             return false;
         }
         for (ServerPlayer p : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (isAndersonScanTarget(p, game)) {

@@ -1,6 +1,6 @@
 package io.qihai.content.item;
 
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -38,7 +38,7 @@ final class TrackMoveVisuals {
     }
 
     static void discard(@Nullable UUID displayId) {
-        discard(SRE.SERVER, displayId);
+        discard(RoleRuntime.server(), displayId);
     }
 
     static void discard(@Nullable MinecraftServer server, @Nullable UUID displayId) {

@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.falcon.FalconSquad;
@@ -59,7 +60,7 @@ public final class AndersonSheriffCardDropHandler {
         }
         for (UUID id : game.getAllWithRole(QihaiRoles.ANDERSON_EMPLOYEE)) {
             Player p = level.getPlayerByUUID(id);
-            if (GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (PlayerParticipation.isActive(p)) {
                 return true;
             }
         }

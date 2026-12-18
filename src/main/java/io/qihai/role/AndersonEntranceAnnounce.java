@@ -4,7 +4,7 @@ import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.game.ServerTaskInfoClasses;
 import net.minecraft.ChatFormatting;
@@ -23,9 +23,9 @@ import java.util.List;
 public final class AndersonEntranceAnnounce {
 
     /** 安全时间结束后，到第一段提示的等待。 */
-    private static final int INITIAL_DELAY_TICKS = GameConstants.getInTicks(0, 15);
+    private static final int INITIAL_DELAY_TICKS = RoundTime.ticks(0, 15);
     /** 段与段之间的间隔。 */
-    private static final int GAP_TICKS = GameConstants.getInTicks(0, 2);
+    private static final int GAP_TICKS = RoundTime.ticks(0, 2);
 
     private static boolean scheduled;
 

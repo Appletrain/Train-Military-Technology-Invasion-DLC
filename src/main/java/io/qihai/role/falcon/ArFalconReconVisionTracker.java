@@ -4,8 +4,8 @@ import io.qihai.network.FalconHackVisionS2CPayload;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameStarted;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.network.PacketTracker;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.ChatFormatting;
@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class ArFalconReconVisionTracker {
 
-    public static final int HACK_DURATION_TICKS = GameConstants.getInTicks(0, 10);
+    public static final int HACK_DURATION_TICKS = RoundTime.ticks(0, 10);
     public static final double HACK_SEE_RANGE = 25.0;
 
     private static long hackEndGameTime;
@@ -100,7 +100,7 @@ public final class ArFalconReconVisionTracker {
             return false;
         }
         for (ServerPlayer p : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (game.isRole(p, io.qihai.register.QihaiRoles.AR_FALCON_RECON)) {

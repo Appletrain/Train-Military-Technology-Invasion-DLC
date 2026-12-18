@@ -2,9 +2,9 @@ package io.qihai.client;
 
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.AndersonEmployeeRoleData;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -63,14 +63,14 @@ public final class AndersonSheriffScanGlowClient {
         if (self == null || !(target instanceof Player other) || other == self) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRole(self, QihaiRoles.ANDERSON_EMPLOYEE)) {
+        if (RoleClient.game() == null
+                || !RoleClient.game().isRole(self, QihaiRoles.ANDERSON_EMPLOYEE)) {
             return TrueFalseAndCustomResult.pass();
         }
         if (!isGlowing(other.getUUID())) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+        if (!PlayerParticipation.isActive(other)) {
             return TrueFalseAndCustomResult.pass();
         }
         return TrueFalseAndCustomResult.custom(AndersonInstinctRegister.EMPLOYEE_BODY_CYAN);

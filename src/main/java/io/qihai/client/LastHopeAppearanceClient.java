@@ -3,9 +3,9 @@ package io.qihai.client;
 import dev.doctor4t.ratatouille.client.util.ambience.AmbienceUtil;
 import io.qihai.register.QihaiRoles;
 import io.qihai.register.QihaiSounds;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbience;
 import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
 import net.fabricmc.api.EnvType;
@@ -22,7 +22,7 @@ public final class LastHopeAppearanceClient {
 
     /** 与亡命徒相同的皮肤材质。 */
     private static final ResourceLocation LOOSE_END_SKIN =
-            SRE.id("textures/entity/custom_psycho/th_sariel.png");
+            RoleRuntime.id("textures/entity/custom_psycho/th_sariel.png");
 
     /** 希望时刻 BGM 音量（相对原曲；由 50% 下调 10% → 45%）。 */
     private static final float HOPE_MOMENT_VOLUME = 0.45f;
@@ -32,10 +32,10 @@ public final class LastHopeAppearanceClient {
 
     public static void register() {
         OnGettingPlayerSkin.EVENT.register((player, originalSkin) -> {
-            if (player == null || SREClient.gameComponent == null) {
+            if (player == null || RoleClient.game() == null) {
                 return null;
             }
-            SRERole role = SREClient.gameComponent.getRole(player);
+            SRERole role = RoleClient.game().getRole(player);
             if (role == null || !QihaiRoles.LAST_HOPE_ID.equals(role.identifier())) {
                 return null;
             }

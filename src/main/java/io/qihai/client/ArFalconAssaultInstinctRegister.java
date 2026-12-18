@@ -3,7 +3,7 @@ package io.qihai.client;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.falcon.ArFalconAssaultRoleData;
 import io.wifi.starrailexpress.event.client.RoleInstinctEvents;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.minecraft.world.entity.player.Player;
 
@@ -25,7 +25,7 @@ public final class ArFalconAssaultInstinctRegister {
                     if (!ArFalconAssaultRoleData.isSkillActive(viewer)) {
                         return TrueFalseAndCustomResult.pass();
                     }
-                    if (!GameUtils.isPlayerAliveAndSurvival(other)) {
+                    if (!PlayerParticipation.isActive(other)) {
                         return TrueFalseAndCustomResult.pass();
                     }
                     double range = ArFalconAssaultRoleData.SEE_RANGE;

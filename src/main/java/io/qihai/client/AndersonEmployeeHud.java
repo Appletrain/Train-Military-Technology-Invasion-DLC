@@ -3,7 +3,7 @@ package io.qihai.client;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.AndersonEmployeeRoleData;
 import io.wifi.starrailexpress.api.data.RoleData;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.client.event.RoleHudRenderCallback;
@@ -26,7 +26,7 @@ public final class AndersonEmployeeHud {
             if (client.player == null || client.level == null) {
                 return;
             }
-            if (!GameUtils.isPlayerAliveAndSurvival(client.player)) {
+            if (!PlayerParticipation.isActive(client.player)) {
                 return;
             }
 

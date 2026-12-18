@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -39,7 +40,7 @@ public final class LastHopeEffectSuppressHandler {
         if (!LastHopeRedemptionHandler.isActive()) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return false;
         }
         if (QihaiRoles.LAST_HOPE == null) {

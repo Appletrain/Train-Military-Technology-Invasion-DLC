@@ -4,7 +4,7 @@ import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.game.GameUtils.WinStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -80,7 +80,7 @@ public final class AndersonEmployeeWinHandler {
      */
     private static boolean hasHigherPrioritySurviveWinner(ServerLevel serverLevel, SREGameWorldComponent game) {
         for (ServerPlayer player : serverLevel.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!PlayerParticipation.isActive(player)) {
                 continue;
             }
             SRERole role = game.getRole(player);
@@ -115,7 +115,7 @@ public final class AndersonEmployeeWinHandler {
 
     private static ServerPlayer findAliveAnderson(ServerLevel serverLevel, SREGameWorldComponent game) {
         for (ServerPlayer player : serverLevel.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(player)
+            if (PlayerParticipation.isActive(player)
                     && game.isRole(player, QihaiRoles.ANDERSON_EMPLOYEE)) {
                 return player;
             }
@@ -126,7 +126,7 @@ public final class AndersonEmployeeWinHandler {
     private static int countAlive(ServerLevel serverLevel) {
         int count = 0;
         for (ServerPlayer player : serverLevel.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (PlayerParticipation.isActive(player)) {
                 count++;
             }
         }

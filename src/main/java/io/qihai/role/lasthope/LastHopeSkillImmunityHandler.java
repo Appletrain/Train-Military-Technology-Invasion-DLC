@@ -8,7 +8,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowPlayerControlled;
 import io.wifi.starrailexpress.event.AllowPlayerDevoured;
 import io.wifi.starrailexpress.event.AllowPlayerMarked;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +49,7 @@ public final class LastHopeSkillImmunityHandler {
         if (player == null || QihaiRoles.LAST_HOPE == null) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return false;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
@@ -80,7 +80,7 @@ public final class LastHopeSkillImmunityHandler {
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
             if (game != null && game.isRole(uuid, QihaiRoles.LAST_HOPE)) {
                 Player p = level.getPlayerByUUID(uuid);
-                return p == null || GameUtils.isPlayerAliveAndSurvival(p);
+                return p == null || PlayerParticipation.isActive(p);
             }
         }
         return false;

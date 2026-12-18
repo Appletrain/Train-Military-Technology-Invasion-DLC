@@ -1,5 +1,6 @@
 package io.qihai.role.falcon;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.content.item.MagazineItem;
 import io.qihai.content.item.PistolMagazineItem;
@@ -10,7 +11,7 @@ import io.qihai.role.AndersonAllyGlowHandler;
 import io.qihai.role.AndersonEmployeeSpawnTracker;
 import io.qihai.role.AndersonLurkingDisguiseTracker;
 import io.qihai.role.PlayerModifierClear;
-import io.wifi.starrailexpress.SRE;
+import io.wifi.starrailexpress.api.role.RoleRuntime;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -159,7 +160,7 @@ public final class FalconSquad {
 
     /** 是否为可征召的死亡（旁观）玩家。 */
     public static boolean isEligibleDeadCandidate(ServerPlayer player) {
-        if (player == null || !player.isSpectator() || GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (player == null || !player.isSpectator() || PlayerParticipation.isActive(player)) {
             return false;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
@@ -287,7 +288,7 @@ public final class FalconSquad {
         }
         java.util.HashSet<ResourceLocation> taken = new java.util.HashSet<>();
         for (ServerPlayer p : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             SRERole role = game.getRole(p);
@@ -358,7 +359,7 @@ public final class FalconSquad {
             if (!other.isSpectator()) {
                 continue;
             }
-            if (GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (PlayerParticipation.isActive(other)) {
                 continue;
             }
             SRERole role = game.getRole(other);
@@ -394,7 +395,7 @@ public final class FalconSquad {
         } else {
             grantMechanicalRifle(target, "message.qihai.falcon_squad.got_rifle");
         }
-        SRE.REPLAY_MANAGER.recordPlayerRevival(target.getUUID(), falconRole);
+        RoleRuntime.replay().recordPlayerRevival(target.getUUID(), falconRole);
         RoleUtils.sendWelcomeAnnouncement(target);
     }
 
@@ -414,7 +415,7 @@ public final class FalconSquad {
             if (!AndersonLurkingDisguiseTracker.isActivated(player)) {
                 continue;
             }
-            if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (!PlayerParticipation.isActive(player)) {
                 continue;
             }
             giveOrDrop(player, new ItemStack(QihaiItems.MECHANICAL_RIFLE_MK2));

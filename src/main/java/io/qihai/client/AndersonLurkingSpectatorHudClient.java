@@ -2,7 +2,7 @@ package io.qihai.client;
 
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.event.client.OnRenderRoleName;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.fabricmc.api.EnvType;
@@ -76,7 +76,7 @@ public final class AndersonLurkingSpectatorHudClient {
     }
 
     private static AndersonLurkingDisguiseClient.State spectatorState(Player self, Player target) {
-        if (self == null || target == null || !SREClient.isPlayerSpectatingOrCreative()) {
+        if (self == null || target == null || !RoleClient.isPlayerSpectatingOrCreative()) {
             return null;
         }
         return AndersonLurkingDisguiseClient.get(target.getUUID());

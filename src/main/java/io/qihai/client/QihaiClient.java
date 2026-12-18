@@ -6,7 +6,7 @@ import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
 import io.qihai.role.AndersonEmployeeCandleHandler;
 import io.qihai.role.AndersonActivationBeaconHandler;
 import io.qihai.register.QihaiRoles;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.qihai.content.item.MechanicalRifleItem;
 import io.wifi.starrailexpress.contract.client.PlayerPoseRenderRegistry;
@@ -87,7 +87,7 @@ public class QihaiClient implements ClientModInitializer {
                 return self == null || !AndersonLurkingDisguiseClient.isLocalActivatable(self.getUUID());
             }
             if (!AndersonEmployeeCandleHandler.isCandleMarker(entity)) return false;
-            var game = SREClient.gameComponent;
+            var game = RoleClient.game();
             return self == null || game == null || !(game.isRole(self, QihaiRoles.ANDERSON_EMPLOYEE)
                     || game.isRole(self, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT));
         });
@@ -104,7 +104,7 @@ public class QihaiClient implements ClientModInitializer {
         QihaiClientNetGuard.register();
         com.habitrain.core.api.client.input.ClientInputLockApi.registerInputLock(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("qihai", "older_trap"), player ->
-                        !io.wifi.starrailexpress.SRE.isLobby && !player.isCreative() && !player.isSpectator()
+                        !io.wifi.starrailexpress.api.role.RoleRuntime.inLobby() && !player.isCreative() && !player.isSpectator()
                         && player.hasEffect(org.agmas.noellesroles.init.ModEffects.MOVE_BANED)
                         && player.hasEffect(org.agmas.noellesroles.init.ModEffects.TURN_BANED)
                         && player.hasEffect(org.agmas.noellesroles.init.ModEffects.USED_BANED)

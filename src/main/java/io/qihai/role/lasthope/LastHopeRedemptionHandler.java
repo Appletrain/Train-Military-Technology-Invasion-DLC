@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.QihaiMod;
 import io.qihai.modifier.LastHopeQuestionDeathHandler;
@@ -155,7 +156,7 @@ public final class LastHopeRedemptionHandler {
             return;
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p == null || !GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (p == null || !PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (PENDING_END.containsKey(p.getUUID()) || LastHopeSkillImmunityHandler.isAliveLastHope(p)) {

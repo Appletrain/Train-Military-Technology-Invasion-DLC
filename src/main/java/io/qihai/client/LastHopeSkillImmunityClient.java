@@ -4,8 +4,8 @@ import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.lasthope.LastHopeSkillImmunityHandler;
 import io.wifi.starrailexpress.api.TargetSelectionFilter;
-import io.wifi.starrailexpress.client.SREClient;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.api.role.RoleClient;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
@@ -46,15 +46,15 @@ public final class LastHopeSkillImmunityClient {
         if (uuid == null || QihaiRoles.LAST_HOPE == null) {
             return false;
         }
-        if (SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRole(uuid, QihaiRoles.LAST_HOPE)) {
+        if (RoleClient.game() == null
+                || !RoleClient.game().isRole(uuid, QihaiRoles.LAST_HOPE)) {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             Player p = mc.level.getPlayerByUUID(uuid);
             if (p != null) {
-                return GameUtils.isPlayerAliveAndSurvival(p);
+                return PlayerParticipation.isActive(p);
             }
         }
         return true;

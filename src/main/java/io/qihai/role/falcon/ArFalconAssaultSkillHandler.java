@@ -4,7 +4,7 @@ import io.qihai.QihaiMod;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.data.RoleData;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -30,7 +30,7 @@ public final class ArFalconAssaultSkillHandler {
 
     private static boolean activate(RoleSkill.RoleSkillContext context) {
         ServerPlayer player = context.player();
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return false;
         }
         ArFalconAssaultRoleData data = RoleData.getNullable(ArFalconAssaultRoleData.class, player);

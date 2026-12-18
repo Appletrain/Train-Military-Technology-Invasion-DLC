@@ -4,7 +4,7 @@ import io.qihai.QihaiMod;
 import io.qihai.content.admin.AdminPanelAccess;
 import io.qihai.content.admin.AdminPanelAuditLog;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -57,7 +57,7 @@ public record AdminPanelAdjustTimeC2SPayload(int deltaSeconds) implements Custom
         if (time == null) {
             return;
         }
-        int ticks = GameConstants.getInTicks(0, Math.abs(payload.deltaSeconds()));
+        int ticks = RoundTime.ticks(0, Math.abs(payload.deltaSeconds()));
         int next = payload.deltaSeconds() > 0
                 ? time.getTime() + ticks
                 : time.getTime() - ticks;
