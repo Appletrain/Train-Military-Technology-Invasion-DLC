@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#8B1E1E"
+  },
+  "localization": {
+    "name_key": "role.qihai.ar_falcon_deadshot.name",
+    "intro_key": "role.qihai.ar_falcon_deadshot.intro",
+    "announcement_key": "announcement.sre.role.qihai.ar_falcon_deadshot"
+  }
+}

@@ -9,7 +9,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Unbreakable;
-import org.agmas.harpymodloader.Harpymodloader;
+import io.wifi.starrailexpress.api.RoleSelectionRules;
+import io.wifi.starrailexpress.api.TMMRoles;
 import org.agmas.noellesroles.role.ModRoles;
 
 /**
@@ -44,8 +45,7 @@ public final class LastHopeAirGearHandler {
     }
 
     /**
-     * 当前地图是否会刷新影隼：未禁用且本局 ROLE_MAX &gt; 0
-     * （ROLE_MAX 已按 airRolesMaps 等配置算好）。
+     * 当前地图是否会刷新影隼：地图未禁用且角色符合本局抽取规则。
      */
     public static boolean mapCanSpawnShadowFalcon(ServerPlayer player) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(player.level());
@@ -56,6 +56,6 @@ public final class LastHopeAirGearHandler {
                 && areas.disabledRoles.contains(ModRoles.SHADOW_FALCON_ID.toString())) {
             return false;
         }
-        return Harpymodloader.ROLE_MAX.getOrDefault(ModRoles.SHADOW_FALCON_ID, 0) > 0;
+        return RoleSelectionRules.roundMaximum(TMMRoles.getRole(ModRoles.SHADOW_FALCON_ID)) > 0;
     }
 }

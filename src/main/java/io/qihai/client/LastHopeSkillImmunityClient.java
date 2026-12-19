@@ -1,6 +1,6 @@
 package io.qihai.client;
 
-import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
+import com.habitrain.core.api.role.v3.SkillTargetGuardApi;
 import io.qihai.register.QihaiRoles;
 import io.qihai.role.lasthope.LastHopeSkillImmunityHandler;
 import io.wifi.starrailexpress.api.TargetSelectionFilter;

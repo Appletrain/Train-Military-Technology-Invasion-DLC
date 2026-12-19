@@ -1,9 +1,10 @@
 package io.qihai.role;
 
-import com.habitrain.core.api.role.v2.RoleForceApi;
-import com.habitrain.core.api.role.v2.RoleKey;
+import com.habitrain.core.api.role.v3.RoleForceApi;
+import com.habitrain.core.api.role.v3.RoleKey;
 import io.qihai.QihaiMod;
 import io.qihai.content.admin.AdminPanelPrebookSavedData;
+import io.wifi.starrailexpress.api.RoleSelectionRules;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.resources.ResourceLocation;
@@ -11,13 +12,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.agmas.harpymodloader.Harpymodloader;
-import org.agmas.harpymodloader.SREDisableManager;
 import org.agmas.harpymodloader.events.OnGamePlayerRolesConfirm;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.harpymodloader.modded_murder.PlayerRoleWeightManager;
-import org.agmas.harpymodloader.modded_murder.RoleAssignmentManager;
-import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -201,7 +199,7 @@ public final class AdminPanelPrebookHandler {
     /** 按 tryRemoveARole 的阵营优先级，把绑定职业落到其他玩家身上。 */
     private static void expandCompanions(Map<Player, SRERole> assignments, SRERole mainRole,
             Set<UUID> protectedPlayers) {
-        List<SRERole> companions = RoleAssignmentManager.getCompanionRoles(mainRole);
+        List<SRERole> companions = mainRole.getoccupationRoles();
         if (companions == null || companions.isEmpty()) {
             return;
         }
@@ -215,7 +213,8 @@ public final class AdminPanelPrebookHandler {
         }
 
         for (SRERole companion : companions) {
-            if (companion == null) {
+            if (companion == null || !companion.isInCatalog()
+                    || assignments.values().stream().anyMatch(companion.getOpposingRoles()::contains)) {
                 continue;
             }
             // 已有该绑定身份则视为已展开，保护持有者避免被后续占用逻辑改掉
@@ -307,52 +306,15 @@ public final class AdminPanelPrebookHandler {
 
     private static SRERole pickExtraSameFaction(SRERole template, Map<Player, SRERole> assignments) {
         int type = PlayerRoleWeightManager.getRoleType(template);
-        RoleAssignmentPool pool = switch (type) {
-            case 5 -> RoleAssignmentPool.create("PrebookExtraVigilante",
-                    role -> !Harpymodloader.VANNILA_ROLES.contains(role)
-                            && role.isVigilanteTeam()
-                            && !role.isOtherModeRole()
-                            && !SREDisableManager.isRoleDisabled(role));
-            case 4 -> RoleAssignmentPool.create("PrebookExtraKiller",
-                    role -> !Harpymodloader.VANNILA_ROLES.contains(role)
-                            && !role.isOtherModeRole()
-                            && !role.isNeutrals()
-                            && !role.isNeutralForKiller()
-                            && role.canUseKiller()
-                            && !role.isInnocent()
-                            && role != TMMRoles.CIVILIAN
-                            && !SREDisableManager.isRoleDisabled(role));
-            case 2, 3 -> RoleAssignmentPool.create("PrebookExtraNeutral",
-                    role -> !Harpymodloader.VANNILA_ROLES.contains(role)
-                            && !role.isOtherModeRole()
-                            && (role.isNeutrals() || (!role.canUseKiller() && !role.isInnocent()))
-                            && role != TMMRoles.CIVILIAN
-                            && !SREDisableManager.isRoleDisabled(role));
-            default -> null;
-        };
-        if (pool == null) {
-            return null;
-        }
-        SRERole picked = pool.selectRole(role ->
-                role != null
-                        && !role.identifier().equals(template.identifier())
-                        && underRoundMax(role, assignments));
-        if (picked != null) {
-            return picked;
-        }
-        return pool.selectRole(role -> role != null && !role.identifier().equals(template.identifier()));
-    }
-
-    private static boolean underRoundMax(SRERole role, Map<Player, SRERole> assignments) {
-        int max = Harpymodloader.ROLE_MAX.getOrDefault(role.identifier(), 1);
-        if (max <= 0) {
-            // 绑定职业常为 max=0，额外同阵营不应抽它们
-            return false;
-        }
-        long already = assignments.values().stream()
-                .filter(r -> r != null && r.identifier().equals(role.identifier()))
-                .count();
-        return already < max;
+        return RoleSelectionRules.drawAdditional(assignments.values(), role ->
+                !role.identifier().equals(template.identifier()) && switch (type) {
+                    case 5 -> role.isVigilanteTeam();
+                    case 4 -> !role.isNeutrals() && !role.isNeutralForKiller() && role.canUseKiller()
+                            && !role.isInnocent() && role != TMMRoles.CIVILIAN;
+                    case 2, 3 -> (role.isNeutrals() || (!role.canUseKiller() && !role.isInnocent()))
+                            && role != TMMRoles.CIVILIAN;
+                    default -> false;
+                });
     }
 
     private static Player findPlayer(Map<Player, SRERole> assignments, UUID id) {

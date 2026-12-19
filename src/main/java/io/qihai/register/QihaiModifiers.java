@@ -51,7 +51,7 @@ public final class QihaiModifiers {
         QihaiMod.LOGGER.info("Registered modifier: {}", LAST_HOPE_QUESTION_ID);
     }
 
-    /** 角色经 Habitrain v2 创建后调用，建立介绍页双向关联。 */
+    /** 角色经 Habitrain v3 创建后调用，建立介绍页双向关联。 */
     public static void linkLastHope(SRERole lastHopeRole) {
         if (LAST_HOPE_QUESTION == null || lastHopeRole == null) {
             return;

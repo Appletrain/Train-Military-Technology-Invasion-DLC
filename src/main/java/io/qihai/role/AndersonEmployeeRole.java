@@ -1,6 +1,6 @@
 package io.qihai.role;
 
-import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
+import com.habitrain.core.api.role.v3.definition.RoleCompatibilityProfile;
 import io.wifi.starrailexpress.api.EggRole;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.SRERole;
@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * 自然刷新：继承 {@link EggRole}，仅在彩蛋局开启时参与刷新，
  * 且 {@code enableChance=10000}（万分之 10000 = 100%）。
- * 另有 {@link #NATURAL_SPAWN_MIN_PLAYERS} 人数兜底（见 {@link AndersonEmployeeSpawnHandler}）。
+ * 自然刷新人数门槛由 anderson_employee.json 的 min_players 控制。
  * <p>
  * 禁止角色自选卡选择（Core 2.1+ {@code canBeSelfSelected(false)}；更旧 Core 用 flag 兜底）；
  * {@code /forceRole} / 控制面板预定不受影响。
@@ -23,9 +23,6 @@ import net.minecraft.resources.ResourceLocation;
 public class AndersonEmployeeRole extends EggRole {
 
     public static final int COLOR = 0xFF4A6FA5;
-    /** 自然刷新所需最少玩家数（彩蛋开启后仍需满足）。 */
-    public static final int NATURAL_SPAWN_MIN_PLAYERS = 30;
-
     public AndersonEmployeeRole(ResourceLocation id) {
         super(
                 id,
@@ -52,17 +49,6 @@ public class AndersonEmployeeRole extends EggRole {
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setRoleData(AndersonEmployeeRoleData::new);
         addFlag(RoleCompatibilityProfile.SELF_SELECT_DISABLED_FLAG);
-        // 防止 v2 applyCommonProfiles / 旧配置把 minEnabledPlayer 写成 30
-        this.spawnInfo.minEnabledPlayer = -1;
-        this.defaultEnableNeedPlayerCount = -1;
-    }
-
-    /** v2 刷出配置若写入 needPlayerCount，也忽略。 */
-    @Override
-    public SRERole setDefaultEnableNeededPlayerCount(int count) {
-        this.defaultEnableNeedPlayerCount = -1;
-        this.spawnInfo.minEnabledPlayer = -1;
-        return this;
     }
 
     /**

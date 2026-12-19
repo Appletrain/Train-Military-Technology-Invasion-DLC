@@ -27,7 +27,7 @@ public final class AndersonInstinctRegister {
     }
 
     public static void register() {
-        // 员工 ↔ 潜伏机器人 存活互透已迁至 Habitrain role_client_extensions（声明式 instinct）。
+        // 员工 ↔ 潜伏机器人 存活互透已迁至 sre:role_client_bootstrap（声明式 instinct）。
         // 此处仅保留无法用声明式表达的目标：蜡烛 / 警长尸 / 员工尸。
         RoleInstinctEvents.OBSERVER_HIGHLIGHT_EVENT.register(
                 QihaiRoles.ANDERSON_EMPLOYEE_ID,

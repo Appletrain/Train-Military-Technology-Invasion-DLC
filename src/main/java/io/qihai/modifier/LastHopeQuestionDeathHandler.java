@@ -38,7 +38,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
-import org.agmas.harpymodloader.Harpymodloader;
+import io.wifi.starrailexpress.api.RoleSelectionRules;
+import io.wifi.starrailexpress.api.TMMRoles;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.role.ModRoles;
@@ -281,8 +282,7 @@ public final class LastHopeQuestionDeathHandler {
     }
 
     /**
-     * 当前地图是否会刷新水鬼：未禁用且本局 ROLE_MAX &gt; 0
-     * （ROLE_MAX 已按 underwaterRolesMaps 等配置算好）。
+     * 当前地图是否会刷新水鬼：地图未禁用且角色符合本局抽取规则。
      */
     private static boolean mapCanSpawnWaterGhost(ServerPlayer player) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(player.level());
@@ -293,7 +293,7 @@ public final class LastHopeQuestionDeathHandler {
                 && areas.disabledRoles.contains(ModRoles.WATER_GHOST_ID.toString())) {
             return false;
         }
-        return Harpymodloader.ROLE_MAX.getOrDefault(ModRoles.WATER_GHOST_ID, 0) > 0;
+        return RoleSelectionRules.roundMaximum(TMMRoles.getRole(ModRoles.WATER_GHOST_ID)) > 0;
     }
 
     /** 优先本局分配房间出生点；无房间配置时退回地图 spawn / 世界出生点。 */

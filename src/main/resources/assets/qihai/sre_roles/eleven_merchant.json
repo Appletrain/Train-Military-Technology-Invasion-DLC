@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#D4A017"
+  },
+  "localization": {
+    "name_key": "role.qihai.eleven_merchant.name",
+    "intro_key": "role.qihai.eleven_merchant.intro",
+    "announcement_key": "announcement.sre.role.qihai.eleven_merchant"
+  }
+}

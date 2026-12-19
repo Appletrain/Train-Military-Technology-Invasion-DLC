@@ -1,6 +1,6 @@
 package io.qihai.role;
 
-import com.habitrain.core.api.role.v2.definition.RoleSpawnProfile;
+import com.habitrain.core.api.role.v3.definition.RoleSpawnProfile;
 import io.qihai.role.oldertrapper.OlderTrapperRole;
 import net.minecraft.server.level.ServerPlayer;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class QihaiRoleSpawnContractTest {
         for (MethodNode method : cn.methods) {
             for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call
-                        && "com/habitrain/core/api/role/v2/definition/RoleSpawnProfile$Builder".equals(call.owner)) {
+                        && "com/habitrain/core/api/role/v3/definition/RoleSpawnProfile$Builder".equals(call.owner)) {
                     AbstractInsnNode prev = previousRealInsn(insn);
                     if ("defaultMax".equals(call.name)) {
                         defaultMaxCalls++;

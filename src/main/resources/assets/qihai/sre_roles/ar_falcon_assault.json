@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#C45C26"
+  },
+  "localization": {
+    "name_key": "role.qihai.ar_falcon_assault.name",
+    "intro_key": "role.qihai.ar_falcon_assault.intro",
+    "announcement_key": "announcement.sre.role.qihai.ar_falcon_assault"
+  }
+}

@@ -1,6 +1,6 @@
 package io.qihai.network;
 
-import com.habitrain.core.api.role.v2.C2SValidationGuards;
+import com.habitrain.core.api.role.v3.C2SValidationGuards;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;

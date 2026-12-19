@@ -14,7 +14,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ClientInformation;
-import net.minecraft.server.network.CommonListenerCookie;
+import io.wifi.starrailexpress.api.registry.RoleActionContext;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -33,10 +33,14 @@ import java.util.UUID;
 /**
  * Carpet 同款训练人偶：作为真正的 {@link ServerPlayer} 进玩家列表，客户端按玩家渲染。
  */
-public class TrainingDummyFakePlayer extends ServerPlayer {
+public class TrainingDummyFakePlayer extends ServerPlayer
+        implements io.wifi.starrailexpress.contract.role.TransientDummyMarker {
 
-    public Runnable fixStartingPosition = () -> {
-    };
+    private Runnable fixStartingPosition = () -> {};
+
+    @Override public void prepareSpawn() {
+        fixStartingPosition.run();
+    }
 
     /** 锁定后拦截 /tp、免疫击退与击杀；解锁后可被传送、击退与击杀。 */
     private boolean tpLocked = true;
@@ -146,10 +150,7 @@ public class TrainingDummyFakePlayer extends ServerPlayer {
         dummy.fixStartingPosition = () -> dummy.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
         DummyClientConnection dummyConnection = new DummyClientConnection(PacketFlow.CLIENTBOUND);
         try {
-            server.getPlayerList().placeNewPlayer(
-                    dummyConnection,
-                    dummy,
-                    new CommonListenerCookie(profile, 0, dummy.clientInformation(), false));
+            RoleActionContext.spawnTransientDummy(actor, dummy, dummyConnection);
             DummyPlayPacketListener.installAfterJoin(dummy);
             dummy.bypassTpLock = true;
             try {

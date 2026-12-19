@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#8C140A"
+  },
+  "localization": {
+    "name_key": "role.qihai.older_trapper.name",
+    "intro_key": "role.qihai.older_trapper.intro",
+    "announcement_key": "announcement.sre.role.qihai.older_trapper"
+  }
+}

@@ -1,7 +1,5 @@
 package io.qihai.client;
 
-import com.habitrain.core.api.role.v2.client.RoleArchiveVisibility;
-import io.qihai.QihaiFeatureFlags;
 
 import io.wifi.starrailexpress.api.WorldInteractionRules;
 import io.wifi.starrailexpress.event.client.OnRenderRoleName;
@@ -75,11 +73,7 @@ public class QihaiClient implements ClientModInitializer {
     @Nullable
     private static CameraType blitzSavedCamera;
 
-    @Override
-    public void onInitializeClient() {
-        RoleArchiveVisibility.register(QihaiFeatureFlags::shouldHideUnfinishedRoleFromPlayers);
-        OnGettingPlayerSkin.PROFILE_SKINS.add(profile -> TrainingDummyClientSkin.isDummy(profile)
-                ? TrainingDummyClientSkin.skin() : null);
+    public static void registerRoleHooks() {
         OnRenderRoleName.suppressSpectatorRoleWhen(AndersonLurkingSpectatorHudClient::shouldSkipDefaultSpectatorRole);
         OnRenderRoleName.hideEntityWhen(entity -> {
             var self = Minecraft.getInstance().player;
@@ -95,17 +89,6 @@ public class QihaiClient implements ClientModInitializer {
             return self == null || game == null || !(game.isRole(self, QihaiRoles.ANDERSON_EMPLOYEE)
                     || game.isRole(self, QihaiRoles.ANDERSON_LURKING_DISGUISE_ROBOT));
         });
-        SREGameWorldComponent.registerLocalSimulation(level -> {
-            var player = Minecraft.getInstance().player;
-            return player != null && player.level() == level && TrainingGroundZone.isInsideSimulatedGame(player);
-        });
-        PlayerPoseRenderRegistry.AFTER_SETUP.register((model, entity, walk, speed, age, yaw, pitch) -> {
-            if (entity instanceof net.minecraft.world.entity.player.Player player && player.isSprinting()
-                    && MechanicalRifleItem.isMechanicalRifle(player.getMainHandItem())) {
-                AnimationUtils.animateCrossbowCharge(model.rightArm, model.leftArm, player, player.getMainArm() == HumanoidArm.RIGHT);
-            }
-        });
-        QihaiClientNetGuard.register();
         com.habitrain.core.api.client.input.ClientInputLockApi.registerInputLock(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("qihai", "older_trap"), player ->
                         !io.wifi.starrailexpress.api.role.RoleRuntime.inLobby() && !player.isCreative() && !player.isSpectator()
@@ -113,12 +96,6 @@ public class QihaiClient implements ClientModInitializer {
                         && player.hasEffect(org.agmas.noellesroles.init.ModEffects.TURN_BANED)
                         && player.hasEffect(org.agmas.noellesroles.init.ModEffects.USED_BANED)
                         ? com.habitrain.core.api.client.input.ClientInputLockApi.LOCK_HOTBAR_SWITCH : 0);
-        io.qihai.content.item.QihaiClientHooks.register(
-                ClientPlayNetworking::send,
-                AdminPanelAuthClient::isSelfAuthorized,
-                MechanicalRifleKeybinds::forceStopSprint);
-        ChargeableItemRegistry.exclude(QihaiItems.HOPE_BLADE);
-        EntityRendererRegistry.register(QihaiEntities.OLDER_TRAP, OlderTrapEntityRenderer::new);
         AndersonEmployeeHud.register();
         AndersonInstinctRegister.register();
         AndersonAllyRoleNameClient.register();
@@ -128,18 +105,11 @@ public class QihaiClient implements ClientModInitializer {
         LastHopeInstinctRegister.register();
         FalconAndersonScanClient.register();
         AndersonSheriffScanGlowClient.register();
-        WeaponHealthBarRenderer.register();
         LastHopeCountdownHud.register();
         LastHopeArriveHud.register();
         LastHopeRedemptionClient.register();
         LastHopeAppearanceClient.register();
         LastHopeSkillImmunityClient.register();
-        ClientPlayNetworking.registerGlobalReceiver(WeaponHealthSyncS2CPayload.ID, (payload, context) ->
-                QihaiClientNetGuard.execute(context, () ->
-                        WeaponHealthClient.apply(
-                                payload.playerId(), payload.baseHealth(), payload.lastHurtGameTime())));
-        ClientPlayNetworking.registerGlobalReceiver(TrainingGroundEditSyncS2CPayload.ID, (payload, context) ->
-                QihaiClientNetGuard.execute(context, payload::applyClient));
         ClientPlayNetworking.registerGlobalReceiver(FalconHackVisionS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () ->
                         ArFalconReconClientVision.setHackEndGameTime(payload.endGameTime())));
@@ -166,6 +136,37 @@ public class QihaiClient implements ClientModInitializer {
                 }));
         ClientPlayNetworking.registerGlobalReceiver(BlitzCameraS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () -> applyBlitzCamera(context.client(), payload.thirdPerson())));
+        FalconRemoteLinkKeybinds.register();
+    }
+
+    @Override
+    public void onInitializeClient() {
+        OnGettingPlayerSkin.PROFILE_SKINS.add(profile -> TrainingDummyClientSkin.isDummy(profile)
+                ? TrainingDummyClientSkin.skin() : null);
+        SREGameWorldComponent.registerLocalSimulation(level -> {
+            var player = Minecraft.getInstance().player;
+            return player != null && player.level() == level && TrainingGroundZone.isInsideSimulatedGame(player);
+        });
+        PlayerPoseRenderRegistry.AFTER_SETUP.register((model, entity, walk, speed, age, yaw, pitch) -> {
+            if (entity instanceof net.minecraft.world.entity.player.Player player && player.isSprinting()
+                    && MechanicalRifleItem.isMechanicalRifle(player.getMainHandItem())) {
+                AnimationUtils.animateCrossbowCharge(model.rightArm, model.leftArm, player, player.getMainArm() == HumanoidArm.RIGHT);
+            }
+        });
+        QihaiClientNetGuard.register();
+        io.qihai.content.item.QihaiClientHooks.register(
+                ClientPlayNetworking::send,
+                AdminPanelAuthClient::isSelfAuthorized,
+                MechanicalRifleKeybinds::forceStopSprint);
+        ChargeableItemRegistry.exclude(QihaiItems.HOPE_BLADE);
+        EntityRendererRegistry.register(QihaiEntities.OLDER_TRAP, OlderTrapEntityRenderer::new);
+        WeaponHealthBarRenderer.register();
+        ClientPlayNetworking.registerGlobalReceiver(WeaponHealthSyncS2CPayload.ID, (payload, context) ->
+                QihaiClientNetGuard.execute(context, () ->
+                        WeaponHealthClient.apply(
+                                payload.playerId(), payload.baseHealth(), payload.lastHurtGameTime())));
+        ClientPlayNetworking.registerGlobalReceiver(TrainingGroundEditSyncS2CPayload.ID, (payload, context) ->
+                QihaiClientNetGuard.execute(context, payload::applyClient));
         ClientPlayNetworking.registerGlobalReceiver(AdminPanelAuthSyncS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () -> {
                     AdminPanelAuthClient.applySync(
@@ -254,7 +255,6 @@ public class QihaiClient implements ClientModInitializer {
         MechanicalRifleSprint.setClientFiringCheck(MechanicalRifleKeybinds::isFiring);
         MechanicalRifleKeybinds.register();
         SemiAutoRifleClientHandler.register();
-        FalconRemoteLinkKeybinds.register();
         InvisibleHeldItemHider.register();
         TrainingGroundEditRenderer.register();
         QihaiClientCommands.register();

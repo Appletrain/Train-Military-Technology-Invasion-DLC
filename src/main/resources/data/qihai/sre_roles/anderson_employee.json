@@ -1,0 +1,28 @@
+{
+  "faction": "starrailexpress:loose_end",
+  "spawn": {
+    "min_players": 30,
+    "max_count": 1
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "qihai:summon_falcon_squad",
+      "cooldown_ticks": 0,
+      "initial_charges": -1,
+      "show_on_hud": true
+    },
+    {
+      "slot": "primary_g",
+      "handler": "qihai:group_overload",
+      "cooldown_ticks": 2400,
+      "initial_charges": -1,
+      "show_on_hud": true
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": []
+    }
+  }
+}

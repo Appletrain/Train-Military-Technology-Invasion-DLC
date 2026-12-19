@@ -33,8 +33,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemCooldowns;
+import io.wifi.starrailexpress.contract.combat.ItemCooldownModifierApi;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
@@ -236,22 +235,7 @@ public final class LastHopeCheckpoint {
         WeaponHealthTracker.Snapshot weaponHealthSnapshot = WeaponHealthTracker.capture(player.getUUID());
         int olderTrapCount = OlderTrapTriggerTracker.getCount(player.getUUID());
 
-        Map<ResourceLocation, Integer> itemCds = new HashMap<>();
-        ItemCooldowns cooldowns = player.getCooldowns();
-        for (Item item : new HashSet<>(cooldowns.cooldowns.keySet())) {
-            ItemCooldowns.CooldownInstance instance = cooldowns.cooldowns.get(item);
-            if (instance == null) {
-                continue;
-            }
-            int remaining = instance.endTime - cooldowns.tickCount;
-            if (remaining <= 0) {
-                continue;
-            }
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
-            if (id != null) {
-                itemCds.put(id, remaining);
-            }
-        }
+        Map<ResourceLocation, Integer> itemCds = ItemCooldownModifierApi.snapshot(player);
 
         List<CompoundTag> effects = new ArrayList<>();
         for (MobEffectInstance effect : player.getActiveEffects()) {
@@ -400,16 +384,7 @@ public final class LastHopeCheckpoint {
             ability.sync();
         }
 
-        ItemCooldowns cooldowns = player.getCooldowns();
-        for (Item item : new HashSet<>(cooldowns.cooldowns.keySet())) {
-            cooldowns.removeCooldown(item);
-        }
-        for (Map.Entry<ResourceLocation, Integer> entry : cp.itemCooldownRemaining.entrySet()) {
-            Item item = BuiltInRegistries.ITEM.get(entry.getKey());
-            if (item != null && entry.getValue() > 0) {
-                cooldowns.addCooldown(item, entry.getValue());
-            }
-        }
+        ItemCooldownModifierApi.restore(player, cp.itemCooldownRemaining);
 
         // 检查点未快照疯狂模式：回溯时强制关闭
         SREPlayerPsychoComponent psycho = SREPlayerPsychoComponent.KEY.get(player);

@@ -17,19 +17,16 @@
     "client": [
       "io.qihai.client.QihaiClient"
     ],
-    "habitrain:role_extensions": [
+    "sre:role_bootstrap": [
       "io.qihai.role.QihaiRoleExtensionProvider"
     ],
-    "habitrain:role_client_extensions": [
+    "sre:role_client_bootstrap": [
       "io.qihai.role.QihaiRoleClientExtensionProvider"
     ],
     "voicechat": [
       "io.qihai.voice.QihaiVoiceChatPlugin"
     ]
   },
-  "mixins": [
-    "qihai.mixins.json"
-  ],
   "accessWidener": "qihai.accesswidener",
   "depends": {
     "fabricloader": ">=0.18.2",

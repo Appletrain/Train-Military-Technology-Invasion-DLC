@@ -1,0 +1,20 @@
+{
+  "faction": "starrailexpress:loose_end",
+  "spawn": {
+    "max_count": 0
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "qihai:summon_falcon_squad_robot",
+      "cooldown_ticks": 0,
+      "initial_charges": -1,
+      "show_on_hud": true
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": []
+    }
+  }
+}

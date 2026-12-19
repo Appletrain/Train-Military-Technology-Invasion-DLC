@@ -1,62 +1,22 @@
 # QiHai — StarRailExpress 附属模组
 
-独立 Fabric 扩展项目，依赖主模组 `starrailexpress`（MC 1.21.1）。
+使用 Minecraft 1.21.1、Java 21、Fabric Loader 0.18.2+ 和 Fabric API。角色 API v3 依赖 StarRailExpress 5.1.0 与 Habitrain Core 2.2.0。
 
-## 环境
+## 角色接入
 
-- JDK 21
-- 与主项目一致的 Minecraft / Fabric Loader
+- 11 份角色定义位于 `src/main/resources/data/qihai/sre_roles/`，客户端展示资源位于 `src/main/resources/assets/qihai/sre_roles/`。
+- `QihaiRoleExtensionProvider` 通过 `sre:role_bootstrap` 绑定服务端行为，`QihaiRoleClientExtensionProvider` 通过 `sre:role_client_bootstrap` 绑定客户端行为。
+- “最后的希望”的换角限制见 `last_hope.json`。检查点通过 `ItemCooldownModifierApi.snapshot` 和 `restore` 保存与恢复实际剩余时间，恢复时不重复应用倍率。
+- 训练假人实现 `TransientDummyMarker`，由 `RoleActionContext.spawnTransientDummy` 放入当前服务器的玩家列表。底层引擎跳过存档读写，首次加入时调用 `prepareSpawn` 设置位置。
 
-## 首次准备
+## 构建
 
-1. 在**上级**主项目目录构建 StarRailExpress：
+在 Appletrain 根目录运行 `./sync.sh` 和 `./build-all.sh`。Windows PowerShell 对应命令为 `.\sync.ps1` 和 `.\build-all.ps1`。工作区按依赖顺序发布内部 Maven 包，第三方依赖放在 `shared-libs/`。
 
-```bat
-cd ..
-gradlew.bat build
-```
+上游已发布到本地 Maven 后，在 `mods/qihai` 运行以下命令。Windows 使用 `.\gradlew.bat`。
 
-2. （可选）将 `../build/libs/star_rail_express-*.jar` 复制到 `qihai/libs/`。  
-   若不复制，`build.gradle` 会自动尝试使用 `../build/libs` 中的产物。
-
-3. 回到本目录同步 / 构建：
-
-```bat
-gradlew.bat genSources
-gradlew.bat build
-```
-
-## 常用命令
-
-| 命令 | 说明 |
+| 命令 | 用途 |
 |------|------|
-| `gradlew.bat build` | 编译打包 → `build/libs/` |
-| `gradlew.bat runClient` | 启动测试客户端 |
-| `gradlew.bat runServer` | 启动测试服务端 |
-| `gradlew.bat clean` | 清理构建 |
-
-## 目录结构
-
-```
-qihai/
-├── src/main/java/io/qihai/
-│   ├── QihaiMod.java              # 主入口
-│   ├── client/QihaiClient.java    # 客户端入口
-│   └── register/QihaiRoles.java   # 角色注册占位
-├── src/main/resources/
-│   ├── fabric.mod.json
-│   ├── qihai.mixins.json
-│   └── assets/qihai/lang/
-└── libs/                          # 放置主模组 JAR（可选）
-```
-
-## 开发指引
-
-- 主项目文档：`../docs/创建模组.md`、`../docs/api.md`、`../CreateExtention.md`
-- 职业数据优先用 `RoleData` / `SRERole.setRoleData`，**尽量不用 CCA**
-- 语言键优先补全 `zh_cn.json`
-- **不要引用会执行逻辑的 Wathe 库**（会导致崩溃）
-
-## 下一步
-
-在 `QihaiMod.onInitialize()` 中调用注册逻辑，于 `register/` 下添加角色、事件、物品等。
+| `./gradlew build --no-daemon` | 编译、测试并把发布包归集到工作区 `dist/` |
+| `./gradlew runClient --no-daemon` | 启动测试客户端 |
+| `./gradlew runServer --no-daemon` | 启动测试服务端 |

@@ -1,6 +1,6 @@
 package io.qihai.role.lasthope;
 
-import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
+import com.habitrain.core.api.role.v3.definition.RoleCompatibilityProfile;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.SRERole;

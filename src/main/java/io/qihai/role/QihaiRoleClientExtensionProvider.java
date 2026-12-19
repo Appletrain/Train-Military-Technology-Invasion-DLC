@@ -1,12 +1,12 @@
 package io.qihai.role;
 
-import com.habitrain.core.api.role.v2.RoleKey;
-import com.habitrain.core.api.role.v2.client.InstinctPhase;
-import com.habitrain.core.api.role.v2.client.RoleClientExtensionEntrypoint;
-import com.habitrain.core.api.role.v2.client.RoleClientExtensionRegistrar;
-import com.habitrain.core.api.role.v2.client.RoleInstinctRule;
-import com.habitrain.core.api.role.v2.client.RoleNameRenderRule;
-import com.habitrain.core.api.role.v2.client.RoleRenderPhase;
+import com.habitrain.core.api.role.v3.RoleKey;
+import com.habitrain.core.api.role.v3.client.InstinctPhase;
+import com.habitrain.core.api.role.v3.RoleClientBehaviorBootstrap;
+import com.habitrain.core.api.role.v3.client.RoleClientBindings;
+import com.habitrain.core.api.role.v3.client.RoleInstinctRule;
+import com.habitrain.core.api.role.v3.client.RoleNameRenderRule;
+import com.habitrain.core.api.role.v3.client.RoleRenderPhase;
 import io.qihai.QihaiMod;
 import io.qihai.role.falcon.ArFalconAssaultRole;
 import io.qihai.role.falcon.ArFalconBlitzRole;
@@ -19,14 +19,15 @@ import io.qihai.role.merchant.ElevenMerchantRole;
 import io.qihai.role.oldertrapper.OlderTrapperRole;
 
 /**
- * Habitrain 角色扩展 API v2 客户端入口：直觉 / 名牌颜色。
+ * 角色注册 API v3 客户端入口，绑定直觉、名牌和角色界面。
  * <p>
  * 蜡烛透视、尸体高亮等自定义逻辑仍由 {@code AndersonInstinctRegister} 等 SRE 事件处理。
  */
-public final class QihaiRoleClientExtensionProvider implements RoleClientExtensionEntrypoint {
+@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)
+public final class QihaiRoleClientExtensionProvider implements RoleClientBehaviorBootstrap {
 
     @Override
-    public void register(RoleClientExtensionRegistrar registrar) {
+    public void register(RoleClientBindings registrar) {
         RoleKey employee = QihaiRoleExtensionProvider.ANDERSON_EMPLOYEE;
         RoleKey lurking = QihaiRoleExtensionProvider.ANDERSON_LURKING_DISGUISE_ROBOT;
 
@@ -58,10 +59,11 @@ public final class QihaiRoleClientExtensionProvider implements RoleClientExtensi
         namePlate(registrar, QihaiRoleExtensionProvider.LAST_HOPE, LastHopeRole.COLOR);
         namePlate(registrar, QihaiRoleExtensionProvider.OLDER_TRAPPER, OlderTrapperRole.COLOR);
 
-        QihaiMod.LOGGER.info("Registered QiHai role client extensions via Habitrain v2");
+        io.qihai.client.QihaiClient.registerRoleHooks();
+        QihaiMod.LOGGER.info("Installed QiHai client role hooks via sre:role_client_bootstrap");
     }
 
-    private static void namePlate(RoleClientExtensionRegistrar registrar, RoleKey role, int color) {
+    private static void namePlate(RoleClientBindings registrar, RoleKey role, int color) {
         String path = role.path() + "_name";
         registrar.nameRender(RoleNameRenderRule.of(QihaiMod.MOD_ID, path)
                 .entryKey(path)

@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#4A6FA5"
+  },
+  "localization": {
+    "name_key": "role.qihai.anderson_employee.name",
+    "intro_key": "role.qihai.anderson_employee.intro",
+    "announcement_key": "announcement.sre.role.qihai.anderson_employee"
+  }
+}

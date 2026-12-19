@@ -1,7 +1,5 @@
 package io.qihai;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -48,60 +46,37 @@ class QihaiAdaptationAuditTest {
         return jar;
     }
 
-    private static Set<String> loadDeclaredMixinInternalNames() throws IOException {
-        Path mixinJsonPath = projectDir().resolve("src/main/resources/qihai.mixins.json");
-        JsonObject root = JsonParser.parseString(Files.readString(mixinJsonPath, StandardCharsets.UTF_8))
-                .getAsJsonObject();
-        String pkg = root.get("package").getAsString().replace('.', '/');
-
-        List<String> entries = new ArrayList<>();
-        collectStringArray(root.getAsJsonArray("mixins"), entries);
-        collectStringArray(root.getAsJsonArray("client"), entries);
-        assertFalse(entries.isEmpty(), "qihai.mixins.json must declare mixins");
-
-        Set<String> internalNames = new HashSet<>();
-        for (String rel : entries) {
-            internalNames.add(pkg + "/" + rel.replace('.', '/'));
+    @Test
+    void transientPlayersAndCooldownsUseEngineContracts() throws IOException {
+        Path resources = projectDir().resolve("src/main/resources");
+        assertFalse(Files.exists(resources.resolve("qihai.mixins.json")));
+        var anderson = JsonParser.parseString(Files.readString(
+                resources.resolve("data/qihai/sre_roles/anderson_employee.json"))).getAsJsonObject();
+        assertEquals(30, anderson.getAsJsonObject("spawn").get("min_players").getAsInt());
+        for (String path : List.of("goc_agent", "eleven_merchant")) {
+            var role = JsonParser.parseString(Files.readString(
+                    resources.resolve("data/qihai/sre_roles/" + path + ".json"))).getAsJsonObject();
+            assertFalse(role.getAsJsonObject("components").getAsJsonObject("starrailexpress:catalog_visibility")
+                    .get("show_in_introduce_screen").getAsBoolean());
         }
-        return internalNames;
+        assertFalse(Files.readString(resources.resolve("qihai.accesswidener")).contains("ItemCooldowns"));
     }
 
     @Test
-    void mixinsJsonHasValidTargetsAndZeroCorePrivateMixins() throws Exception {
-        Set<String> declaredMixins = loadDeclaredMixinInternalNames();
-        ClassLoader cl = QihaiAdaptationAuditTest.class.getClassLoader();
-        for (String internalName : declaredMixins) {
-            String fullName = internalName.replace('/', '.');
-            String resource = internalName + ".class";
-            try (InputStream in = cl.getResourceAsStream(resource)) {
-                assertNotNull(in, "Declared mixin class missing from classpath: " + fullName);
-                ClassNode cn = new ClassNode();
-                new ClassReader(in).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
-                AnnotationNode mixinAnn = findAnnotation(cn.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Mixin;");
-                assertNotNull(mixinAnn, "Class in qihai.mixins.json must carry @Mixin: " + fullName);
-
-                List<String> stringTargets = readStringListAnnotationValue(mixinAnn, "targets");
-                for (String target : stringTargets) {
-                    assertFalse(target.startsWith("com.habitrain.core."),
-                            "QiHai must not target private habitrain_core internals: " + fullName + " -> " + target);
-                    String targetRes = target.replace('.', '/') + ".class";
-                    assertNotNull(cl.getResource(targetRes),
-                            "String @Mixin target not found on SRE 5.0.0 / MC 1.21.1 classpath: " + fullName + " -> " + target);
-                }
-            }
-        }
-    }
-
-    @Test
-    void releaseJarDeclaresRequiredDependsEnforcesMixinPackagePurityAndRemapsDescriptors() throws Exception {
-        Set<String> declaredMixins = loadDeclaredMixinInternalNames();
-
+    void releaseJarDeclaresRequiredDependsAndContainsNoRoleMixins() throws Exception {
         try (JarFile jar = new JarFile(releaseJarPath().toFile())) {
             JarEntry modJsonEntry = jar.getJarEntry("fabric.mod.json");
             assertNotNull(modJsonEntry, "fabric.mod.json missing from release jar");
             try (InputStream in = jar.getInputStream(modJsonEntry)) {
                 JsonObject modJson = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                         .getAsJsonObject();
+                assertFalse(modJson.has("mixins"));
+                var entrypoints = modJson.getAsJsonObject("entrypoints");
+                assertEquals(java.util.Set.of("sre:role_bootstrap", "sre:role_client_bootstrap"),
+                        entrypoints.keySet().stream().filter(key -> key.contains("role"))
+                                .collect(java.util.stream.Collectors.toSet()));
+                assertEquals(1, entrypoints.getAsJsonArray("sre:role_bootstrap").size());
+                assertEquals(1, entrypoints.getAsJsonArray("sre:role_client_bootstrap").size());
                 JsonObject depends = modJson.getAsJsonObject("depends");
                 assertNotNull(depends, "Fabric Loader must be able to resolve QiHai dependencies");
                 assertEquals(">=0.18.2", depends.get("fabricloader").getAsString());
@@ -113,42 +88,21 @@ class QihaiAdaptationAuditTest {
                 assertNotNull(jar.getEntry(modJson.get("accessWidener").getAsString()));
             }
 
-            List<String> leaks = new ArrayList<>();
-            List<String> strayMixinPackageClasses = new ArrayList<>();
             var enumEntries = jar.entries();
             while (enumEntries.hasMoreElements()) {
                 JarEntry entry = enumEntries.nextElement();
                 String name = entry.getName();
                 assertFalse(name.startsWith("com/habitrain/"),
                         "Stale habitrain stub class leaked into release jar: " + name);
-                if (name.startsWith("io/qihai/mixin/") && name.endsWith(".class")) {
-                    String internalName = name.substring(0, name.length() - ".class".length());
-                    int dollarIdx = internalName.indexOf('$');
-                    String topOrDeclared = dollarIdx >= 0 ? internalName.substring(0, dollarIdx) : internalName;
-                    if (!declaredMixins.contains(internalName) && !declaredMixins.contains(topOrDeclared)) {
-                        strayMixinPackageClasses.add(internalName);
-                    }
-                    try (InputStream in = jar.getInputStream(entry)) {
+                assertFalse(name.endsWith(".mixins.json") || name.startsWith("io/qihai/mixin/"), name);
+                if (name.startsWith("io/qihai/") && name.endsWith(".class")) {
+                    try (var in = jar.getInputStream(entry)) {
                         ClassNode cn = new ClassNode();
                         new ClassReader(in).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
-                        if (declaredMixins.contains(internalName)) {
-                            assertNotNull(
-                                    findAnnotation(cn.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Mixin;"),
-                                    "Declared mixin in release jar missing @Mixin annotation: " + internalName);
-                        }
-                        scanMixinAnnotationsForUnremappedMojang(name, cn.invisibleAnnotations, leaks);
-                        if (cn.methods != null) {
-                            for (var m : cn.methods) {
-                                scanMixinAnnotationsForUnremappedMojang(name + "#" + m.name, m.invisibleAnnotations, leaks);
-                            }
-                        }
+                        assertNull(findAnnotation(cn.invisibleAnnotations, "Lorg/spongepowered/asm/mixin/Mixin;"), name);
                     }
                 }
             }
-            assertTrue(strayMixinPackageClasses.isEmpty(),
-                    "Non-mixin classes found inside io.qihai.mixin package:\n" + String.join("\n", strayMixinPackageClasses));
-            assertTrue(leaks.isEmpty(),
-                    "Unremapped Mojang descriptors found in release Mixins:\n" + String.join("\n", leaks));
         }
     }
 
@@ -166,7 +120,6 @@ class QihaiAdaptationAuditTest {
                 ClassNode cn = new ClassNode();
                 new ClassReader(bytes).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG);
                 boolean checkClientLeak = !rel.startsWith("client/")
-                        && !rel.startsWith("mixin/client/")
                         && !isClientOnlyClass(cn);
 
                 new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
@@ -323,58 +276,12 @@ class QihaiAdaptationAuditTest {
         }
     }
 
-    private static void collectStringArray(JsonArray arr, List<String> out) {
-        if (arr == null) return;
-        for (JsonElement el : arr) {
-            out.add(el.getAsString());
-        }
-    }
-
     private static AnnotationNode findAnnotation(List<AnnotationNode> annotations, String desc) {
         if (annotations == null) return null;
         for (AnnotationNode ann : annotations) {
             if (desc.equals(ann.desc)) return ann;
         }
         return null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<String> readStringListAnnotationValue(AnnotationNode ann, String key) {
-        if (ann == null || ann.values == null) return List.of();
-        for (int i = 0; i + 1 < ann.values.size(); i += 2) {
-            if (key.equals(ann.values.get(i)) && ann.values.get(i + 1) instanceof List<?> list) {
-                List<String> result = new ArrayList<>();
-                for (Object o : list) {
-                    if (o instanceof String s) result.add(s);
-                }
-                return result;
-            }
-        }
-        return List.of();
-    }
-
-    private static void scanMixinAnnotationsForUnremappedMojang(String where, List<AnnotationNode> anns, List<String> leaks) {
-        if (anns == null) return;
-        for (AnnotationNode ann : anns) {
-            scanObjectForMojang(where + "@" + ann.desc, ann.values, leaks);
-        }
-    }
-
-    private static void scanObjectForMojang(String where, Object value, List<String> leaks) {
-        if (value == null) return;
-        if (value instanceof String s) {
-            if (s.contains("Lnet/minecraft/world/")
-                    || s.contains("Lnet/minecraft/server/")
-                    || s.contains("Lnet/minecraft/client/")) {
-                leaks.add(where + " -> " + s);
-            }
-        } else if (value instanceof List<?> list) {
-            for (Object item : list) {
-                scanObjectForMojang(where, item, leaks);
-            }
-        } else if (value instanceof AnnotationNode nested) {
-            scanObjectForMojang(where, nested.values, leaks);
-        }
     }
 
     private static boolean isClientOnlyClass(ClassNode cn) {

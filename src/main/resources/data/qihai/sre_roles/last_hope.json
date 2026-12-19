@@ -1,0 +1,15 @@
+{
+  "faction": "starrailexpress:loose_end",
+  "spawn": {
+    "max_count": 0
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": []
+    },
+    "starrailexpress:role_change_policy": {
+      "locked_while_alive": true,
+      "veto_predicate": "qihai:last_hope_active_guard"
+    }
+  }
+}

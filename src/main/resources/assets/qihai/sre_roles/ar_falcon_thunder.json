@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#3D5A80"
+  },
+  "localization": {
+    "name_key": "role.qihai.ar_falcon_thunder.name",
+    "intro_key": "role.qihai.ar_falcon_thunder.intro",
+    "announcement_key": "announcement.sre.role.qihai.ar_falcon_thunder"
+  }
+}

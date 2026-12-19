@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#5A6B7A"
+  },
+  "localization": {
+    "name_key": "role.qihai.anderson_lurking_disguise_robot.name",
+    "intro_key": "role.qihai.anderson_lurking_disguise_robot.intro",
+    "announcement_key": "announcement.sre.role.qihai.anderson_lurking_disguise_robot"
+  }
+}

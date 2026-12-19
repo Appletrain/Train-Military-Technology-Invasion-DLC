@@ -46,9 +46,9 @@ gradlew.bat clean
 
 - **一个 mod ID**：`qihai`
 - **入口**：`QihaiMod`（main）→ `QihaiClient`（client）→ `QihaiVoiceChatPlugin`（voicechat）
-- **角色注册（Habitrain v2）**：
-  - `habitrain:role_extensions` → `QihaiRoleExtensionProvider`
-  - `habitrain:role_client_extensions` → `QihaiRoleClientExtensionProvider`
+- **角色注册（SRE V3 数据包与 Core 行为绑定）**：
+  - `sre:role_bootstrap` → `QihaiRoleExtensionProvider`
+  - `sre:role_client_bootstrap` → `QihaiRoleClientExtensionProvider`
   - 处理器集中在 `register/QihaiRoles.register()`（事件、技能、胜负拦截等）
   - **包结构（概要）**：
     - `role/` — 职业与胜负 / 刷新逻辑（`anderson*`、`lasthope/`、`oldertrapper/`、`falcon/`、`goc/`、`merchant/`）

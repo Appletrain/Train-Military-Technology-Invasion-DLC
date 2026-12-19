@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#F600E6"
+  },
+  "localization": {
+    "name_key": "role.qihai.last_hope.name",
+    "intro_key": "role.qihai.last_hope.intro",
+    "announcement_key": "announcement.sre.role.qihai.last_hope"
+  }
+}

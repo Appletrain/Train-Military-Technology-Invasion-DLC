@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#2E7D5B"
+  },
+  "localization": {
+    "name_key": "role.qihai.ar_falcon_recon.name",
+    "intro_key": "role.qihai.ar_falcon_recon.intro",
+    "announcement_key": "announcement.sre.role.qihai.ar_falcon_recon"
+  }
+}

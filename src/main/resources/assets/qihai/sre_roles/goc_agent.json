@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#CC0000"
+  },
+  "localization": {
+    "name_key": "role.qihai.goc_agent.name",
+    "intro_key": "role.qihai.goc_agent.intro",
+    "announcement_key": "announcement.sre.role.qihai.goc_agent"
+  }
+}

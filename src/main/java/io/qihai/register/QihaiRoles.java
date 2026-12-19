@@ -35,7 +35,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * QiHai 角色 ID 与运行时引用。
  * <p>
- * 角色实例由 Habitrain {@code habitrain:role_extensions} entrypoint
+ * 角色实例由 SRE {@code sre:role_bootstrap} entrypoint
  * （{@link io.qihai.role.QihaiRoleExtensionProvider}）注册并赋值；
  * 本类仅注册事件/技能处理器。
  */
@@ -92,7 +92,7 @@ public final class QihaiRoles {
     private QihaiRoles() {
     }
 
-    /** 注册角色相关事件与技能处理器（角色本体由 v2 Provider 注册）。 */
+    /** 在角色行为提交后安装事件与技能处理器。 */
     public static void register() {
         // 尽早注册：存活时拦截其他阵营/角色胜利
         LastHopeWinBlockHandler.register();
@@ -125,6 +125,5 @@ public final class QihaiRoles {
         LastHopeEffectSuppressHandler.register();
         OlderTrapTriggerTracker.register();
         OlderTrapperSkillHandler.register();
-        QihaiMod.LOGGER.info("Registered QiHai role handlers (roles via Habitrain v2 entrypoint)");
     }
 }

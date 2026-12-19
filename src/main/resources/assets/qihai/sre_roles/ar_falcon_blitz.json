@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#E08A00"
+  },
+  "localization": {
+    "name_key": "role.qihai.ar_falcon_blitz.name",
+    "intro_key": "role.qihai.ar_falcon_blitz.intro",
+    "announcement_key": "announcement.sre.role.qihai.ar_falcon_blitz"
+  }
+}

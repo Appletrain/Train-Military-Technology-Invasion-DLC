@@ -1,6 +1,6 @@
 package io.qihai.role.lasthope;
 
-import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
+import com.habitrain.core.api.role.v3.SkillTargetGuardApi;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TargetSelectionFilter;

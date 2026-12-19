@@ -1,19 +1,12 @@
 package io.qihai;
 
 import io.wifi.starrailexpress.api.WorldInteractionRules;
-import io.wifi.starrailexpress.game.modes.SREMurderGameMode;
-import io.qihai.role.AndersonActivationBeaconHandler;
-import io.qihai.role.AndersonEmployeeCandleHandler;
 import io.wifi.starrailexpress.contract.match.PlayerRuleEvents;
-import io.wifi.starrailexpress.contract.role.RoleBehaviorEvents;
 import io.wifi.starrailexpress.contract.role.RoleCatalogBridgeSpi;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.qihai.content.item.MechanicalRifleSprint;
-import io.qihai.role.lasthope.LastHopeEffectSuppressHandler;
-import net.minecraft.server.level.ServerPlayer;
 import io.qihai.content.combat.WeaponHealthTracker;
 import io.qihai.content.entity.TrainingDummyFakePlayer;
-import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.content.item.LightEndStayItem;
 import io.qihai.content.item.TrackMoveItem;
 import io.qihai.content.item.TrainingGroundEditItem;
@@ -53,7 +46,6 @@ import io.qihai.network.AdminPanelUndoC2SPayload;
 import io.qihai.content.admin.DarkRoomTracker;
 import io.qihai.network.AdminPanelDarkRoomSyncS2CPayload;
 import io.qihai.network.AdminPanelDarkRoomToggleC2SPayload;
-import io.qihai.role.AdminPanelPrebookHandler;
 import io.qihai.network.AndersonLurkingDisguiseSyncS2CPayload;
 import io.qihai.network.AndersonSheriffScanGlowS2CPayload;
 import io.qihai.network.FalconAndersonScanS2CPayload;
@@ -88,11 +80,8 @@ import io.qihai.register.QihaiEntities;
 import io.qihai.register.QihaiItemGroups;
 import io.qihai.register.QihaiItems;
 import io.qihai.register.QihaiModifiers;
-import io.qihai.register.QihaiRoles;
 import io.qihai.register.QihaiSounds;
-import io.qihai.role.lasthope.LastHopeRoleChangeGuard;
 import io.wifi.starrailexpress.PlayerJoinUtils;
-import io.wifi.starrailexpress.event.RoleChangeGuard;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import org.slf4j.Logger;
@@ -101,8 +90,7 @@ import org.slf4j.LoggerFactory;
 /**
  * QiHai — StarRailExpress 附属模组入口。
  * <p>
- * 在此注册角色、物品、事件等。API 见主项目 docs/api.md 与 CreateExtention.md。
- * 职业数据优先使用 RoleData，尽量不要使用 CCA。
+ * 注册物品、网络、训练场与管理工具，角色行为由 QihaiRoleExtensionProvider 绑定。
  */
 public class QihaiMod implements ModInitializer {
 
@@ -123,40 +111,21 @@ public class QihaiMod implements ModInitializer {
                 return active == null ? null : active.box();
             }
         });
-        SREMurderGameMode.registerBeforeAssignment(AdminPanelPrebookHandler::injectForcedPrebooks);
         WorldInteractionRules.registerQueryFilter(TrainingGroundIsolation::shouldFilterTargets,
                 TrainingGroundIsolation::canCurrentActorAffect);
-        WorldInteractionRules.registerHiddenMarker((entity, viewer) ->
-                AndersonEmployeeCandleHandler.shouldHideFrom(entity, viewer)
-                        || AndersonActivationBeaconHandler.shouldHideFrom(entity, viewer));
-        WorldInteractionRules.registerDropVisibility((entity, viewer) ->
-                entity instanceof net.minecraft.world.entity.item.ItemEntity item
-                        && EmployeeCardItem.isEmployeeOnlyDrop(item.getItem())
-                        && !EmployeeCardItem.canPerceiveEmployeeOnlyDrop(viewer));
         RoleSkill.registerActorScope(actor -> {
             TrainingGroundIsolation.pushActor(actor);
             return () -> TrainingGroundIsolation.popActor(actor);
         });
-        RoleBehaviorEvents.BLOCK_EFFECT.register(LastHopeEffectSuppressHandler::shouldBlockAdd);
         PlayerRuleEvents.BLOCK_SPRINT.register(MechanicalRifleSprint::blocksSprint);
-        PlayerRuleEvents.HANDLE_PICKUP.register((player, drop) -> {
-            if (!EmployeeCardItem.isEmployeeOnlyDrop(drop.getItem())) return false;
-            if (player instanceof ServerPlayer server && EmployeeCardItem.canPerceiveEmployeeOnlyDrop(server)
-                    && !drop.hasPickUpDelay() && !drop.isRemoved()) {
-                EmployeeCardItem.grantOrUpgrade(server);
-                drop.discard();
-            }
-            return true;
-        });
         LOGGER.info("QiHai (StarRailExpress addon) initializing...");
-        RoleChangeGuard.BEFORE_CHANGE.register(LastHopeRoleChangeGuard::denial);
+
         PlayerJoinUtils.registerSkipPredicate(player -> player instanceof TrainingDummyFakePlayer);
         QihaiItems.register();
         QihaiItemGroups.register();
         QihaiEntities.register();
         QihaiSounds.register();
         QihaiModifiers.register();
-        QihaiRoles.register();
         SemiAutoPistolShootPayload.register();
         SemiAutoPistolReloadPayload.register();
         SemiAutoPistolReloadHandler.register();
@@ -219,15 +188,12 @@ public class QihaiMod implements ModInitializer {
         LightEndStayShootC2SPayload.register();
         LightEndStayItem.registerEvents();
         DawnRayShootC2SPayload.register();
-        // 须在安德森等 OnGamePlayerRolesConfirm 监听之后注册，使预定覆盖随机分配
-        AdminPanelPrebookHandler.register();
         TrainingGroundEditSyncS2CPayload.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             AdminPanelAuthSyncS2CPayload.sendJoinSync(handler.player);
             AndersonLurkingDisguiseSyncS2CPayload.sendTo(handler.player);
             TrainingGroundEditSyncS2CPayload.sendTo(handler.player);
         });
-        EmployeeCardItem.registerEvents();
         TrainingGroundZone.registerLifecycle();
         TrainingGroundEditItem.registerEvents();
         TrackMoveItem.registerEvents();

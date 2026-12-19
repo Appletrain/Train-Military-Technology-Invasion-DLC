@@ -1,11 +1,9 @@
 package io.qihai.role;
 
+import io.wifi.starrailexpress.api.RoleSelectionRules;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import net.minecraft.world.entity.player.Player;
-import org.agmas.harpymodloader.Harpymodloader;
-import org.agmas.harpymodloader.SREDisableManager;
-import org.agmas.harpymodloader.modded_murder.RoleAssignmentPool;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -26,9 +24,8 @@ public final class RandomInnocentCivilianPicker {
 
     @Nullable
     public static SRERole pick(Map<Player, SRERole> assignments) {
-        RoleAssignmentPool pool = RoleAssignmentPool.create("RandomInnocentCivilian",
-                role -> !Harpymodloader.VANNILA_ROLES.contains(role)
-                        && !role.isOtherModeRole()
+        return RoleSelectionRules.drawAdditional(assignments.values(),
+                role -> notAlreadyAssigned(role, assignments)
                         && !role.isVigilanteTeam()
                         && !role.canUseKiller()
                         && !role.isNeutrals()
@@ -36,9 +33,7 @@ public final class RandomInnocentCivilianPicker {
                         && role != TMMRoles.CIVILIAN
                         && !role.isSpecialMapRole()
                         && !role.hasOccupationRole()
-                        && !role.hasOccupationedRole()
-                        && !SREDisableManager.isRoleDisabled(role));
-        return pool.selectRole(role -> notAlreadyAssigned(role, assignments));
+                        && !role.hasOccupationedRole());
     }
 
     /** 抽随机无辜者；池空则回落普通平民。 */
