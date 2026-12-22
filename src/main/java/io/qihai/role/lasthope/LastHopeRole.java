@@ -28,6 +28,10 @@ public class LastHopeRole extends NormalRole {
 
     public static final int COLOR = 0xFFF600E6;
 
+    /** 固定角色皮；非空时引擎会按亡命徒同款规则隐藏个人化妆品（含 pifu-mod）。 */
+    public static final ResourceLocation SKIN =
+            ResourceLocation.fromNamespaceAndPath("qihai", "textures/entity/last_hope/last_hope.png");
+
     public LastHopeRole(ResourceLocation id) {
         super(
                 id,
@@ -75,6 +79,15 @@ public class LastHopeRole extends NormalRole {
     public SRERole setCanBeRandomedByOtherRoles(boolean flag) {
         this.canBeRandomed = false;
         return this;
+    }
+
+    /**
+     * 固定角色皮：触发 {@code HatEquipmentApi#isConcealedByFixedSkin} /
+     * lottery {@code DisguiseIdentityBridge} 的 HIDDEN_ANONYMOUS，从而隐藏 pifu 等个人挂件。
+     */
+    @Override
+    public ResourceLocation getNormalSkin(Player player, boolean isSlim) {
+        return SKIN;
     }
 
     /** 登场刀 / 枪 / 撬棍 / 喷气背包及标记过的鞘翅、烟花、金靴不可丢弃。 */

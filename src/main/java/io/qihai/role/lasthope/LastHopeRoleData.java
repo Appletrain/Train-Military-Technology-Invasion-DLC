@@ -25,8 +25,12 @@ import java.util.Set;
 public class LastHopeRoleData extends SimpleRoleData {
 
     public static final String GLOW_EFFECT_OWNER = "qihai:last_hope_glow";
+    public static final String SPEED_EFFECT_OWNER = "qihai:last_hope_speed";
     /** 登场发光时长：与救赎时刻同为 150 秒。 */
     public static final int GLOW_DURATION_TICKS = LastHopeRedemptionHandler.DURATION_TICKS;
+    /** 速度 II（amplifier=1）；短周期刷新，避免盖过希望时刻更高阶速度。 */
+    private static final int SPEED_AMPLIFIER = 1;
+    private static final int SPEED_REFRESH_TICKS = 40;
 
     /** 复活时发放、允许保留的效果。 */
     private static final Set<Holder<MobEffect>> ALLOWED_EFFECTS = Set.of(
@@ -61,6 +65,14 @@ public class LastHopeRoleData extends SimpleRoleData {
         }
     }
 
+    /** 清除本职业维持的速度 II。 */
+    public void stopSpeedPulse() {
+        if (player instanceof ServerPlayer serverPlayer) {
+            EffectOwnershipApi.releaseAndRemoveIfOwned(
+                    serverPlayer, MobEffects.MOVEMENT_SPEED, SPEED_EFFECT_OWNER);
+        }
+    }
+
     @Override
     public void serverTick() {
         if (!(player instanceof ServerPlayer serverPlayer)) {
@@ -68,9 +80,24 @@ public class LastHopeRoleData extends SimpleRoleData {
         }
         if (PlayerParticipation.isActive(serverPlayer)) {
             stripDisallowedEffects(serverPlayer);
+            maintainSpeedIi(serverPlayer);
         } else {
             stopGlowPulse();
+            stopSpeedPulse();
         }
+    }
+
+    /**
+     * 存活时维持速度 II；若当前已有更高阶速度（如希望时刻 +3）则不覆盖。
+     */
+    private static void maintainSpeedIi(ServerPlayer serverPlayer) {
+        MobEffectInstance existing = serverPlayer.getEffect(MobEffects.MOVEMENT_SPEED);
+        if (existing != null && existing.getAmplifier() > SPEED_AMPLIFIER) {
+            return;
+        }
+        serverPlayer.addEffect(new MobEffectInstance(
+                MobEffects.MOVEMENT_SPEED, SPEED_REFRESH_TICKS, SPEED_AMPLIFIER, false, false, true));
+        EffectOwnershipApi.claim(serverPlayer, MobEffects.MOVEMENT_SPEED, SPEED_EFFECT_OWNER);
     }
 
     /** 清除除登场发放以外的药水效果；必清失明与黑暗；保留喷气背包漂浮与发光。 */
@@ -104,5 +131,6 @@ public class LastHopeRoleData extends SimpleRoleData {
     @Override
     public void clear() {
         stopGlowPulse();
+        stopSpeedPulse();
     }
 }
