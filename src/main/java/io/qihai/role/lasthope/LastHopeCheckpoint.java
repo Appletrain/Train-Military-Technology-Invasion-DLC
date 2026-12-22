@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.match.MatchCheckpointApi;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.content.combat.WeaponHealthTracker;
@@ -8,7 +9,6 @@ import io.qihai.register.QihaiModifiers;
 import io.qihai.role.oldertrapper.OlderTrapTriggerTracker;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
-import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREAbilityPlayerComponent;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -24,18 +24,18 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.item.ItemEntity;
 import io.wifi.starrailexpress.contract.combat.ItemCooldownModifierApi;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
@@ -70,6 +70,7 @@ public final class LastHopeCheckpoint {
     private final float mood;
     private final int armor;
     private final ListTag inventory;
+    private final Map<ResourceLocation, ItemStack> extraSlots;
     private final CompoundTag tasksNbt;
     private final CompoundTag abilityNbt;
     private final CompoundTag roleDataSnapshot;
@@ -89,6 +90,7 @@ public final class LastHopeCheckpoint {
             float mood,
             int armor,
             ListTag inventory,
+            Map<ResourceLocation, ItemStack> extraSlots,
             CompoundTag tasksNbt,
             CompoundTag abilityNbt,
             CompoundTag roleDataSnapshot,
@@ -106,6 +108,7 @@ public final class LastHopeCheckpoint {
         this.mood = mood;
         this.armor = armor;
         this.inventory = inventory;
+        this.extraSlots = extraSlots;
         this.tasksNbt = tasksNbt;
         this.abilityNbt = abilityNbt;
         this.roleDataSnapshot = roleDataSnapshot;
@@ -118,23 +121,36 @@ public final class LastHopeCheckpoint {
     }
 
     public static void clearAll() {
+        for (Session session : SESSIONS.values()) {
+            MatchCheckpointApi.discard(session.checkpointWindowId);
+        }
         SESSIONS.clear();
     }
 
     public static void clear(UUID hopePlayerId) {
         if (hopePlayerId != null) {
-            SESSIONS.remove(hopePlayerId);
+            Session removed = SESSIONS.remove(hopePlayerId);
+            if (removed != null) {
+                MatchCheckpointApi.discard(removed.checkpointWindowId);
+            }
         }
     }
 
     /**
-     * 复活前 1 秒：捕获除即将成为「最后的希望」者外的全体存活玩家，以及场地掉落物/尸体。
+     * 希望时刻开启瞬间：先经 L1 {@link MatchCheckpointApi} 捕获场地掉落物、容器与尸体，
+     * 再捕获除即将成为「最后的希望」者外的全体存活玩家态。
      */
     public static void captureForHopeMoment(ServerPlayer hopePlayer) {
         if (hopePlayer == null || !(hopePlayer.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        Session session = new Session(hopePlayer.getUUID());
+        clear(hopePlayer.getUUID());
+        UUID checkpointWindowId = MatchCheckpointApi.capture(
+                serverLevel,
+                MatchCheckpointApi.CaptureOptions.defaults()
+                        .withCaptureBodies(true)
+                        .withExcludedBodyOwners(Set.of(hopePlayer.getUUID())));
+        Session session = new Session(hopePlayer.getUUID(), serverLevel.dimension(), checkpointWindowId);
         for (ServerPlayer other : serverLevel.players()) {
             if (other == null || other.getUUID().equals(hopePlayer.getUUID())) {
                 continue;
@@ -148,22 +164,26 @@ public final class LastHopeCheckpoint {
                 session.players.put(other.getUUID(), snap);
             }
         }
-        session.worldEntitiesNbt = snapshotWorldEntities(serverLevel, hopePlayer);
         SESSIONS.put(hopePlayer.getUUID(), session);
     }
 
     /**
-     * 希望时刻结束：回溯除「最后的希望」外的全体玩家与场地实体。
-     * 本人状态故意不恢复。
+     * 希望时刻结束：回溯除「最后的希望」外的全体玩家与场地掉落物/容器/尸体。
+     * 本人状态故意不恢复；支持在「最后的希望」已断线时仍通过维度键完成回溯。
      *
      * @return 实际被检查点回溯的玩家 UUID（供商店购买回退区分完整回退 / 仅关疯狂模式）
      */
-    public static Set<UUID> restoreOthers(ServerPlayer hopePlayer) {
-        if (hopePlayer == null || !(hopePlayer.level() instanceof ServerLevel serverLevel)) {
+    public static Set<UUID> restoreOthers(@Nullable MinecraftServer server, @Nullable UUID hopePlayerId) {
+        if (server == null || hopePlayerId == null) {
             return Set.of();
         }
-        Session session = SESSIONS.remove(hopePlayer.getUUID());
+        Session session = SESSIONS.remove(hopePlayerId);
         if (session == null) {
+            return Set.of();
+        }
+        ServerLevel serverLevel = server.getLevel(session.dimension);
+        if (serverLevel == null) {
+            MatchCheckpointApi.discard(session.checkpointWindowId);
             return Set.of();
         }
 
@@ -172,23 +192,42 @@ public final class LastHopeCheckpoint {
                     p, MobEffects.WEAVING, LastHopeQuestionDeathHandler.WEAVING_EFFECT_OWNER);
         }
 
-        UUID hopeId = hopePlayer.getUUID();
+        Set<UUID> targetsToRestore = new HashSet<>();
+        for (UUID id : session.players.keySet()) {
+            if (!id.equals(hopePlayerId) && server.getPlayerList().getPlayer(id) != null) {
+                targetsToRestore.add(id);
+            }
+        }
+
+        // 先通过 L1 统一检查点还原容器/地面掉落物/尸体并触发回滚账本事件，再还原玩家背包与金币
+        MatchCheckpointApi.restore(
+                session.checkpointWindowId,
+                server,
+                MatchCheckpointApi.RestoreOptions.defaults()
+                        .withExcludedBodyOwners(Set.of(hopePlayerId))
+                        .withExcludedPlayers(Set.of(hopePlayerId))
+                        .withRestoredPlayers(targetsToRestore, true));
+
         Set<UUID> restored = new HashSet<>();
         for (Map.Entry<UUID, LastHopeCheckpoint> entry : session.players.entrySet()) {
-            if (entry.getKey().equals(hopeId)) {
+            if (entry.getKey().equals(hopePlayerId)) {
                 continue;
             }
-            ServerPlayer target = hopePlayer.getServer() != null
-                    ? hopePlayer.getServer().getPlayerList().getPlayer(entry.getKey())
-                    : null;
+            ServerPlayer target = server.getPlayerList().getPlayer(entry.getKey());
             if (target == null) {
                 continue;
             }
             restorePlayer(target, entry.getValue());
             restored.add(entry.getKey());
         }
-        restoreWorldEntities(serverLevel, session.worldEntitiesNbt, hopeId);
         return restored;
+    }
+
+    public static Set<UUID> restoreOthers(ServerPlayer hopePlayer) {
+        if (hopePlayer == null || hopePlayer.getServer() == null) {
+            return Set.of();
+        }
+        return restoreOthers(hopePlayer.getServer(), hopePlayer.getUUID());
     }
 
     /** @deprecated 使用 {@link #captureForHopeMoment} */
@@ -221,6 +260,7 @@ public final class LastHopeCheckpoint {
 
         ListTag inv = new ListTag();
         player.getInventory().save(inv);
+        Map<ResourceLocation, ItemStack> extraSlots = MatchCheckpointApi.snapshotExtraSlots(player);
 
         CompoundTag tasksNbt = new CompoundTag();
         SREPlayerTaskComponent.KEY.get(player).writeToSyncNbt(tasksNbt, lookup);
@@ -273,6 +313,7 @@ public final class LastHopeCheckpoint {
                 moodComp != null ? moodComp.getMood() : 1f,
                 armorComp != null ? armorComp.getArmor() : 0,
                 inv.copy(),
+                extraSlots,
                 tasksNbt,
                 abilityNbt,
                 roleDataSnapshot,
@@ -282,35 +323,6 @@ public final class LastHopeCheckpoint {
                 shop != null ? shop.grenadeLastPurchaseTime : 0L,
                 effects,
                 modifierIds);
-    }
-
-    private static ListTag snapshotWorldEntities(ServerLevel serverLevel, ServerPlayer anchor) {
-        AreasWorldComponent areas = AreasWorldComponent.KEY.get(serverLevel);
-        AABB box = areas != null ? areas.getPlayArea() : null;
-        if (box == null) {
-            box = new AABB(anchor.blockPosition()).inflate(256);
-        }
-        ListTag entities = new ListTag();
-        for (Entity entity : serverLevel.getAllEntities()) {
-            if (entity == null || !box.contains(entity.position())) {
-                continue;
-            }
-            if (!(entity instanceof ItemEntity) && !(entity instanceof PlayerBodyEntity)) {
-                continue;
-            }
-            if (entity instanceof PlayerBodyEntity body && anchor.getUUID().equals(body.getPlayerUuid())) {
-                continue;
-            }
-            ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-            if (typeId == null) {
-                continue;
-            }
-            CompoundTag tag = new CompoundTag();
-            tag.putString("id", typeId.toString());
-            entity.saveWithoutId(tag);
-            entities.add(tag);
-        }
-        return entities;
     }
 
     private static void restorePlayer(ServerPlayer player, LastHopeCheckpoint cp) {
@@ -348,8 +360,12 @@ public final class LastHopeCheckpoint {
         OlderTrapTriggerTracker.restoreCount(player.getUUID(), cp.olderTrapCount);
 
         player.removeAllEffects();
+        MatchCheckpointApi.clearPlayerTransientSlots(player);
         player.getInventory().clearContent();
         player.getInventory().load(cp.inventory.copy());
+        MatchCheckpointApi.restoreExtraSlots(player, cp.extraSlots);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
 
         player.teleportTo(cp.position.x, cp.position.y, cp.position.z);
         player.setPos(cp.position);
@@ -413,51 +429,6 @@ public final class LastHopeCheckpoint {
         }
     }
 
-    private static void restoreWorldEntities(ServerLevel level, ListTag entitiesNbt, @Nullable UUID hopePlayerId) {
-        if (entitiesNbt == null) {
-            return;
-        }
-        AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
-        AABB box = areas != null ? areas.getPlayArea() : null;
-        if (box == null) {
-            return;
-        }
-        List<Entity> toRemove = new ArrayList<>();
-        for (Entity entity : level.getAllEntities()) {
-            if (entity == null || !box.contains(entity.position())) {
-                continue;
-            }
-            if (entity instanceof PlayerBodyEntity body
-                    && hopePlayerId != null
-                    && hopePlayerId.equals(body.getPlayerUuid())) {
-                continue;
-            }
-            if (entity instanceof ItemEntity || entity instanceof PlayerBodyEntity) {
-                toRemove.add(entity);
-            }
-        }
-        for (Entity entity : toRemove) {
-            entity.discard();
-        }
-        for (int i = 0; i < entitiesNbt.size(); i++) {
-            CompoundTag tag = entitiesNbt.getCompound(i);
-            ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
-            if (id == null) {
-                continue;
-            }
-            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
-            if (type == null) {
-                continue;
-            }
-            Entity entity = type.create(level);
-            if (entity == null) {
-                continue;
-            }
-            entity.load(tag);
-            level.addFreshEntity(entity);
-        }
-    }
-
     @Nullable
     private static CompoundTag saveEffect(MobEffectInstance instance) {
         Holder<MobEffect> holder = instance.getEffect();
@@ -497,14 +468,17 @@ public final class LastHopeCheckpoint {
                 tag.getBoolean("showIcon"));
     }
 
-    /** 一次希望时刻的会话：他人玩家快照 + 场地实体。 */
+    /** 一次希望时刻的会话：他人玩家快照 + L1 统一检查点句柄。 */
     private static final class Session {
         final UUID hopePlayerId;
+        final ResourceKey<Level> dimension;
+        final UUID checkpointWindowId;
         final Map<UUID, LastHopeCheckpoint> players = new HashMap<>();
-        ListTag worldEntitiesNbt = new ListTag();
 
-        Session(UUID hopePlayerId) {
+        Session(UUID hopePlayerId, ResourceKey<Level> dimension, UUID checkpointWindowId) {
             this.hopePlayerId = hopePlayerId;
+            this.dimension = dimension;
+            this.checkpointWindowId = checkpointWindowId;
         }
     }
 }

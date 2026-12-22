@@ -142,12 +142,6 @@ public final class LastHopeQuestionDeathHandler {
             }
 
             long now = player.level().getGameTime();
-            long remaining = end - now;
-            // 复活前 1 秒：拍下全体存活玩家（不含本人）+ 场地实体；希望时刻结束时本人不回溯
-            if (remaining <= CHECKPOINT_BEFORE_REVIVE_TICKS && CHECKPOINT_CAPTURED.add(uuid)) {
-                LastHopeCheckpoint.captureForHopeMoment(player);
-            }
-
             if (now < end) {
                 continue;
             }
@@ -165,6 +159,9 @@ public final class LastHopeQuestionDeathHandler {
             GameUtils.revivePlayerToItsRoom(player);
             return;
         }
+
+        // 在希望时刻正式开始瞬间抓拍全体存活玩家（不含本人）与场地掉落物/容器/尸体，避免提前 1 秒导致的掉落物时间差
+        LastHopeCheckpoint.captureForHopeMoment(player);
 
         // 复活前：按场上存活人数计算护盾层数 = max(1, floor(存活/6))
         int shieldLayers = Math.max(1, countAlivePlayers(player) / 6);

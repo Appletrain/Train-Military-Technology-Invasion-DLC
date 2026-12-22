@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.combat.PlayerEliminationEvents;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.QihaiMod;
@@ -8,7 +9,6 @@ import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
-import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.network.PacketTracker;
 import io.wifi.starrailexpress.network.RemoveStatusBarPayload;
@@ -52,8 +52,9 @@ public final class LastHopeRedemptionHandler {
     public static void register() {
         LastHopeSpectatorLockHandler.register();
         ServerTickEvents.END_SERVER_TICK.register(LastHopeRedemptionHandler::tick);
-        OnPlayerDeath.EVENT.register((player, deathReason) -> {
-            if (player instanceof ServerPlayer sp) {
+        // 挂在 AFTER_KILL（晚于 GameMode.killPlayer 的赏金与死亡掉枪）确保死亡掉落物也被回溯清场
+        PlayerEliminationEvents.AFTER_KILL.register(kill -> {
+            if (kill != null && kill.victim() instanceof ServerPlayer sp) {
                 cancel(sp.getUUID(), sp.getServer());
             }
         });
@@ -121,8 +122,9 @@ public final class LastHopeRedemptionHandler {
             if (player == null) {
                 it.remove();
                 LastHopeSpectatorLockHandler.clearLocks(server, uuid);
-                LastHopeCheckpoint.clear(uuid);
-                LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, java.util.Set.of());
+                java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
+                LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
+                applyRewindBlackout(server);
                 if (PENDING_END.isEmpty()) {
                     clearSkillSilence(server);
                     clearBar(server);
@@ -153,17 +155,17 @@ public final class LastHopeRedemptionHandler {
                 clearSkillSilence(server);
                 clearBar(server);
             }
-            // 希望时刻结束：全体回溯（不含「最后的希望」本人）；本人始终死亡、不回溯
-            java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(player);
-            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, player);
             if (data != null) {
                 data.stopGlowPulse();
             } else {
                 player.setGlowingTag(false);
             }
+            // 先处死「最后的希望」本人（触发并结束其死亡掉落），再统一回溯全体玩家与地面掉落物，避免死后掉枪残留
             GameUtils.killPlayer(player, true, null,
                     ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "redemption_moment"), true);
+            java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
+            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             applyRewindBlackout(server);
         }
     }
@@ -216,22 +218,18 @@ public final class LastHopeRedemptionHandler {
         }
         LastHopeSpectatorLockHandler.clearLocks(server, uuid);
         ServerPlayer player = server.getPlayerList().getPlayer(uuid);
-        // 中途死亡：同样触发全体回溯（本人已死、不回溯）
+        // 中途死亡或断线：均触发全体与场地掉落物回溯（本人不回溯）
+        java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
+        LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
         if (player != null) {
-            java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(player);
-            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             LastHopeRoleData data = RoleData.getNullable(LastHopeRoleData.class, player);
             if (data != null) {
                 data.stopGlowPulse();
             } else {
                 player.setGlowingTag(false);
             }
-            applyRewindBlackout(server);
-        } else {
-            LastHopeCheckpoint.clear(uuid);
-            // 无检查点回溯：完整回退希望时刻内购买
-            LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, java.util.Set.of());
         }
+        applyRewindBlackout(server);
         if (PENDING_END.isEmpty()) {
             clearSkillSilence(server);
             clearBar(server);
