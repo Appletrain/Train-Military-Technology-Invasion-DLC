@@ -80,6 +80,7 @@
   "message.qihai.falcon_squad.got_rifle": "已獲得機械步槍QH2型與 2 個彈夾。",
   "message.qihai.falcon_squad.got_semi_auto_rifle": "已獲得射手步槍與 1 個射手步槍彈夾。",
   "message.qihai.falcon_squad.got_pistol": "已獲得半自動手槍QH3型與兩個手槍彈夾。",
+  "message.qihai.anderson.faction_follow": "安德森員工已改職：單位陣營與獲勝條件已同步為「%s」。",
   "message.qihai.anderson.got_rifle_on_falcon": "獵鷹小隊已激活，你獲得機械步槍QH2型與 1 個步槍彈夾。",
   "message.qihai.anderson.summon.got_pistol": "已獲得半自動手槍QH3型與兩個手槍彈夾。",
   "message.qihai.anderson.overload.no_targets": "10格內沒有獵鷹小隊或已激活的潛伏偽裝機器人。",
