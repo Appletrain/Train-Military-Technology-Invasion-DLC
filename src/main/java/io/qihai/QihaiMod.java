@@ -46,6 +46,7 @@ import io.qihai.network.AdminPanelUndoC2SPayload;
 import io.qihai.content.admin.DarkRoomTracker;
 import io.qihai.network.AdminPanelDarkRoomSyncS2CPayload;
 import io.qihai.network.AdminPanelDarkRoomToggleC2SPayload;
+import io.qihai.network.AndersonFactionFollowS2CPayload;
 import io.qihai.network.AndersonLurkingDisguiseSyncS2CPayload;
 import io.qihai.network.AndersonSheriffScanGlowS2CPayload;
 import io.qihai.network.FalconAndersonScanS2CPayload;
@@ -142,6 +143,7 @@ public class QihaiMod implements ModInitializer {
         FalconHackVisionS2CPayload.register();
         FalconAndersonScanS2CPayload.register();
         AndersonLurkingDisguiseSyncS2CPayload.register();
+        AndersonFactionFollowS2CPayload.register();
         AndersonSheriffScanGlowS2CPayload.register();
         LastHopeCountdownS2CPayload.register();
         LastHopeArriveS2CPayload.register();
@@ -192,6 +194,7 @@ public class QihaiMod implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             AdminPanelAuthSyncS2CPayload.sendJoinSync(handler.player);
             AndersonLurkingDisguiseSyncS2CPayload.sendTo(handler.player);
+            AndersonFactionFollowS2CPayload.sendTo(handler.player);
             TrainingGroundEditSyncS2CPayload.sendTo(handler.player);
         });
         TrainingGroundZone.registerLifecycle();

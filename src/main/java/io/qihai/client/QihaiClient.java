@@ -37,6 +37,7 @@ import io.qihai.network.AdminPanelInfoSyncS2CPayload;
 import io.qihai.network.AdminPanelPrebookSyncS2CPayload;
 import io.qihai.network.AdminPanelRoleSyncS2CPayload;
 import io.qihai.network.BlitzCameraS2CPayload;
+import io.qihai.network.AndersonFactionFollowS2CPayload;
 import io.qihai.network.AndersonLurkingDisguiseSyncS2CPayload;
 import io.qihai.network.AndersonSheriffScanGlowS2CPayload;
 import io.qihai.network.FalconAndersonScanS2CPayload;
@@ -134,6 +135,8 @@ public class QihaiClient implements ClientModInitializer {
                     }
                     AndersonLurkingDisguiseClient.apply(states);
                 }));
+        ClientPlayNetworking.registerGlobalReceiver(AndersonFactionFollowS2CPayload.ID, (payload, context) ->
+                QihaiClientNetGuard.execute(context, payload::applyClient));
         ClientPlayNetworking.registerGlobalReceiver(BlitzCameraS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () -> applyBlitzCamera(context.client(), payload.thirdPerson())));
         FalconRemoteLinkKeybinds.register();

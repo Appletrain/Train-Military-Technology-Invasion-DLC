@@ -177,6 +177,7 @@ public final class AndersonLurkingDisguiseHandler {
 
         AndersonActivationBeaconHandler.destroy();
         AndersonEmployeeCandleHandler.refreshTracking();
+        AndersonFactionFollowHandler.onRobotActivated(robot);
 
         if (employee != null) {
             employee.displayClientMessage(

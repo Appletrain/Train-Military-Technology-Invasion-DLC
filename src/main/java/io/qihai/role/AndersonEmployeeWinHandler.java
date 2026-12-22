@@ -12,12 +12,15 @@ import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.role.touhou.RedHouseRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 
+import java.util.UUID;
+
 /**
  * 安德森员工结算（获胜优先级低于芙兰朵露、小透明等可存活获胜角色）：
  * <ul>
  *   <li>场上有存活安德森时，杀手方或好人方任意一方全体阵亡（KILLERS / PASSENGERS）不结束游戏</li>
  *   <li>仅自己存活 → 独立胜利</li>
  *   <li>时间结束仍存活，且场上没有更高优先级的存活获胜角色 → 独立胜利</li>
+ *   <li>员工改职后若仍为独立中立胜口径，由 {@link AndersonFactionFollow} 让单位共享同一获胜条件</li>
  * </ul>
  */
 public final class AndersonEmployeeWinHandler {
@@ -36,15 +39,31 @@ public final class AndersonEmployeeWinHandler {
 
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(serverLevel);
         ServerPlayer anderson = findAliveAnderson(serverLevel, game);
-        if (anderson == null) {
-            return WinStatus.NOT_MODIFY;
+        if (anderson != null) {
+            return resolveIndependentAndersonWin(serverLevel, game, winStatus, true);
         }
 
+        // 员工已改职：阵营已跟随标准阵营时走引擎胜负；独立中立胜则延续同一口径
+        if (AndersonFactionFollow.isIndependentWinFollow()
+                && (AndersonFactionFollow.findLeader(serverLevel) != null
+                || AndersonFactionFollow.hasAliveAndersonUnit(serverLevel, game))) {
+            return resolveIndependentAndersonWin(serverLevel, game, winStatus, false);
+        }
+
+        return WinStatus.NOT_MODIFY;
+    }
+
+    private static WinStatus resolveIndependentAndersonWin(
+            ServerLevel serverLevel,
+            SREGameWorldComponent game,
+            WinStatus winStatus,
+            boolean asAndersonEmployee
+    ) {
         int aliveCount = countAlive(serverLevel);
 
-        // 仅自己存活：独立胜利（此时无更高优先级竞争者）
-        if (aliveCount <= 1) {
-            return claimAndersonWin(serverLevel);
+        // 仅自己 / 仅安德森侧存活：独立胜利
+        if (aliveCount <= 1 || onlyAndersonSideAlive(serverLevel, game, asAndersonEmployee)) {
+            return claimWin(serverLevel, asAndersonEmployee);
         }
 
         // 时间结束：若存在小透明 / 芙兰朵露 / 其他好人等可存活获胜者，则让位
@@ -52,10 +71,10 @@ public final class AndersonEmployeeWinHandler {
             if (hasHigherPrioritySurviveWinner(serverLevel, game)) {
                 return WinStatus.NOT_MODIFY;
             }
-            return claimAndersonWin(serverLevel);
+            return claimWin(serverLevel, asAndersonEmployee);
         }
 
-        // 场上存在安德森：杀手方 / 好人方任一阵营团灭时不结束
+        // 场上存在安德森侧：杀手方 / 好人方任一阵营团灭时不结束
         if (winStatus == WinStatus.KILLERS || winStatus == WinStatus.PASSENGERS) {
             return WinStatus.NONE;
         }
@@ -63,11 +82,44 @@ public final class AndersonEmployeeWinHandler {
         return WinStatus.NOT_MODIFY;
     }
 
-    private static WinStatus claimAndersonWin(ServerLevel serverLevel) {
-        RoleUtils.customWinnerWin(
-                serverLevel,
-                QihaiRoles.ANDERSON_EMPLOYEE_ID.getPath(),
-                QihaiRoles.ANDERSON_EMPLOYEE.color());
+    private static boolean onlyAndersonSideAlive(
+            ServerLevel serverLevel,
+            SREGameWorldComponent game,
+            boolean asAndersonEmployee
+    ) {
+        for (ServerPlayer player : serverLevel.players()) {
+            if (!PlayerParticipation.isActive(player)) {
+                continue;
+            }
+            if (asAndersonEmployee) {
+                if (!game.isRole(player, QihaiRoles.ANDERSON_EMPLOYEE)
+                        && !AndersonFactionFollow.isAndersonUnitPlayer(game, player)) {
+                    return false;
+                }
+            } else {
+                UUID leader = AndersonFactionFollow.leaderId();
+                boolean isLeader = leader != null && leader.equals(player.getUUID());
+                if (!isLeader && !AndersonFactionFollow.isAndersonUnitPlayer(game, player)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static WinStatus claimWin(ServerLevel serverLevel, boolean asAndersonEmployee) {
+        if (asAndersonEmployee || AndersonFactionFollow.leaderRole() == null) {
+            RoleUtils.customWinnerWin(
+                    serverLevel,
+                    QihaiRoles.ANDERSON_EMPLOYEE_ID.getPath(),
+                    QihaiRoles.ANDERSON_EMPLOYEE.color());
+        } else {
+            SRERole leaderRole = AndersonFactionFollow.leaderRole();
+            RoleUtils.customWinnerWin(
+                    serverLevel,
+                    leaderRole.identifier().getPath(),
+                    leaderRole.color());
+        }
         return WinStatus.CUSTOM;
     }
 
@@ -86,6 +138,14 @@ public final class AndersonEmployeeWinHandler {
             SRERole role = game.getRole(player);
             if (role == null || role.identifier().equals(QihaiRoles.ANDERSON_EMPLOYEE_ID)) {
                 continue;
+            }
+            // 跟随中的领袖与安德森单位不视为「更高优先级」竞争者
+            if (AndersonFactionFollow.isActive()) {
+                UUID leader = AndersonFactionFollow.leaderId();
+                if ((leader != null && leader.equals(player.getUUID()))
+                        || AndersonFactionFollow.isAndersonUnitPlayer(game, player)) {
+                    continue;
+                }
             }
 
             // 芙兰朵露

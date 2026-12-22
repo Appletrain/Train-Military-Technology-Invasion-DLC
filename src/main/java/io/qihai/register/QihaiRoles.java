@@ -7,6 +7,7 @@ import io.qihai.role.AndersonEmployeeSpawnHandler;
 import io.qihai.role.AndersonEmployeeSummonHandler;
 import io.qihai.role.AndersonEmployeeWinHandler;
 import io.qihai.role.AndersonEntranceAnnounce;
+import io.qihai.role.AndersonFactionFollowHandler;
 import io.qihai.role.AndersonFactionStatusCleanup;
 import io.qihai.role.AndersonSheriffCardDropHandler;
 import io.qihai.role.AndersonGroupOverloadBuff;
@@ -99,6 +100,7 @@ public final class QihaiRoles {
         LastHopeSkillImmunityHandler.register();
         AndersonEmployeeSpawnHandler.register();
         AndersonEmployeeWinHandler.register();
+        AndersonFactionFollowHandler.register();
         AndersonSheriffCardDropHandler.register();
         AndersonAllyGlowHandler.register();
         AndersonFactionStatusCleanup.register();

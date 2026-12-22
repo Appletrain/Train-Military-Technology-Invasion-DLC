@@ -84,6 +84,7 @@
   "message.qihai.falcon_squad.got_rifle": "Received a Mechanical Rifle QH2 and 2 magazines.",
   "message.qihai.falcon_squad.got_semi_auto_rifle": "Received a Marksman Rifle and 1 marksman rifle magazine.",
   "message.qihai.falcon_squad.got_pistol": "Received a Semi-Auto Pistol QH3 and two pistol magazines.",
+  "message.qihai.anderson.faction_follow": "Anderson employee changed role: unit faction and win conditions now match \"%s\".",
   "message.qihai.anderson.got_rifle_on_falcon": "Falcon Squad activated — you received a Mechanical Rifle QH2 and 1 rifle magazine.",
   "message.qihai.falcon_squad.announce.1": "Attention all personnel",
   "message.qihai.falcon_squad.announce.2": "Confiscated Anderson Robotics assets detected illegally activating — hostile intervention confirmed",
@@ -111,7 +112,7 @@
   "announcement.star.goals.eleven_merchant": "Neutral faction. Mechanics TBD.",
 
   "announcement.star.role.last_hope": "Last Hope",
-  "announcement.star.goals.last_hope": "Special-win neutral. Hope descends — embrace hope. Win by killing all players during the Hope Moment.",
+  "announcement.star.goals.last_hope": "Special-win neutral. Hope descends — embrace hope. Win by killing all players during the Hope Moment. During Hope Moment you cannot speak on voice chat but can still hear others.",
   "announcement.star.win.last_hope": "Last Hope wins!",
   "game.win.star.last_hope": "Hope descends upon the train; all embrace rebirth",
 

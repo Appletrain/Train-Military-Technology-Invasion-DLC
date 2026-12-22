@@ -80,6 +80,7 @@
   "message.qihai.falcon_squad.got_rifle": "已获得机械步枪QH2型与 2 个弹夹。",
   "message.qihai.falcon_squad.got_semi_auto_rifle": "已获得射手步枪与 1 个射手步枪弹夹。",
   "message.qihai.falcon_squad.got_pistol": "已获得半自动手枪QH3型与两个手枪弹夹。",
+  "message.qihai.anderson.faction_follow": "安德森员工已改职：单位阵营与获胜条件已同步为「%s」。",
   "message.qihai.anderson.got_rifle_on_falcon": "猎鹰小队已激活，你获得机械步枪QH2型与 1 个步枪弹夹。",
   "message.qihai.anderson.summon.got_pistol": "已获得半自动手枪QH3型与两个手枪弹夹。",
   "message.qihai.anderson.lurking.got_qh3": "已获得半自动手枪QH3型与一个手枪弹夹。",
@@ -112,7 +113,7 @@
   "announcement.star.goals.eleven_merchant": "中立阵营。机制待补充。",
 
   "announcement.star.role.last_hope": "最后的希望",
-  "announcement.star.goals.last_hope": "特殊获胜条件中立。希望降临，拥抱希望。在希望时刻杀死所有玩家即可获胜。希望时刻沉默他人技能。免疫黑暗与失明效果。回溯时全体黑屏3秒。",
+  "announcement.star.goals.last_hope": "特殊获胜条件中立。希望降临，拥抱希望。在希望时刻杀死所有玩家即可获胜。希望时刻沉默他人技能；你无法语音说话但仍可听见他人。免疫黑暗与失明效果。回溯时全体黑屏3秒。",
   "announcement.star.win.last_hope": "最后的希望获胜！",
   "game.win.star.last_hope": "希望降落列车，众人拥抱新生",
 

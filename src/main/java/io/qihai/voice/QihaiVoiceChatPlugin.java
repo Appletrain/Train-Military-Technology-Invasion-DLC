@@ -11,11 +11,16 @@ import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.events.StaticSoundPacketEvent;
 import io.qihai.QihaiMod;
 import io.qihai.content.admin.DarkRoomTracker;
+import io.qihai.role.lasthope.LastHopeRedemptionHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 小黑屋独立语音频道：屋内互听（无视距离），屋内外互不可闻。
+ * Simple Voice Chat 钩子：
+ * <ul>
+ *   <li>小黑屋独立语音频道：屋内互听（无视距离），屋内外互不可闻</li>
+ *   <li>希望时刻：「最后的希望」无法说话，仍可听见他人</li>
+ * </ul>
  */
 public class QihaiVoiceChatPlugin implements VoicechatPlugin {
 
@@ -40,6 +45,11 @@ public class QihaiVoiceChatPlugin implements VoicechatPlugin {
     private void onMicrophone(MicrophonePacketEvent event) {
         VoicechatConnection senderCon = event.getSenderConnection();
         if (senderCon == null || !(senderCon.getPlayer().getPlayer() instanceof ServerPlayer sender)) {
+            return;
+        }
+        // 希望时刻：最后的希望禁麦（不转发），仍可接收他人 Entity/Static/Locational 语音包
+        if (LastHopeRedemptionHandler.isActive(sender.getUUID())) {
+            event.cancel();
             return;
         }
         if (!DarkRoomTracker.contains(sender)) {
