@@ -119,7 +119,8 @@ public class QihaiClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(LastHopeArriveS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () -> LastHopeArriveHud.show(payload.color())));
         ClientPlayNetworking.registerGlobalReceiver(LastHopeRedemptionS2CPayload.ID, (payload, context) ->
-                QihaiClientNetGuard.execute(context, () -> LastHopeRedemptionClient.apply(payload.endGameTime())));
+                QihaiClientNetGuard.execute(context, () ->
+                        LastHopeRedemptionClient.apply(payload.endGameTime(), payload.hopePlayerId())));
         ClientPlayNetworking.registerGlobalReceiver(FalconAndersonScanS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () ->
                         FalconAndersonScanClient.setHighlightEndGameTime(payload.highlightEndGameTime())));

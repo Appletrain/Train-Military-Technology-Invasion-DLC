@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import org.agmas.noellesroles.init.ModEffects;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -259,14 +260,22 @@ public final class LastHopeRedemptionHandler {
     }
 
     private static void syncEnd(MinecraftServer server, long endGameTime) {
-        LastHopeRedemptionS2CPayload payload = new LastHopeRedemptionS2CPayload(endGameTime);
+        UUID hopeId = primaryHopeId();
+        LastHopeRedemptionS2CPayload payload = new LastHopeRedemptionS2CPayload(endGameTime, hopeId);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             PacketTracker.sendToClient(p, payload);
         }
     }
 
+    private static @Nullable UUID primaryHopeId() {
+        if (PENDING_END.isEmpty()) {
+            return null;
+        }
+        return PENDING_END.keySet().iterator().next();
+    }
+
     private static void clearBar(MinecraftServer server) {
-        LastHopeRedemptionS2CPayload clear = new LastHopeRedemptionS2CPayload(0L);
+        LastHopeRedemptionS2CPayload clear = LastHopeRedemptionS2CPayload.clear();
         RemoveStatusBarPayload remove = new RemoveStatusBarPayload(STATUS_BAR_ID);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             PacketTracker.sendToClient(p, clear);
