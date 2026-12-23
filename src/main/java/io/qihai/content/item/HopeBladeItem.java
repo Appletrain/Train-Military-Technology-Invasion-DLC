@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 /**
- * 希望之刃 — 普通刀；不显示蓄力条；无突进等特殊效果。
+ * 希望之刃 — 普通刀；不显示蓄力条；刺杀冷却为 0（见 {@link HopeBladeCooldownHandler}）。
  */
 public class HopeBladeItem extends KnifeItem {
 

@@ -14,10 +14,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 「最后的希望？」独占：拥有者不得同时持有其他修饰符。
+ * 「最后的希望？」独占与全场唯一：
  * <ul>
  *   <li>获得本修饰符时：清除该玩家其余全部修饰符</li>
  *   <li>已拥有本修饰符时又被分配其他修饰符：立刻移除后者</li>
+ *   <li>全场最多 1 人持有：若已有持有者，撤销后来者的本修饰符（管理面板/指令兜底）</li>
  * </ul>
  */
 public final class LastHopeQuestionExclusiveHandler {
@@ -37,6 +38,9 @@ public final class LastHopeQuestionExclusiveHandler {
             return;
         }
         if (modifier.equals(QihaiModifiers.LAST_HOPE_QUESTION)) {
+            if (!claimUnique(serverPlayer)) {
+                return;
+            }
             stripOthers(serverPlayer);
             return;
         }
@@ -44,6 +48,27 @@ public final class LastHopeQuestionExclusiveHandler {
         if (wmc != null && wmc.isModifier(serverPlayer.getUUID(), QihaiModifiers.LAST_HOPE_QUESTION)) {
             removeOne(serverPlayer, wmc, modifier);
         }
+    }
+
+    /**
+     * 全场唯一：若已有其他玩家持有「最后的希望？」，撤销本次分配并返回 false。
+     */
+    private static boolean claimUnique(ServerPlayer newlyAssigned) {
+        WorldModifierComponent wmc = WorldModifierComponent.KEY.get(newlyAssigned.level());
+        if (wmc == null || QihaiModifiers.LAST_HOPE_QUESTION == null) {
+            return true;
+        }
+        UUID self = newlyAssigned.getUUID();
+        for (ServerPlayer other : newlyAssigned.serverLevel().players()) {
+            if (other == null || other.getUUID().equals(self)) {
+                continue;
+            }
+            if (wmc.isModifier(other.getUUID(), QihaiModifiers.LAST_HOPE_QUESTION)) {
+                removeOne(newlyAssigned, wmc, QihaiModifiers.LAST_HOPE_QUESTION);
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

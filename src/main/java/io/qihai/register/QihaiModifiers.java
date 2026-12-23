@@ -19,7 +19,7 @@ public final class QihaiModifiers {
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "last_hope_question");
 
     /**
-     * 最后的希望？ — 同场最多 1 个、不可复制（唯一）、拥有时不显示。
+     * 最后的希望？ — 同场最多刷新 1 个（配置不可改上限）、全场唯一、拥有时不显示。
      * 死亡后 90 秒倒计时，到期以「最后的希望」身份在出生点复活；后 30 秒居中显示提示。
      * 与中立角色 {@link QihaiRoles#LAST_HOPE} 在职业介绍中互相关联。
      */
@@ -39,9 +39,9 @@ public final class QihaiModifiers {
                 null,
                 false,
                 false))
-                // 同场最多 1 个；可在配置/管理面板中启用与指派
+                // 同场最多刷新 1 个；关闭配置覆盖，避免 spawnInfo.maxSpawn 被改成 >1
                 .setDefaultMax(1)
-                .setCanSetSpawnInfoInConfig(true)
+                .setCanSetSpawnInfoInConfig(false)
                 // 拥有后不在开局通告等处显示（旁观名牌仍可见）；介绍页仍可查
                 .setHidden(true)
                 .setDefaultEnableChance(100);

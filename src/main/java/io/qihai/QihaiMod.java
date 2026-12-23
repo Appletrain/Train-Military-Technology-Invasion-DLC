@@ -7,6 +7,7 @@ import io.wifi.starrailexpress.api.RoleSkill;
 import io.qihai.content.item.MechanicalRifleSprint;
 import io.qihai.content.combat.WeaponHealthTracker;
 import io.qihai.content.entity.TrainingDummyFakePlayer;
+import io.qihai.content.item.HopeBladeCooldownHandler;
 import io.qihai.content.item.LightEndStayItem;
 import io.qihai.content.item.TrackMoveItem;
 import io.qihai.content.item.TrainingGroundEditItem;
@@ -123,6 +124,7 @@ public class QihaiMod implements ModInitializer {
 
         PlayerJoinUtils.registerSkipPredicate(player -> player instanceof TrainingDummyFakePlayer);
         QihaiItems.register();
+        HopeBladeCooldownHandler.register();
         QihaiItemGroups.register();
         QihaiEntities.register();
         QihaiSounds.register();

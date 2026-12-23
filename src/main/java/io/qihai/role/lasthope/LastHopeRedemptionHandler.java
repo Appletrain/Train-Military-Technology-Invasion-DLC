@@ -153,6 +153,7 @@ public final class LastHopeRedemptionHandler {
             it.remove();
             LastHopeSpectatorLockHandler.clearLocks(server, uuid);
             if (PENDING_END.isEmpty()) {
+                LastHopeEffectSuppressHandler.restoreAll(server);
                 clearSkillSilence(server);
                 clearBar(server);
             }
@@ -232,6 +233,7 @@ public final class LastHopeRedemptionHandler {
         }
         applyRewindBlackout(server);
         if (PENDING_END.isEmpty()) {
+            LastHopeEffectSuppressHandler.restoreAll(server);
             clearSkillSilence(server);
             clearBar(server);
         }
@@ -306,6 +308,7 @@ public final class LastHopeRedemptionHandler {
         }
         PENDING_END.clear();
         LastHopeCheckpoint.clearAll();
+        LastHopeEffectSuppressHandler.restoreAll(server);
         clearSkillSilence(server);
         if (server != null) {
             clearBar(server);
@@ -316,5 +319,6 @@ public final class LastHopeRedemptionHandler {
         PENDING_END.clear();
         LastHopeCheckpoint.clearAll();
         LastHopeShopPurchaseTracker.clear();
+        LastHopeEffectSuppressHandler.restoreAll(null);
     }
 }
