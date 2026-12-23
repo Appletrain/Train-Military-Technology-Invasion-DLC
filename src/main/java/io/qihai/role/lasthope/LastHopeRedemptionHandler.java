@@ -97,7 +97,6 @@ public final class LastHopeRedemptionHandler {
         PENDING_END.put(player.getUUID(), end);
         syncAndTrigger(player.getServer(), end);
         silenceOtherSkills(player.getServer());
-        LastHopeSpectatorLockHandler.lockAllSpectators(player.getServer());
     }
 
     private static void tick(MinecraftServer server) {

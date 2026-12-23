@@ -163,8 +163,9 @@ public final class LastHopeQuestionDeathHandler {
         // 在希望时刻正式开始瞬间抓拍全体存活玩家（不含本人）与场地掉落物/容器/尸体，避免提前 1 秒导致的掉落物时间差
         LastHopeCheckpoint.captureForHopeMoment(player);
 
-        // 复活前：按场上存活人数计算护盾层数 = max(1, floor(存活/6))
-        int shieldLayers = Math.max(1, countAlivePlayers(player) / 6);
+        // 护盾 = floor(总人数 / 6) + 1；总人数 = 复活前场上存活（不含本人）
+        int totalPlayers = countAlivePlayers(player);
+        int shieldLayers = totalPlayers / 6 + 1;
 
         Vec3 spawn = resolveSpawnPos(player);
         PlayerBodyEntity body = GameUtils.findPlayerBodyEntity(player);

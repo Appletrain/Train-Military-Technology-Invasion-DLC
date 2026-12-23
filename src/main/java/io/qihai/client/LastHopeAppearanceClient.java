@@ -4,10 +4,13 @@ import dev.doctor4t.ratatouille.client.util.ambience.AmbienceUtil;
 import io.qihai.register.QihaiRoles;
 import io.qihai.register.QihaiSounds;
 import io.qihai.role.lasthope.LastHopeRole;
+import io.qihai.role.lasthope.LastHopeSpectatorLockHandler;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbience;
+import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.OnGettingPlayerSkin;
+import io.wifi.starrailexpress.event.client.OnRenderRoleName;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -36,6 +39,11 @@ public final class LastHopeAppearanceClient {
     }
 
     public static void register() {
+        // 被锁视角者：客户端不渲染玩家尸体（配合服务端 HiddenMarker）
+        OnRenderRoleName.hideEntityWhen(entity ->
+                entity instanceof PlayerBodyEntity
+                        && LastHopeSpectatorLockHandler.isLockedToLastHope(Minecraft.getInstance().player));
+
         OnGettingPlayerSkin.EVENT.register((player, originalSkin) -> {
             if (player == null) {
                 return null;

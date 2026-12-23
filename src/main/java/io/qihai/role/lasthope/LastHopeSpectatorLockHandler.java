@@ -1,21 +1,28 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.api.WorldInteractionRules;
+import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
-import io.wifi.starrailexpress.game.GameUtils;
-import io.wifi.starrailexpress.contract.match.PlayerParticipation;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import org.agmas.noellesroles.component.DeathPenaltyComponent;
 import org.agmas.noellesroles.component.ModComponents;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * 希望时刻：死亡玩家视野强制锁定在「最后的希望」身上（亡命徒难民时刻同款 DeathPenalty 镜头）。
+ * 希望时刻：中途死亡玩家视野强制锁定在「最后的希望」身上（亡命徒难民时刻同款 DeathPenalty 镜头）。
+ * 希望时刻开始前已旁观的玩家不施加锁定。
+ * 被锁视角者无法看见玩家尸体（服务端不追踪 + 客户端不渲染）。
  * 客户端统一皮肤由 {@link io.qihai.client.LastHopeAppearanceClient} 处理。
  */
 public final class LastHopeSpectatorLockHandler {
@@ -37,26 +44,13 @@ public final class LastHopeSpectatorLockHandler {
             }
             applyLock(sp);
         });
-    }
-
-    /** 希望时刻开始：对已旁观玩家施加镜头锁定。 */
-    public static void lockAllSpectators(MinecraftServer server) {
-        if (server == null || !LastHopeRedemptionHandler.isActive()) {
-            return;
-        }
-        ServerPlayer lastHope = LastHopeRedemptionHandler.findActiveLastHope(server);
-        if (lastHope == null) {
-            return;
-        }
-        for (ServerPlayer spectator : server.getPlayerList().getPlayers()) {
-            if (spectator == null || spectator.getUUID().equals(lastHope.getUUID())) {
-                continue;
+        WorldInteractionRules.registerHiddenMarker((entity, viewer) ->
+                entity instanceof PlayerBodyEntity && isLockedToLastHope(viewer));
+        EntityTrackingEvents.START_TRACKING.register((tracked, player) -> {
+            if (tracked instanceof PlayerBodyEntity && isLockedToLastHope(player)) {
+                player.connection.send(new ClientboundRemoveEntitiesPacket(tracked.getId()));
             }
-            if (!GameUtils.isPlayerSpectator(spectator) && PlayerParticipation.isActive(spectator)) {
-                continue;
-            }
-            applyLock(spectator, lastHope, true);
-        }
+        });
     }
 
     /** 希望时刻结束：清除指向指定「最后的希望」的旁观镜头惩罚。 */
@@ -116,6 +110,7 @@ public final class LastHopeSpectatorLockHandler {
             return;
         }
         penalty.setPenaltyWithCameraLimit(-1, lastHope, true);
+        hideBodiesFrom(victim);
         if (!notify) {
             return;
         }
@@ -131,6 +126,24 @@ public final class LastHopeSpectatorLockHandler {
                     Component.translatable("message.noellesroles.admin.free_cam_hint")
                             .withStyle(ChatFormatting.YELLOW));
         }
+    }
+
+    /** 立即从被锁玩家客户端移除已追踪的尸体实体。 */
+    private static void hideBodiesFrom(ServerPlayer viewer) {
+        if (!(viewer.level() instanceof ServerLevel level)) {
+            return;
+        }
+        List<? extends PlayerBodyEntity> bodies = level.getEntities(
+                EntityTypeTest.forClass(PlayerBodyEntity.class),
+                body -> !body.isRemoved());
+        if (bodies.isEmpty()) {
+            return;
+        }
+        int[] ids = new int[bodies.size()];
+        for (int i = 0; i < bodies.size(); i++) {
+            ids[i] = bodies.get(i).getId();
+        }
+        viewer.connection.send(new ClientboundRemoveEntitiesPacket(ids));
     }
 
     /** 供测试 / 调试：当前死亡惩罚镜头是否指向希望时刻的「最后的希望」。 */
