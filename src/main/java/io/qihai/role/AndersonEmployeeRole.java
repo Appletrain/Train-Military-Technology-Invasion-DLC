@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * <p>
  * 自然刷新：继承 {@link EggRole}，仅在彩蛋局开启时参与刷新，
  * 且 {@code enableChance=10000}（万分之 10000 = 100%）。
- * 自然刷新人数门槛由 anderson_employee.json 的 min_players 控制。
+ * 人数门槛默认 ≥30（与 {@code anderson_employee.json} / 概率终端一致，可经终端覆盖）。
  * <p>
  * 禁止角色自选卡选择（Core 2.1+ {@code canBeSelfSelected(false)}；更旧 Core 用 flag 兜底）；
  * {@code /forceRole} / 控制面板预定不受影响。
@@ -43,8 +43,10 @@ public class AndersonEmployeeRole extends EggRole {
                 .setDefaultMax(1)
                 // 万分之 10000（100%）；且不可被赌徒等随机出
                 .setDefaultEnableChance(10000)
+                // 与 anderson_employee.json min_players 一致；可由 xiaoyu 概率终端调参
+                .setDefaultEnableNeededPlayerCount(30)
                 .setCanBeRandomedByOtherRoles(false)
-                .setCanSetSpawnInfoInConfig(false)
+                .setCanSetSpawnInfoInConfig(true)
                 // 允许被他人本能透视看到（默认 DEFAULT/DEFAULT）
                 .setBeSeenInstinctType(InstinctType.DEFAULT, InstinctType.DEFAULT)
                 .setRoleData(AndersonEmployeeRoleData::new);

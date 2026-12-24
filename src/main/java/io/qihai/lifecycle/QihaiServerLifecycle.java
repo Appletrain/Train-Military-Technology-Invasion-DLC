@@ -38,6 +38,7 @@ import io.qihai.role.falcon.FalconAndersonScan;
 import io.qihai.role.falcon.FalconRemoteLinkTracker;
 import io.qihai.role.falcon.FalconSquadLinkHandler;
 import io.qihai.role.falcon.FalconSummonProgress;
+import io.qihai.role.config.QihaiSpawnInfoConfig;
 import io.qihai.role.lasthope.LastHopeCheckpoint;
 import io.qihai.role.lasthope.LastHopeRedemptionHandler;
 import io.qihai.role.lasthope.LastHopeRoleData;
@@ -109,6 +110,8 @@ public final class QihaiServerLifecycle {
             }
         });
 
+        // 开服再补一次：保证 xiaoyu 概率终端能读到本模组可编辑条目
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> QihaiSpawnInfoConfig.ensureEntry());
         ServerLifecycleEvents.SERVER_STOPPING.register(QihaiServerLifecycle::onServerStopping);
     }
 

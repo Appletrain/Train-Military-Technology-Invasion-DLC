@@ -81,12 +81,12 @@ public final class QihaiRoleExtensionProvider implements RoleBehaviorBootstrap {
                         .objectivesKey("announcement.star.goals.anderson_employee")
                         .build())
                 .faction(RoleFactionProfile.builder().neutral().build())
-                // 自然刷新：EggRole 彩蛋池 + enableChance 10000（万分之 10000 = 100%）；人数门槛见 anderson_employee.json。
+                // 自然刷新：EggRole 彩蛋池 + enableChance 10000；人数门槛 30（可经 xiaoyu 概率终端覆盖）。
                 // 通过 Habitrain Core 2.1+ 原生 canBeSelfSelected(false) 禁止自选卡选择。
                 .spawn(RoleSpawnProfile.builder()
                         .defaultMax(1)
                         .enableChance(10000)
-                        .needPlayerCount(-1)
+                        .needPlayerCount(30)
                         .maxPlayerCount(-1)
                         .build())
                 .compatibility(RoleCompatibilityProfile.builder()
@@ -298,6 +298,8 @@ public final class QihaiRoleExtensionProvider implements RoleBehaviorBootstrap {
         // 须在安德森等 OnGamePlayerRolesConfirm 监听之后注册，使预定覆盖随机分配
         AdminPanelPrebookHandler.register();
         EmployeeCardItem.registerEvents();
+        // 补写 spawninfo，接入 xiaoyu「角色概率生成修改终端」
+        io.qihai.role.config.QihaiSpawnInfoConfig.ensureEntry();
         QihaiMod.LOGGER.info("Installed QiHai role hooks via sre:role_bootstrap");
     }
 
