@@ -78,12 +78,15 @@ public final class QihaiSpawnInfoConfig {
         if (cfg.modifierDetails.maps.containsKey(id)) {
             return false;
         }
+        java.util.ArrayList<String> defaultMaps = modifier.spawnInfo != null && modifier.spawnInfo.map != null
+                ? new java.util.ArrayList<>(modifier.spawnInfo.map)
+                : new java.util.ArrayList<>();
         cfg.modifierDetails.maps.put(id, new SpawnInfoConfig.SpawnInfo(
                 modifier.defaultNeedPlayerCount,
                 modifier.defaultMaxPlayerCount,
                 modifier.defaultEnableChance,
                 modifier.defaultMaxCount,
-                modifier.defaultSpawnMaps));
+                defaultMaps));
         QihaiMod.LOGGER.info(
                 "[qihai] spawninfo 已补写修饰符: {} (max={}, chance={}, minPlayer={}, maxPlayer={})",
                 id, modifier.defaultMaxCount, modifier.defaultEnableChance,

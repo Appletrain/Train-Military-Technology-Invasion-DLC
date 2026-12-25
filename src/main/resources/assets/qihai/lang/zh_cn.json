@@ -276,7 +276,7 @@
   "message.qihai.anderson.activatable_device_nearby": "发现可激活设备",
   "message.qihai.anderson.device_activating": "激活设备中… %s/%s（双方需保持静止）",
   "message.qihai.anderson.device_activating.target": "设备启动中… %s/%s（请保持静止）",
-  "message.qihai.anderson.penalty.limit": "由于安德森员工或潜伏伪装机器人存活，在呼叫猎鹰小队前，你无法使用杀手直觉且视野受限！",
+  "message.qihai.anderson.penalty.limit": "由于安德森员工或潜伏伪装机器人存活，在呼叫猎鹰小队前观战视野受限：已隐藏职业信息、杀手直觉与隐身目标！",
   "message.qihai.anderson.device_activated": "已激活潜伏伪装机器人，获得 %s 金币。",
   "message.qihai.anderson.device_activated.self": "你已被安德森员工激活，真实身份已揭晓；全部金币（%s）已上交。开局信件与房间钥匙保留，其余物品已掉落，并获得半自动手枪QH3型与一个手枪弹夹。",
   "message.qihai.anderson.lurking.stop": "STOP！",

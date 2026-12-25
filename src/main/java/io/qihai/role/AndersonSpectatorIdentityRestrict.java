@@ -1,5 +1,6 @@
 package io.qihai.role;
 
+import io.qihai.content.entity.TrainingDummyFakePlayer;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.qihai.register.QihaiRoles;
 import io.wifi.starrailexpress.api.SRERole;
@@ -8,8 +9,11 @@ import io.wifi.starrailexpress.event.OnDeathWithBody;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.game.GameUtils;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -29,6 +33,8 @@ import java.util.UUID;
  * 呼叫猎鹰小队后解除。
  */
 public final class AndersonSpectatorIdentityRestrict {
+    private static final ResourceLocation JOIN_RESTRICT_PHASE =
+            ResourceLocation.fromNamespaceAndPath("qihai", "anderson_join_spectator_restrict");
 
     private AndersonSpectatorIdentityRestrict() {
     }
@@ -38,6 +44,9 @@ public final class AndersonSpectatorIdentityRestrict {
         OnGameEnd.EVENT.register((level, game) -> clearAndersonPenalties(level));
         OnGamePlayerRolesConfirm.EVENT.register(AndersonSpectatorIdentityRestrict::onRolesConfirm);
         ModdedRoleAssigned.EVENT.register(AndersonSpectatorIdentityRestrict::onRoleAssigned);
+        ServerPlayConnectionEvents.JOIN.addPhaseOrdering(Event.DEFAULT_PHASE, JOIN_RESTRICT_PHASE);
+        ServerPlayConnectionEvents.JOIN.register(JOIN_RESTRICT_PHASE, (handler, sender, server) ->
+                onPlayerJoin(handler.player));
         OnDeathWithBody.EVENT.register((victim, killer, deathReason, body) -> {
             if (victim instanceof ServerPlayer sp) {
                 recompute(sp.serverLevel());
@@ -114,32 +123,47 @@ public final class AndersonSpectatorIdentityRestrict {
         return false;
     }
 
+    static void onPlayerJoin(ServerPlayer player) {
+        if (player == null || player instanceof TrainingDummyFakePlayer) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        if (!isActive(level) || !GameUtils.isPlayerSpectator(player)) {
+            return;
+        }
+        applyToSpectator(player);
+    }
+
     private static void applyToSpectators(ServerLevel level) {
         for (ServerPlayer spectator : level.players()) {
             if (!GameUtils.isPlayerSpectator(spectator)) {
                 continue;
             }
-            DeathPenaltyComponent penalty = ModComponents.DEATH_PENALTY.get(spectator);
-            if (penalty.hasPenalty()
-                    && (penalty.limitCameraUUID != null || penalty.limitPos != null)) {
-                continue;
-            }
-            if (penalty.hasPenalty() && penalty.penaltyExpiry < 0) {
-                continue;
-            }
-            penalty.setPenalty(-1, true);
+            applyToSpectator(spectator);
+        }
+    }
+
+    private static void applyToSpectator(ServerPlayer spectator) {
+        DeathPenaltyComponent penalty = ModComponents.DEATH_PENALTY.get(spectator);
+        if (penalty.hasPenalty()
+                && (penalty.limitCameraUUID != null || penalty.limitPos != null)) {
+            return;
+        }
+        if (penalty.hasPenalty() && penalty.penaltyExpiry < 0) {
+            return;
+        }
+        penalty.setPenalty(-1, true);
+        spectator.sendSystemMessage(
+                Component.translatable("message.qihai.anderson.penalty.limit")
+                        .withStyle(ChatFormatting.RED));
+        spectator.displayClientMessage(
+                Component.translatable("message.qihai.anderson.penalty.limit")
+                        .withStyle(ChatFormatting.RED),
+                true);
+        if (spectator.hasPermissions(2)) {
             spectator.sendSystemMessage(
-                    Component.translatable("message.qihai.anderson.penalty.limit")
-                            .withStyle(ChatFormatting.RED));
-            spectator.displayClientMessage(
-                    Component.translatable("message.qihai.anderson.penalty.limit")
-                            .withStyle(ChatFormatting.RED),
-                    true);
-            if (spectator.hasPermissions(2)) {
-                spectator.sendSystemMessage(
-                        Component.translatable("message.noellesroles.admin.free_cam_hint")
-                                .withStyle(ChatFormatting.YELLOW));
-            }
+                    Component.translatable("message.noellesroles.admin.free_cam_hint")
+                            .withStyle(ChatFormatting.YELLOW));
         }
     }
 

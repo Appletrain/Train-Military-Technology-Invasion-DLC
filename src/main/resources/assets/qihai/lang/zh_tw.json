@@ -276,7 +276,7 @@
   "message.qihai.anderson.device_activating": "激活設備中… %s/%s（雙方需保持靜止）",
   "message.qihai.anderson.device_activating.target": "設備啟動中… %s/%s（請保持靜止）",
   "message.qihai.anderson.device_activated": "已激活潛伏偽裝機器人，獲得 %s 金幣。",
-  "message.qihai.anderson.penalty.limit": "由於安德森員工或潛伏偽裝機器人存活，在呼叫獵鷹小隊前，你無法使用殺手直覺且視野受限！",
+  "message.qihai.anderson.penalty.limit": "由於安德森員工或潛伏偽裝機器人存活，在呼叫獵鷹小隊前觀戰視野受限：已隱藏職業資訊、殺手直覺與隱身目標！",
   "message.qihai.anderson.device_activated.self": "你已被安德森員工激活，真實身分已揭曉；全部金幣（%s）已上交。開局信件與房間鑰匙保留，其餘物品已掉落，並獲得半自動手槍QH3型與一個手槍彈夾。",
   "message.qihai.anderson.lurking.stop": "STOP！",
   "message.qihai.anderson.lurking.awaken": "醒來！",

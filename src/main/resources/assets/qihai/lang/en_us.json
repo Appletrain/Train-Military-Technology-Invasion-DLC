@@ -276,7 +276,7 @@
   "message.qihai.anderson.device_activating": "Activating device… %s/%s (both must stay still)",
   "message.qihai.anderson.device_activating.target": "Device starting… %s/%s (stay still)",
   "message.qihai.anderson.device_activated": "Lurking disguise robot activated. Received %s coins.",
-  "message.qihai.anderson.penalty.limit": "While an Anderson Employee or Lurking Disguise Robot is alive, you cannot use Killer Instinct and your vision is limited until Falcon Squad is called!",
+  "message.qihai.anderson.penalty.limit": "While an Anderson Employee or Lurking Disguise Robot is alive, spectator vision is restricted until Falcon Squad is called: roles, Killer Instinct, and invisible targets are hidden!",
   "message.qihai.anderson.lurking.got_qh3": "Received a Semi-Auto Pistol QH3 and one pistol magazine.",
   "message.qihai.anderson.device_activated.self": "You have been activated by an Anderson Employee. Your true identity is revealed; all coins (%s) transferred. Starting letter and room key kept; other items dropped. Received a Semi-Auto Pistol QH3 and one pistol magazine.",
   "message.qihai.anderson.lurking.stop": "STOP!",
