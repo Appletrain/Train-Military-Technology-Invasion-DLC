@@ -131,6 +131,8 @@
   "hud.qihai.last_hope.redemption_moment": "Redemption Moment",
   "hud.qihai.last_hope.arrive.title": "Hope Descends",
   "hud.qihai.last_hope.arrive.subtitle": "Embrace Rebirth",
+  "hud.qihai.last_hope.died.title": "Hope Extinguished",
+  "hud.qihai.last_hope.died.subtitle": "Darkness Reclaims the Train",
   "message.qihai.last_hope.penalty.limit": "During the Hope Moment, your view is locked to the Last Hope and killer instinct is disabled.",
   "message.qihai.last_hope.shop_reverted": "Hope Moment ended: purchases during the moment were removed; coins and cooldowns refunded.",
   "item.qihai.hope_blade": "Blade of Hope",

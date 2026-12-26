@@ -5,6 +5,7 @@ import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.EffectOwnershipApi;
 import io.qihai.QihaiMod;
 import io.qihai.modifier.LastHopeQuestionDeathHandler;
+import io.qihai.network.LastHopeDiedS2CPayload;
 import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
@@ -125,6 +126,7 @@ public final class LastHopeRedemptionHandler {
                 java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
                 LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
                 applyRewindBlackout(server);
+                LastHopeTaskRefresh.replaceWithFreshTaskForAll(server);
                 if (PENDING_END.isEmpty()) {
                     clearSkillSilence(server);
                     clearBar(server);
@@ -162,12 +164,15 @@ public final class LastHopeRedemptionHandler {
             } else {
                 player.setGlowingTag(false);
             }
+            // 到期回溯：与中途死亡同款熄灭字幕
+            broadcastDiedSubtitle(server);
             // 先处死「最后的希望」本人（触发并结束其死亡掉落），再统一回溯全体玩家与地面掉落物，避免死后掉枪残留
             GameUtils.killPlayer(player, true, null,
                     ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "redemption_moment"), true);
             java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
             LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             applyRewindBlackout(server);
+            LastHopeTaskRefresh.replaceWithFreshTaskForAll(server);
         }
     }
 
@@ -219,6 +224,8 @@ public final class LastHopeRedemptionHandler {
         }
         LastHopeSpectatorLockHandler.clearLocks(server, uuid);
         ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+        // 中途死亡或断线：死亡字幕（与登场同色同字号）
+        broadcastDiedSubtitle(server);
         // 中途死亡或断线：均触发全体与场地掉落物回溯（本人不回溯）
         java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
         LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
@@ -231,10 +238,22 @@ public final class LastHopeRedemptionHandler {
             }
         }
         applyRewindBlackout(server);
+        LastHopeTaskRefresh.replaceWithFreshTaskForAll(server);
         if (PENDING_END.isEmpty()) {
             LastHopeEffectSuppressHandler.restoreAll(server);
             clearSkillSilence(server);
             clearBar(server);
+        }
+    }
+
+    /** 希望熄灭字幕：角色色 + 登场同款 HUD。 */
+    private static void broadcastDiedSubtitle(MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        LastHopeDiedS2CPayload died = new LastHopeDiedS2CPayload(LastHopeRole.COLOR);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            PacketTracker.sendToClient(p, died);
         }
     }
 

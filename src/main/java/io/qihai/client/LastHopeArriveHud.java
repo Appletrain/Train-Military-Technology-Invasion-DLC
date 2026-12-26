@@ -12,10 +12,23 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 /**
- * 「最后的希望」登场字幕：字号与亡命徒原版 Title/Subtitle 一致（主标题 4、副标题 2），无底衬。
+ * 「最后的希望」登场 / 死亡字幕：字号与亡命徒原版 Title/Subtitle 一致（主标题 4、副标题 2），无底衬。
  */
 @Environment(EnvType.CLIENT)
 public final class LastHopeArriveHud {
+
+    public enum Kind {
+        ARRIVE("hud.qihai.last_hope.arrive.title", "hud.qihai.last_hope.arrive.subtitle"),
+        DIED("hud.qihai.last_hope.died.title", "hud.qihai.last_hope.died.subtitle");
+
+        final String titleKey;
+        final String subtitleKey;
+
+        Kind(String titleKey, String subtitleKey) {
+            this.titleKey = titleKey;
+            this.subtitleKey = subtitleKey;
+        }
+    }
 
     /** 与亡命徒 {@code SRENetworkMessageUtils.sendTitle/sendSubtitle} 原版 Gui 字号一致 */
     private static final float MAIN_SCALE = 4.0f;
@@ -32,6 +45,7 @@ public final class LastHopeArriveHud {
     private static boolean active;
     private static int tick;
     private static int color;
+    private static Kind kind = Kind.ARRIVE;
 
     private LastHopeArriveHud() {
     }
@@ -52,15 +66,25 @@ public final class LastHopeArriveHud {
     }
 
     public static void show(int roleColor) {
+        show(roleColor, Kind.ARRIVE);
+    }
+
+    public static void showDied(int roleColor) {
+        show(roleColor, Kind.DIED);
+    }
+
+    public static void show(int roleColor, Kind showKind) {
         active = true;
         tick = 0;
         color = roleColor;
+        kind = showKind != null ? showKind : Kind.ARRIVE;
     }
 
     public static void clear() {
         active = false;
         tick = 0;
         color = 0;
+        kind = Kind.ARRIVE;
     }
 
     private static void render(GuiGraphics graphics, float partialTicks) {
@@ -83,8 +107,9 @@ public final class LastHopeArriveHud {
         }
 
         Font font = mc.font;
-        Component main = Component.translatable("hud.qihai.last_hope.arrive.title");
-        Component sub = Component.translatable("hud.qihai.last_hope.arrive.subtitle");
+        Kind current = kind != null ? kind : Kind.ARRIVE;
+        Component main = Component.translatable(current.titleKey);
+        Component sub = Component.translatable(current.subtitleKey);
         boolean hasMain = !main.getString().isEmpty();
         boolean hasSub = !sub.getString().isEmpty();
         if (!hasMain && !hasSub) {

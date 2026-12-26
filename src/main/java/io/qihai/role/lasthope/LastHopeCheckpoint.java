@@ -33,6 +33,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import io.wifi.starrailexpress.contract.combat.ItemCooldownModifierApi;
+import io.wifi.starrailexpress.util.SREItemUtils;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -41,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.agmas.noellesroles.init.RoleInitialItems;
 import org.agmas.noellesroles.utils.RoleUtils;
 import org.jetbrains.annotations.Nullable;
 
@@ -356,7 +359,10 @@ public final class LastHopeCheckpoint {
                 role = RoleUtils.getRole(cp.roleId);
             }
         }
-        if (role != null) {
+        // 角色未变时不 changeRole，避免赋角副作用；变更时仍 noEventCall，库存以检查点为准
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
+        SRERole currentRole = game != null ? game.getRole(player) : null;
+        if (role != null && !RoleUtils.compareRole(currentRole, role)) {
             RoleUtils.changeRole(player, role, false, false, false, true);
         }
         SRERoleDataPlayerComponent roleDataComp = SRERoleDataPlayerComponent.KEY.get(player);
@@ -434,6 +440,75 @@ public final class LastHopeCheckpoint {
                 }
             }
         }
+
+        // 方案 B 保险：去掉相对检查点多出来的开局物品（保安防爆盾/警棍等）
+        stripExcessInitialItems(player, role, cp, lookup);
+    }
+
+    /**
+     * 对照检查点库存，裁掉多出来的角色开局物品（按 Item 计数，与 RoleInitialItems / clearOldItems 一致）。
+     */
+    private static void stripExcessInitialItems(
+            ServerPlayer player,
+            @Nullable SRERole role,
+            LastHopeCheckpoint cp,
+            HolderLookup.Provider lookup) {
+        if (player == null || role == null || cp == null || cp.inventory == null) {
+            return;
+        }
+        List<ItemStack> initials = RoleInitialItems.getInitialItemsForRole(role, player);
+        if (initials == null || initials.isEmpty()) {
+            return;
+        }
+        Set<Item> initialItems = new HashSet<>();
+        for (ItemStack stack : initials) {
+            if (stack != null && !stack.isEmpty()) {
+                initialItems.add(stack.getItem());
+            }
+        }
+        if (initialItems.isEmpty()) {
+            return;
+        }
+
+        Map<Item, Integer> expected = countItemsByType(cp.inventory, lookup);
+        if (cp.extraSlots != null) {
+            for (ItemStack stack : cp.extraSlots.values()) {
+                if (stack == null || stack.isEmpty()) {
+                    continue;
+                }
+                expected.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+        }
+
+        boolean changed = false;
+        for (Item item : initialItems) {
+            int want = expected.getOrDefault(item, 0);
+            int have = SREItemUtils.countItem(player, item);
+            if (have > want) {
+                SREItemUtils.clearItem(player, item, have - want);
+                changed = true;
+            }
+        }
+        if (changed) {
+            player.getInventory().setChanged();
+            player.containerMenu.broadcastChanges();
+        }
+    }
+
+    private static Map<Item, Integer> countItemsByType(ListTag inventory, HolderLookup.Provider lookup) {
+        Map<Item, Integer> counts = new HashMap<>();
+        if (inventory == null || lookup == null) {
+            return counts;
+        }
+        for (int i = 0; i < inventory.size(); i++) {
+            CompoundTag tag = inventory.getCompound(i);
+            ItemStack stack = ItemStack.parse(lookup, tag).orElse(ItemStack.EMPTY);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+        }
+        return counts;
     }
 
     @Nullable

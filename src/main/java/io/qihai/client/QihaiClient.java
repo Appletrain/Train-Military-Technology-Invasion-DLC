@@ -43,6 +43,7 @@ import io.qihai.network.AndersonSheriffScanGlowS2CPayload;
 import io.qihai.network.FalconAndersonScanS2CPayload;
 import io.qihai.network.FalconHackVisionS2CPayload;
 import io.qihai.network.LastHopeArriveS2CPayload;
+import io.qihai.network.LastHopeDiedS2CPayload;
 import io.qihai.network.LastHopeCountdownS2CPayload;
 import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.qihai.network.TrainingGroundEditSyncS2CPayload;
@@ -118,6 +119,8 @@ public class QihaiClient implements ClientModInitializer {
                 QihaiClientNetGuard.execute(context, () -> LastHopeCountdownHud.apply(payload.endGameTime())));
         ClientPlayNetworking.registerGlobalReceiver(LastHopeArriveS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () -> LastHopeArriveHud.show(payload.color())));
+        ClientPlayNetworking.registerGlobalReceiver(LastHopeDiedS2CPayload.ID, (payload, context) ->
+                QihaiClientNetGuard.execute(context, () -> LastHopeArriveHud.showDied(payload.color())));
         ClientPlayNetworking.registerGlobalReceiver(LastHopeRedemptionS2CPayload.ID, (payload, context) ->
                 QihaiClientNetGuard.execute(context, () ->
                         LastHopeRedemptionClient.apply(payload.endGameTime(), payload.hopePlayerId())));

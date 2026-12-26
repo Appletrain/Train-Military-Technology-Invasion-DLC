@@ -132,6 +132,8 @@
   "hud.qihai.last_hope.redemption_moment": "救赎时刻",
   "hud.qihai.last_hope.arrive.title": "希望降落",
   "hud.qihai.last_hope.arrive.subtitle": "拥抱新生",
+  "hud.qihai.last_hope.died.title": "希望熄灭",
+  "hud.qihai.last_hope.died.subtitle": "列车重归黑暗",
   "message.qihai.last_hope.penalty.limit": "由于此时为希望时刻，你的视野被锁定在最后的希望身上，且无法使用杀手直觉。",
   "message.qihai.last_hope.shop_reverted": "希望时刻结束：已清除时刻内购买的物品，并返还金币与冷却。",
   "item.qihai.hope_blade": "希望之刃",

@@ -56,6 +56,7 @@ import io.qihai.network.FalconRemoteLinkRespondC2SPayload;
 import io.qihai.network.DawnRayShootC2SPayload;
 import io.qihai.network.LightEndStayShootC2SPayload;
 import io.qihai.network.LastHopeArriveS2CPayload;
+import io.qihai.network.LastHopeDiedS2CPayload;
 import io.qihai.network.LastHopeCountdownS2CPayload;
 import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.qihai.network.MechanicalRifleReloadPayload;
@@ -149,6 +150,7 @@ public class QihaiMod implements ModInitializer {
         AndersonSheriffScanGlowS2CPayload.register();
         LastHopeCountdownS2CPayload.register();
         LastHopeArriveS2CPayload.register();
+        LastHopeDiedS2CPayload.register();
         LastHopeRedemptionS2CPayload.register();
         BlitzCameraS2CPayload.register();
         AdminPanelOpenC2SPayload.register();
