@@ -51,7 +51,7 @@ public class LightEndStayItem extends DerringerItem {
 
     public static void registerEvents() {
         // 自身击杀 → 装填 1 发（上限 1）；时机与 GameMode 击杀归因同段
-        OnPlayerKilledPlayerIdentifier.EVENT.register((victim, killer, deathReason) -> {
+        OnPlayerKilledPlayerIdentifier.CONFIRMED.register((victim, killer, deathReason) -> {
             if (killer == null || killer.getUUID().equals(victim.getUUID())) {
                 return;
             }

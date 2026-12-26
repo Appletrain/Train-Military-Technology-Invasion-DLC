@@ -7,11 +7,9 @@ import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
@@ -28,7 +26,7 @@ public final class TrainingGroundRespawn {
     public static final int DUMMY_DELAY_TICKS = 5 * 20;
 
     private record Pending(
-            ResourceKey<Level> dimension,
+            TrainingGroundZone.Active zone,
             Vec3 pos,
             float yRot,
             float xRot,
@@ -78,8 +76,12 @@ public final class TrainingGroundRespawn {
     }
 
     private static void putPending(ServerPlayer player, int delayTicks, boolean dummy) {
+        TrainingGroundZone.Active zone = TrainingGroundZone.get(player.level());
+        if (zone == null || !zone.contains(player)) {
+            return;
+        }
         PENDING.put(player.getUUID(), new Pending(
-                player.level().dimension(),
+                zone,
                 player.position(),
                 player.getYRot(),
                 player.getXRot(),
@@ -101,7 +103,7 @@ public final class TrainingGroundRespawn {
             int left = next.ticksLeft() - 1;
             if (left > 0) {
                 entry.setValue(new Pending(
-                        next.dimension(), next.pos(), next.yRot(), next.xRot(), left, next.dummy()));
+                        next.zone(), next.pos(), next.yRot(), next.xRot(), left, next.dummy()));
                 continue;
             }
             it.remove();
@@ -116,9 +118,10 @@ public final class TrainingGroundRespawn {
     private static void revive(ServerPlayer player, Pending pending) {
         // 绝不复活处于真实对局休息区的已淘汰玩家，也不在真实对局运行中触发训练场复活，
         // 避免覆盖 EliminatedRestAreaService 状态把亡者带回局内。
-        if (!pending.dummy()
-                && (TrainingGroundZone.isRestingInMatch(player)
-                        || TrainingGroundZone.get(player.level()) == null)) {
+        // 即使重新框选的坐标相同，旧区域的复活也不能带到新区。
+        if (pending.zone() != TrainingGroundZone.get(player.level())
+                || !pending.zone().dimension().equals(player.level().dimension())
+                || (!pending.dummy() && TrainingGroundZone.isRestingInMatch(player))) {
             return;
         }
         Vec3 pos = pending.pos();

@@ -67,11 +67,8 @@ public final class TrainingGroundZone {
 
     private static void deactivateForRoundTransition(ServerLevel level) {
         boolean hadZone = serverActive != null || TrainingGroundEditSelection.getSharedServer() != null;
-        serverActive = null;
-        serverBoostedSkills = false;
-        serverPrevSkillAvailable = false;
+        clearServerRaw();
         TrainingGroundEditSelection.clearServer();
-        TrainingGroundRespawn.clearAll();
         if (hadZone && level != null && level.getServer() != null) {
             TrainingGroundEditSyncS2CPayload.broadcast(level.getServer());
         }
@@ -203,8 +200,18 @@ public final class TrainingGroundZone {
             clientActive = next;
             return true;
         }
+        ServerLevel owner = level.getServer().getLevel(next.dimension());
+        if (owner == null || isAnyMatchRunning(owner)) {
+            return false;
+        }
+        if (serverActive != null) {
+            TrainingGroundRespawn.clearAll();
+            if (!serverActive.dimension().equals(next.dimension())) {
+                restoreSkillsIfBoosted(level.getServer());
+            }
+        }
         serverActive = next;
-        boostSkillsIfNeeded((ServerLevel) level);
+        boostSkillsIfNeeded(owner);
         return true;
     }
 
@@ -216,11 +223,12 @@ public final class TrainingGroundZone {
             clientActive = null;
             return;
         }
-        serverActive = null;
-        restoreSkillsIfBoosted((ServerLevel) level);
+        restoreSkillsIfBoosted(level.getServer());
+        clearServerRaw();
     }
 
     public static void clearServerRaw() {
+        TrainingGroundRespawn.clearAll();
         serverActive = null;
         serverBoostedSkills = false;
         serverPrevSkillAvailable = false;
@@ -244,12 +252,16 @@ public final class TrainingGroundZone {
         }
     }
 
-    private static void restoreSkillsIfBoosted(ServerLevel level) {
-        if (!serverBoostedSkills) {
+    private static void restoreSkillsIfBoosted(MinecraftServer server) {
+        if (!serverBoostedSkills || serverActive == null) {
             return;
         }
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(level);
         serverBoostedSkills = false;
+        ServerLevel owner = server.getLevel(serverActive.dimension());
+        if (owner == null) {
+            return;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(owner);
         if (game == null || game.isRunning()) {
             return;
         }
