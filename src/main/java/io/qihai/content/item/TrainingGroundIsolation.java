@@ -25,8 +25,8 @@ import java.util.Deque;
  */
 public final class TrainingGroundIsolation {
 
-    private static final ThreadLocal<Deque<Entity>> ACTOR_STACK =
-            ThreadLocal.withInitial(ArrayDeque::new);
+    // Most player queries have no acting entity. Allocate only when entering an actor scope.
+    private static final ThreadLocal<Deque<Entity>> ACTOR_STACK = new ThreadLocal<>();
 
     private TrainingGroundIsolation() {
     }
@@ -57,15 +57,17 @@ public final class TrainingGroundIsolation {
         if (actor == null) {
             return;
         }
-        ACTOR_STACK.get().push(actor);
+        Deque<Entity> stack = ACTOR_STACK.get();
+        if (stack == null) {
+            stack = new ArrayDeque<>();
+            ACTOR_STACK.set(stack);
+        }
+        stack.push(actor);
     }
 
     public static void popActor(@Nullable Entity actor) {
         Deque<Entity> stack = ACTOR_STACK.get();
-        if (stack.isEmpty()) {
-            ACTOR_STACK.remove();
-            return;
-        }
+        if (stack == null) return;
         if (actor == null || stack.peek() == actor) {
             stack.pop();
         } else {
@@ -83,11 +85,7 @@ public final class TrainingGroundIsolation {
     @Nullable
     public static Entity currentActor() {
         Deque<Entity> stack = ACTOR_STACK.get();
-        if (stack.isEmpty()) {
-            ACTOR_STACK.remove();
-            return null;
-        }
-        return stack.peek();
+        return stack == null ? null : stack.peek();
     }
 
     /** 当前是否应过滤跨训练场目标。 */

@@ -87,7 +87,7 @@ public final class TrainingGroundZone {
         }
         // 服务端权威检查：真实对局运行中（含跨维度主对局运行中）绝不启用训练场模拟区
         // （注意：不在客户端调用 game.isRunning() 以免与客户端 Mixin 递归）
-        if (isAnyMatchRunning(level)) {
+        if (serverActive == null || isAnyMatchRunning(level)) {
             return null;
         }
         return serverActive;
@@ -145,11 +145,8 @@ public final class TrainingGroundZone {
         if (entity instanceof Player player && player.isCreative()) {
             return false;
         }
-        if (isRestingInMatch(entity)) {
-            return false;
-        }
         Active active = get(entity.level());
-        return active != null && active.contains(entity);
+        return active != null && active.contains(entity) && !isRestingInMatch(entity);
     }
 
     public static boolean isInsideSimulatedGame(@Nullable Player player) {
