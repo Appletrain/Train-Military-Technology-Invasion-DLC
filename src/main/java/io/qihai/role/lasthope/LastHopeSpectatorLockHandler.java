@@ -1,5 +1,6 @@
 package io.qihai.role.lasthope;
 
+import io.wifi.starrailexpress.contract.combat.PlayerEliminationEvents;
 import io.wifi.starrailexpress.api.WorldInteractionRules;
 import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
@@ -31,6 +32,8 @@ public final class LastHopeSpectatorLockHandler {
     }
 
     public static void register() {
+        PlayerEliminationEvents.CAN_REVIVE_IN_ROLE.register(player ->
+                player instanceof ServerPlayer target && LastHopeCheckpoint.canRestore(target));
         OnPlayerDeath.EVENT.register((player, deathReason) -> {
             if (!(player instanceof ServerPlayer sp)) {
                 return;

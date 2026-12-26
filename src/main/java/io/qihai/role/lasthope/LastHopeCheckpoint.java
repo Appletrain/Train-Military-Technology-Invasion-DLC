@@ -120,6 +120,13 @@ public final class LastHopeCheckpoint {
         this.modifierIds = modifierIds;
     }
 
+    static boolean canRestore(ServerPlayer player) {
+        for (Session session : SESSIONS.values()) {
+            if (session.players.containsKey(player.getUUID())) return true;
+        }
+        return false;
+    }
+
     public static void clearAll() {
         for (Session session : SESSIONS.values()) {
             MatchCheckpointApi.discard(session.checkpointWindowId);
