@@ -25,7 +25,7 @@ import java.util.Deque;
  */
 public final class TrainingGroundIsolation {
 
-    // Most player queries have no acting entity. Allocate only when entering an actor scope.
+    // players() 的每次读取都会检查此处。只有进入施法作用域时才需要队列。
     private static final ThreadLocal<Deque<Entity>> ACTOR_STACK = new ThreadLocal<>();
 
     private TrainingGroundIsolation() {
@@ -67,7 +67,9 @@ public final class TrainingGroundIsolation {
 
     public static void popActor(@Nullable Entity actor) {
         Deque<Entity> stack = ACTOR_STACK.get();
-        if (stack == null) return;
+        if (stack == null) {
+            return;
+        }
         if (actor == null || stack.peek() == actor) {
             stack.pop();
         } else {
