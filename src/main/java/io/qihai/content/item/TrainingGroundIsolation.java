@@ -25,8 +25,8 @@ import java.util.Deque;
  */
 public final class TrainingGroundIsolation {
 
-    private static final ThreadLocal<Deque<Entity>> ACTOR_STACK =
-            ThreadLocal.withInitial(ArrayDeque::new);
+    // players() 的每次读取都会检查此处。只有进入施法作用域时才需要队列。
+    private static final ThreadLocal<Deque<Entity>> ACTOR_STACK = new ThreadLocal<>();
 
     private TrainingGroundIsolation() {
     }
@@ -57,13 +57,17 @@ public final class TrainingGroundIsolation {
         if (actor == null) {
             return;
         }
-        ACTOR_STACK.get().push(actor);
+        Deque<Entity> stack = ACTOR_STACK.get();
+        if (stack == null) {
+            stack = new ArrayDeque<>();
+            ACTOR_STACK.set(stack);
+        }
+        stack.push(actor);
     }
 
     public static void popActor(@Nullable Entity actor) {
         Deque<Entity> stack = ACTOR_STACK.get();
-        if (stack.isEmpty()) {
-            ACTOR_STACK.remove();
+        if (stack == null) {
             return;
         }
         if (actor == null || stack.peek() == actor) {
@@ -83,11 +87,7 @@ public final class TrainingGroundIsolation {
     @Nullable
     public static Entity currentActor() {
         Deque<Entity> stack = ACTOR_STACK.get();
-        if (stack.isEmpty()) {
-            ACTOR_STACK.remove();
-            return null;
-        }
-        return stack.peek();
+        return stack == null ? null : stack.peek();
     }
 
     /** 当前是否应过滤跨训练场目标。 */
