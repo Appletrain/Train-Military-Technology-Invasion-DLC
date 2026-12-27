@@ -140,7 +140,7 @@
   "item.qihai.hope_crowbar": "希望撬棍",
   "item.qihai.light_end_stay": "光末羁留",
   "tip.qihai.light_end_stay.ammo": "弹药：%s / %s",
-  "tip.qihai.light_end_stay.empty": "弹药已打空（击杀后装填）",
+  "tip.qihai.light_end_stay.empty": "弹药已打空（命中后装填）",
   "item.qihai.dawn_ray": "一缕曙光",
   "item.qihai.hope_jetpack": "希望喷气背包",
 

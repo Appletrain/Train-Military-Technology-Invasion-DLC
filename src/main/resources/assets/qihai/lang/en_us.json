@@ -139,7 +139,7 @@
   "item.qihai.hope_crowbar": "Crowbar of Hope",
   "item.qihai.light_end_stay": "Lingering Light",
   "tip.qihai.light_end_stay.ammo": "Ammo: %s / %s",
-  "tip.qihai.light_end_stay.empty": "Empty (reload on kill)",
+  "tip.qihai.light_end_stay.empty": "Empty (reload on hit)",
   "item.qihai.dawn_ray": "A Ray of Dawn",
   "item.qihai.hope_jetpack": "Hope Jetpack",
 

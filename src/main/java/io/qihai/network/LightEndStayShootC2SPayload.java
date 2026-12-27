@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 光末羁留开火：需有弹药（上限 1）；命中则击杀。无范围缓慢等特殊效果。
+ * 光末羁留开火：需有弹药（上限 1）；命中则击杀；只要校验命中即装填 1 发（含护盾/盾牌挡下未击杀）。
  */
 public record LightEndStayShootC2SPayload(int target) implements CustomPacketPayload {
 
@@ -83,6 +83,9 @@ public record LightEndStayShootC2SPayload(int target) implements CustomPacketPay
 
         Entity hit = io.qihai.content.combat.ServerFirearmValidator.validateHitTarget(
                 player, payload.target(), 30.0, true);
+        if (hit == null) {
+            return;
+        }
         if (hit instanceof ServerPlayer target) {
             var game = io.wifi.starrailexpress.cca.SREGameWorldComponent.KEY.getNullable(player.level());
             var role = game != null ? game.getRole(player) : null;
@@ -90,5 +93,6 @@ public record LightEndStayShootC2SPayload(int target) implements CustomPacketPay
                 GameUtils.killPlayer(target, true, player, GameConstants.DeathReasons.DERRINGER);
             }
         }
+        LightEndStayItem.loadOneBullet(player);
     }
 }

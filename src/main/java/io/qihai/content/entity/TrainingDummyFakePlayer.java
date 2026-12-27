@@ -120,7 +120,7 @@ public class TrainingDummyFakePlayer extends ServerPlayer
     private static final int MAX_PROFILE_NAME_LEN = 16;
 
     /**
-     * 在操作者附近生成训练人偶；名字固定为 {@code training dummy} + 生成序号。
+     * 在操作者附近生成训练人偶；名字固定为 {@code training-dummy} + 生成序号。
      *
      * @return 展示名；失败时返回 {@code null}
      */

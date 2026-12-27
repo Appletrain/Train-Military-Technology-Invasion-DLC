@@ -32,7 +32,7 @@ public final class TrainingDummyTracker {
         return TrainingDummySkin.DEFAULT_NAME + (SPAWN_SEQ.get() + 1);
     }
 
-    /** 成功生成后占用序号并返回展示名：{@code training dummy} + 序号。 */
+    /** 成功生成后占用序号并返回展示名：{@code training-dummy} + 序号。 */
     public static String commitSpawnName() {
         return TrainingDummySkin.DEFAULT_NAME + SPAWN_SEQ.incrementAndGet();
     }

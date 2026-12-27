@@ -38,4 +38,3 @@ public final class TrainingDummyEntity {
         return TrainingDummyFakePlayer.spawnAt(player);
     }
 }
-

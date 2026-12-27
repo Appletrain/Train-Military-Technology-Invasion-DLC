@@ -248,4 +248,3 @@ public final class AdminPanelAuthSavedData extends SavedData {
         return removed;
     }
 }
-

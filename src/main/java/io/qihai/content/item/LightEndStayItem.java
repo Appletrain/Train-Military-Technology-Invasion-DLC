@@ -3,7 +3,6 @@ package io.qihai.content.item;
 import io.qihai.network.LightEndStayShootC2SPayload;
 import io.qihai.register.QihaiItems;
 import io.wifi.starrailexpress.content.item.DerringerItem;
-import io.wifi.starrailexpress.event.OnPlayerKilledPlayerIdentifier;
 import io.wifi.starrailexpress.index.SREDataComponentTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +23,7 @@ import java.util.List;
 
 /**
  * 光末羁留 — 德林加外观；独立弹药 {@link SREDataComponentTypes#AMMO_COUNT}：
- * 上限 1；开火耗 1；自身击杀一人后装填 1（不超过上限）。无开火范围缓慢。
+ * 上限 1；开火耗 1；服务端校验命中后装填 1（含护盾/防暴盾挡下，不超过上限）。无开火范围缓慢。
  */
 public class LightEndStayItem extends DerringerItem {
 
@@ -50,13 +49,7 @@ public class LightEndStayItem extends DerringerItem {
     }
 
     public static void registerEvents() {
-        // 自身击杀 → 装填 1 发（上限 1）；时机与 GameMode 击杀归因同段
-        OnPlayerKilledPlayerIdentifier.CONFIRMED.register((victim, killer, deathReason) -> {
-            if (killer == null || killer.getUUID().equals(victim.getUUID())) {
-                return;
-            }
-            loadOneBullet(killer);
-        });
+        // 命中装填见 {@link io.qihai.network.LightEndStayShootC2SPayload}
     }
 
     public static int getAmmo(ItemStack stack) {
@@ -87,7 +80,7 @@ public class LightEndStayItem extends DerringerItem {
         return true;
     }
 
-    /** 击杀后：每把光末羁留 +1 发，不超过 {@link #MAX_AMMO}。 */
+    /** 命中后：每把光末羁留 +1 发，不超过 {@link #MAX_AMMO}。 */
     public static boolean loadOneBullet(Player player) {
         if (player == null || QihaiItems.LIGHT_END_STAY == null) {
             return false;
@@ -104,6 +97,31 @@ public class LightEndStayItem extends DerringerItem {
                 continue;
             }
             setAmmo(stack, before + 1);
+            inv.setItem(i, stack);
+            any = true;
+        }
+        if (any && player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.containerMenu.broadcastChanges();
+        }
+        return any;
+    }
+
+    /** 仅当光末羁留当前为 0 发时装填 1 发（上限仍为 {@link #MAX_AMMO}）。 */
+    public static boolean reloadIfEmpty(Player player) {
+        if (player == null || QihaiItems.LIGHT_END_STAY == null) {
+            return false;
+        }
+        boolean any = false;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (!stack.is(QihaiItems.LIGHT_END_STAY)) {
+                continue;
+            }
+            if (getAmmo(stack) != 0) {
+                continue;
+            }
+            setAmmo(stack, 1);
             inv.setItem(i, stack);
             any = true;
         }

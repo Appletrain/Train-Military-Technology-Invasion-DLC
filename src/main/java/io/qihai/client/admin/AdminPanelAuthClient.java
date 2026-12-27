@@ -80,4 +80,3 @@ public final class AdminPanelAuthClient {
         return Collections.unmodifiableSet(AUTHORIZED);
     }
 }
-

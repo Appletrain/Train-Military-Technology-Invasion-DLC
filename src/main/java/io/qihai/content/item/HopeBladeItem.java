@@ -7,6 +7,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * 希望之刃 — 普通刀；不显示蓄力条；刺杀冷却为 0（见 {@link HopeBladeCooldownHandler}）。
+ * 刺杀命中玩家后，若光末羁留无弹则装填 1 发（见 {@link HopeBladeCooldownHandler}）。
  */
 public class HopeBladeItem extends KnifeItem {
 
