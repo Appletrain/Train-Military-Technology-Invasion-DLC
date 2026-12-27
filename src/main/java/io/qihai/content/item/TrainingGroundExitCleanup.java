@@ -44,6 +44,10 @@ public final class TrainingGroundExitCleanup {
     }
 
     private static void tick(MinecraftServer server) {
+        // Still process the first tick after deactivation for anyone awaiting exit cleanup.
+        if (INSIDE.isEmpty() && TrainingGroundZone.getServerActive() == null) {
+            return;
+        }
         Set<UUID> seen = new HashSet<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player instanceof TrainingDummyFakePlayer) {
