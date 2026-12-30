@@ -55,6 +55,7 @@ public final class LastHopeRedemptionHandler {
 
     public static void register() {
         LastHopeSpectatorLockHandler.register();
+        LastHopeBodyCleanup.register();
         ServerTickEvents.END_SERVER_TICK.register(LastHopeRedemptionHandler::tick);
         // 「最后的希望」本人死亡后不保留尸体（走公开 role-api 事件，替代未导出的 SRERole#onDeathWithBody）
         OnDeathWithBody.EVENT.register((victim, killer, deathReason, body) -> {
@@ -69,6 +70,7 @@ public final class LastHopeRedemptionHandler {
         // 挂在 AFTER_KILL（晚于 GameMode.killPlayer 的赏金与死亡掉枪）确保死亡掉落物也被回溯清场
         PlayerEliminationEvents.AFTER_KILL.register(kill -> {
             if (kill != null && kill.victim() instanceof ServerPlayer sp) {
+                LastHopeBodyCleanup.clearIfLastHope(sp);
                 cancel(sp.getUUID(), sp.getServer());
             }
         });
@@ -181,6 +183,7 @@ public final class LastHopeRedemptionHandler {
             // 先处死「最后的希望」本人（触发并结束其死亡掉落），再统一回溯全体玩家与地面掉落物，避免死后掉枪残留
             GameUtils.killPlayer(player, true, null,
                     ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "redemption_moment"), true);
+            LastHopeBodyCleanup.clearIfLastHope(player);
             java.util.Set<UUID> restored = LastHopeCheckpoint.restoreOthers(server, uuid);
             LastHopeShopPurchaseTracker.revertAfterHopeMoment(server, restored);
             applyRewindBlackout(server);
