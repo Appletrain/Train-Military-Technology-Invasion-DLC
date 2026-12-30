@@ -6,7 +6,6 @@ import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.compat.CrosshairaddonsCompat;
-import io.wifi.starrailexpress.content.entity.PlayerBodyEntity;
 import io.wifi.starrailexpress.index.TMMSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * 击杀特效复用亡命徒时刻同款粒子与音效。
  * 登场套装不可丢弃（{@link #onDropItem}）。
- * 本人死亡后不保留尸体（{@link #onDeathWithBody}）。
+ * 本人死亡后不保留尸体（由 {@link LastHopeRedemptionHandler} 监听 {@code OnDeathWithBody.EVENT} 清除）。
  */
 public class LastHopeRole extends NormalRole {
 
@@ -99,14 +98,6 @@ public class LastHopeRole extends NormalRole {
             return InteractionResult.FAIL;
         }
         return InteractionResult.PASS;
-    }
-
-    @Override
-    public void onDeathWithBody(Player victim, boolean spawnBody, @Nullable Player killer,
-            ResourceLocation deathReason, PlayerBodyEntity playerBodyEntity) {
-        if (playerBodyEntity != null && !playerBodyEntity.isRemoved()) {
-            playerBodyEntity.discard();
-        }
     }
 
     @Override

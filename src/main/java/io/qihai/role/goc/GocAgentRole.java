@@ -1,7 +1,7 @@
 package io.qihai.role.goc;
 
+import com.habitrain.core.api.role.v3.definition.RoleCompatibilityProfile;
 import io.qihai.QihaiFeatureFlags;
-import io.qihai.compat.OptionalUpstreamApis;
 import io.wifi.starrailexpress.api.InstinctType;
 import io.wifi.starrailexpress.api.NormalRole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -40,18 +40,8 @@ public class GocAgentRole extends NormalRole {
                 .setHiddenForRoleRotation(true)
                 .setRoleData(GocAgentRoleData::new);
         if (!publiclyVisible) {
-            OptionalUpstreamApis.disableSelfSelect(this);
+            addFlag(RoleCompatibilityProfile.SELF_SELECT_DISABLED_FLAG);
         }
-    }
-
-    @Override
-    public boolean canBeRandomed() {
-        return false;
-    }
-
-    @Override
-    public boolean canBeRandomedDefination() {
-        return false;
     }
 
     @Override

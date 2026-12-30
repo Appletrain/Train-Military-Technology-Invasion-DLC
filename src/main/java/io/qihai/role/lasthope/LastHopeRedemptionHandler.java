@@ -9,6 +9,8 @@ import io.qihai.network.LastHopeDiedS2CPayload;
 import io.qihai.network.LastHopeRedemptionS2CPayload;
 import io.wifi.starrailexpress.api.data.RoleData;
 import io.wifi.starrailexpress.cca.SREGameTimeComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.event.OnDeathWithBody;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.network.PacketTracker;
@@ -54,6 +56,16 @@ public final class LastHopeRedemptionHandler {
     public static void register() {
         LastHopeSpectatorLockHandler.register();
         ServerTickEvents.END_SERVER_TICK.register(LastHopeRedemptionHandler::tick);
+        // 「最后的希望」本人死亡后不保留尸体（走公开 role-api 事件，替代未导出的 SRERole#onDeathWithBody）
+        OnDeathWithBody.EVENT.register((victim, killer, deathReason, body) -> {
+            if (victim == null || body == null || body.isRemoved()) {
+                return;
+            }
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.getNullable(victim.level());
+            if (game != null && LastHopeSkillImmunityHandler.isLastHopeRole(game.getRole(victim))) {
+                body.discard();
+            }
+        });
         // 挂在 AFTER_KILL（晚于 GameMode.killPlayer 的赏金与死亡掉枪）确保死亡掉落物也被回溯清场
         PlayerEliminationEvents.AFTER_KILL.register(kill -> {
             if (kill != null && kill.victim() instanceof ServerPlayer sp) {
