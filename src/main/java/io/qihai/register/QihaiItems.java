@@ -3,6 +3,8 @@ package io.qihai.register;
 import io.qihai.QihaiFeatureFlags;
 import io.qihai.QihaiMod;
 import io.qihai.content.item.AdminPanelItem;
+import io.qihai.content.item.CigarItem;
+import io.qihai.content.item.CigaretteItem;
 import io.qihai.content.item.EmployeeCardItem;
 import io.qihai.content.item.HeavyInfantryRpgItem;
 import io.qihai.content.item.DawnRayItem;
@@ -78,6 +80,10 @@ public final class QihaiItems {
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "dawn_ray");
     public static final ResourceLocation HOPE_JETPACK_ID =
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "hope_jetpack");
+    public static final ResourceLocation CIGARETTE_ID =
+            ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "cigarette");
+    public static final ResourceLocation CIGAR_ID =
+            ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "cigar");
     public static final ResourceLocation QIHAI_GROUP_ICON_ID =
             ResourceLocation.fromNamespaceAndPath(QihaiMod.MOD_ID, "qihai_group_icon");
 
@@ -123,6 +129,10 @@ public final class QihaiItems {
     public static Item DAWN_RAY;
     /** 希望喷气背包 — 空中图发放；无限耐久；飞行员上升速度 */
     public static Item HOPE_JETPACK;
+    /** 香烟 — 耐久 3；右键使用，冷却 5 秒 */
+    public static Item CIGARETTE;
+    /** 雪茄 — 耐久 6；右键使用，冷却 5 秒，恢复 5 点理智 */
+    public static Item CIGAR;
     /** 创造栏「七海附属」图标用物品（不加入分类列表） */
     public static Item QIHAI_GROUP_ICON;
 
@@ -186,6 +196,11 @@ public final class QihaiItems {
                 () -> new HopeJetpackItem(ArmorMaterials.IRON, ArmorItem.Type.CHESTPLATE,
                         new Item.Properties().stacksTo(1)));
 
+        CIGARETTE = registerIntro(CIGARETTE_ID,
+                () -> new CigaretteItem(new Item.Properties()));
+        CIGAR = registerIntro(CIGAR_ID,
+                () -> new CigarItem(new Item.Properties()));
+
         QIHAI_GROUP_ICON = registerItem(QIHAI_GROUP_ICON_ID,
                 () -> new Item(new Item.Properties().stacksTo(1)), false);
 
@@ -196,6 +211,8 @@ public final class QihaiItems {
         logPresence("light_end_stay", LIGHT_END_STAY_ID, LIGHT_END_STAY);
         logPresence("dawn_ray", DAWN_RAY_ID, DAWN_RAY);
         logPresence("hope_jetpack", HOPE_JETPACK_ID, HOPE_JETPACK);
+        logPresence("cigarette", CIGARETTE_ID, CIGARETTE);
+        logPresence("cigar", CIGAR_ID, CIGAR);
     }
 
     private static Item registerIntro(ResourceLocation id, Supplier<Item> factory) {

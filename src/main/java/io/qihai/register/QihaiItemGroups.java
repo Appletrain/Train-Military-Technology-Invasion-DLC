@@ -75,6 +75,8 @@ public final class QihaiItemGroups {
                     if (QihaiItems.HOPE_JETPACK != null) {
                         output.accept(HopeJetpackItem.createStack());
                     }
+                    accept(output, QihaiItems.CIGARETTE);
+                    accept(output, QihaiItems.CIGAR);
                 })
                 .build());
         QihaiMod.LOGGER.info("Registered creative tab: {}", QIHAI_GROUP.location());

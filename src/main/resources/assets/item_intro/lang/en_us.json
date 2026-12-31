@@ -16,5 +16,7 @@
   "item.qihai.hope_crowbar.desc": "Crowbar of Hope. Granted on Last Hope revive. 5s cooldown; each pry applies Slowness II and Darkness II for 2s to living players more than 25 blocks away from you.",
   "item.qihai.light_end_stay.desc": "Lingering Light. Granted on Last Hope revive. Derringer look; 1 round max; firing spends 1 round; reload 1 on a validated hit (including armor shields or riot shield blocks without a kill, capped at 1); kills on hit.",
   "item.qihai.dawn_ray.desc": "A Ray of Dawn. Two granted on Last Hope revive. Revolver look; no cooldown; destroyed after firing; kill on hit; does not drop on death.",
-  "item.qihai.hope_jetpack.desc": "Hope Jetpack. Granted on Last Hope sky-map entry. Unbreakable; sneak while worn to ascend at the same speed as Pilot (Levitation V)."
+  "item.qihai.hope_jetpack.desc": "Hope Jetpack. Granted on Last Hope sky-map entry. Unbreakable; sneak while worn to ascend at the same speed as Pilot (Levitation V).",
+  "item.qihai.cigarette.desc": "Cigarette. 3 durability; main-hand RMB uses 1 durability and restores 1 sanity, 5s cooldown.",
+  "item.qihai.cigar.desc": "Cigar. 6 durability; main-hand RMB uses 1 durability and restores 5 sanity, 5s cooldown."
 }
